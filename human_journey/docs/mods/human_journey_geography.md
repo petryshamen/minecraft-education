@@ -1,6 +1,16 @@
 # Human Journey NPC geography
 
-## Current release — Arctic & Boreal North America Local Geometry, 0.5.28
+## Current release — Western & Central/Eastern North America Local Geometry, 0.5.29
+
+84 exact schema-v2 resources in `npc_geography/america_west_central_east_refined/` replace `western_north_america_locals.json`, `western_north_america_dateline_east_locals.json`, `western_north_america_mackenzie_locals.json` and `central_eastern_north_america_locals.json`. The 42 Western and 42 Central/Eastern records retain all IDs, metadata, parents, priorities, profiles, labels, dimensions and discovery identities. Global totals remain 39 Macros / 1,549 Locals across 1,323 resources. Prior Arctic/Boreal geometry, all other refinements, 435 Water Features and unrelated gameplay/UI files remain byte-identical. Attribution: `WEST_CENTRAL_EAST_LOCAL_GEOMETRY_SOURCES.md` and `licenses/west_central_east_local/` in the ZIP.
+
+Installed Core 0.18.1 reproduces all 17,493 supplied current-catalogue baseline/result pairs with zero errors/lost land samples; 14,821 covered land-grid samples remain. Prior Arctic/Boreal regression exercises 28,972 fixtures and preserves all 27,838 protected matches. Dry-land coverage remains approximately 100% on the supplied source mask; this does not establish actual Minecraft terrain coverage. No candidate corrections, reparenting or discovery reset.
+
+Backgrounds remain within 512 rings / 16,384 vertices (largest candidate 16,000 vertices); small coastal/lake contours can be approximate where capacity requires simplification. Two source-extent and two parent-interface concerns remain separate design work. Named Water Features stay unchanged and independent of Local polygons.
+
+Manual acceptance: Alaska/Aleutians on both dateline sides, Vancouver Island/Rockies, Cascades/Sierra Nevada, western deserts, Prairies/Great Plains, Great Lakes shore versus water, Appalachians/Mississippi Delta, Florida/Keys and Nova Scotia. Some supplied island reference coordinates lie offshore; the Florida control falls inside the source lake mask. Check actual dry land and lake shores separately. Compare Local and Water Feature hover independently; confirm NPC naming, Student discovery, Teacher non-discovery, reload and existing saved discovery. No Minecraft gameplay or terrain testing performed.
+
+## Historical release — Arctic & Boreal North America Local Geometry, 0.5.28
 
 81 exact schema-v2 resources in `npc_geography/america_arctic_boreal_refined/` replace `arctic_america_greenland_locals.json` and `boreal_north_america_locals.json` (36 Arctic America/Greenland, 45 Boreal). Global totals remain 39 Macros / 1,549 Locals across 1,243 geography resources. Metadata, IDs, profiles, priorities, labels, parents, dimensions and discovery identities remain unchanged. All prior refinements, 435 Water Features and unrelated gameplay/UI source are preserved byte-for-byte. Attribution: `ARCTIC_BOREAL_LOCAL_GEOMETRY_SOURCES.md` and `licenses/arctic_boreal_local/` in the ZIP.
 
