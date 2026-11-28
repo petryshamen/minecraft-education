@@ -1,6 +1,16 @@
 # Human Journey NPC geography
 
-## Current release — Southeast Asia & Oceania Local Geometry, 0.5.27
+## Current release — Arctic & Boreal North America Local Geometry, 0.5.28
+
+81 exact schema-v2 resources in `npc_geography/america_arctic_boreal_refined/` replace `arctic_america_greenland_locals.json` and `boreal_north_america_locals.json` (36 Arctic America/Greenland, 45 Boreal). Global totals remain 39 Macros / 1,549 Locals across 1,243 geography resources. Metadata, IDs, profiles, priorities, labels, parents, dimensions and discovery identities remain unchanged. All prior refinements, 435 Water Features and unrelated gameplay/UI source are preserved byte-for-byte. Attribution: `ARCTIC_BOREAL_LOCAL_GEOMETRY_SOURCES.md` and `licenses/arctic_boreal_local/` in the ZIP.
+
+Validated with installed Core 0.18.1 (SHA256 `1936b5d0af0f77d9ca81d6ed45fc32c75e56a3915a74c8b562c9c273b2defc6b`); geography parser classes match the candidate Core 0.18.0 dependency. All 28,972 supplied baseline/result pairs reproduce exactly; land-grid coverage remains 25,344 with zero sampled losses/errors. This release improves boundaries and standing-water exclusions, not aggregate dry-land coverage. The handoff source mask reports 100% dry-land coverage before and after; this is not proof of Minecraft terrain coverage.
+
+Both existing background Locals consume the full 512-ring budget. Arctic/Boreal fallback shorelines use conservative 2.5/1-block simplification, omitting some small lake holes to remain within Core capacity; remaining water overlap is an accepted source limitation. Named lake/bay Water Features remain independent and unchanged. Four source-extent and two parent-interface review flags are deferred without changing IDs/parents or the exact candidate.
+
+Manual acceptance: Brooks Range/Mackenzie Delta, Arctic islands, Baffin and Greenland ice/fjords, Great Bear/Great Slave lake shores and water holes, Hudson/James Bay, Canadian Shield, Labrador/Newfoundland. Check Local and Water Feature hover separately, NPC naming, Student discovery, Teacher non-discovery, reload and saved discoveries. No Minecraft startup/gameplay tests; no discovery reset required.
+
+## Historical release — Southeast Asia & Oceania Local Geometry, 0.5.27
 
 Core 0.18.0 / Minecraft 1.21.8 / Forge 58.1.18. 233 exact schema-v2 per-area resources in `npc_geography/asia_oceania_refined/` replace `southeast_asia_locals.json`, `oceania_locals.json` and `oceania_dateline_west_locals.json`. Global totals remain 39 Macros / 1,549 Locals across 1,164 resources. IDs, profiles, priorities, parents, labels, dimensions and discoveries are unchanged. All prior refinements, 435 Water Features and unrelated gameplay/UI source remain byte-identical. Attribution: `ASIA_OCEANIA_LOCAL_GEOMETRY_SOURCES.md` and `licenses/asia_oceania_local/` in the ZIP.
 

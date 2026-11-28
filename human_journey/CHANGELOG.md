@@ -1,5 +1,10 @@
 # Human Journey changelog
 
+## 0.5.28
+
+- Integrated 81 exact Arctic/Greenland and Boreal North America Local geometry replacements (36 Arctic, 45 Boreal), replacing two aggregates with schema-v2 per-area resources and preserving attribution/licenses. Totals remain 39 Macros / 1,549 Locals across 1,243 geography resources; all IDs, metadata, profiles and saved discoveries remain unchanged.
+- Installed Core 0.18.1 reproduces all 28,972 supplied Core 0.18.0 baseline/result pairs: 25,344 covered land-grid samples before/after, zero sampled losses/errors. Backgrounds use all 512 permitted rings, with conservative 2.5/1-block shoreline simplification and some small lake holes omitted. Named Water Features and unrelated source remain byte-identical. No Minecraft gameplay testing.
+
 ## 0.5.27
 
 - Integrated 233 exact geometry-only Southeast Asia/Oceania Local replacements, replacing three aggregates with per-area schema-v2 resources and retaining source attribution/licenses. Totals remain 39 Macros / 1,549 Locals across 1,164 geography resources. All IDs, metadata, profiles and saved discovery remain unchanged.
