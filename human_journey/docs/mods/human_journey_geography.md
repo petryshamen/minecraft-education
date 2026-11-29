@@ -1,6 +1,16 @@
 # Human Journey NPC geography
 
-## Current release — Mesoamerica & Andes Local Geometry, 0.5.30
+## Current release — Amazonia & Brazil Local Geometry, 0.5.31
+
+89 exact schema-v2 resources in `npc_geography/america_amazon_brazil_refined/` replace six Amazonia/Orinoco/Guiana and Brazilian Highlands/East aggregate files, including coastal and offshore splits. The 39 Amazonian and 50 Brazilian records retain all IDs, metadata, priorities, profiles, parents, labels, dimensions and discovery identities. Global totals remain 39 Macros / 1,549 Locals across 1,487 resources. All prior refinements, including the 84 Mesoamerica/Andes files, 435 Water Features and unrelated gameplay/UI source remain byte-identical. Attribution: `AMAZON_BRAZIL_LOCAL_GEOMETRY_SOURCES.md` and `licenses/amazon_brazil_local/` in the ZIP.
+
+Installed Core 0.18.1 reproduces all 29,625 supplied current-0.5.30 baseline/result pairs: 28,930 covered land-grid samples before/after, zero sampled losses/errors. Prior Americas regressions exercise 64,221 fixtures and preserve all 61,849 protected matches. Dry-land coverage remains approximately 100% on the supplied source mask; independently measured source/numerical sliver loss is approximately 0.000015 blocks². This does not prove actual Minecraft terrain coverage. No candidate corrections, reparenting or discovery reset.
+
+Rocas Atoll keeps its existing geometry because the source mask lacks usable dry land in its parent; inspect actual terrain/imagery manually rather than treating this record as newly source-verified. Four named-source extent and two parent-interface concerns remain separate design work. Small shore/lake contours can be approximate; named Water Features remain independent and unchanged.
+
+Manual acceptance: Llanos/Orinoco delta, Guiana/Rupununi, Amazon/Rio Negro/Marajo, Acre/Beni/Tapajos, Cerrado/Caatinga, Brazilian ranges and Atlantic coast, Fernando de Noronha/Rocas and offshore Saint Peter-Paul/Trindade/Martim Vaz. Reference coordinates are diagnostic samples, not guaranteed island land; compare actual dry land, coast and lake water. Check Local/Water Feature hover separately, NPC naming, Student discovery, Teacher non-discovery, reload and saved discoveries. No Minecraft gameplay or terrain testing performed.
+
+## Historical release — Mesoamerica & Andes Local Geometry, 0.5.30
 
 84 exact schema-v2 resources in `npc_geography/america_meso_andes_refined/` replace `mesoamerica_caribbean_locals.json`, `andes_pacific_west_locals.json` and `andes_pacific_west_offshore_locals.json`. The 42 Mesoamerica/Caribbean and 42 Andes/Pacific West records retain IDs, metadata, priorities, profiles, parents, labels, dimensions and discovery identities. Global totals remain 39 Macros / 1,549 Locals across 1,404 geography resources. All prior refinements, 435 Water Features and unrelated gameplay/UI source remain byte-identical. Attribution: `MESO_ANDES_LOCAL_GEOMETRY_SOURCES.md` and `licenses/meso_andes_local/` in the ZIP.
 

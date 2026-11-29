@@ -1,5 +1,10 @@
 # Human Journey changelog
 
+## 0.5.31
+
+- Integrated 89 exact Amazonia/Orinoco/Guiana and Brazilian Highlands/East Local geometry replacements (39 and 50), replacing six aggregates with schema-v2 per-area resources and preserving attribution/licenses. Totals remain 39 Macros / 1,549 Locals across 1,487 geography resources; IDs, metadata, profiles and saved discovery remain unchanged.
+- Core 0.18.1 reproduces all 29,625 supplied current-0.5.30 baseline/result pairs: 28,930 covered land-grid samples before/after, zero sampled losses/errors. Prior Americas regression: 64,221 fixtures / 61,849 protected matches unchanged. Rocas Atoll retains its existing geometry because the source mask lacks usable dry land; four source-extent and two parent-interface concerns remain deferred. All unrelated source and 435 Water Features stay byte-identical. No Minecraft gameplay testing.
+
 ## 0.5.30
 
 - Integrated 84 exact Mesoamerica/Caribbean and Andes/Pacific West Local geometry replacements (42 each), replacing three aggregates with schema-v2 per-area resources and preserving attribution/licenses. Totals remain 39 Macros / 1,549 Locals across 1,404 geography resources; all IDs, metadata, profiles and saved discoveries remain unchanged.
