@@ -14,7 +14,7 @@ public final class WrapBootstrap {
   TickEvent.ServerTickEvent.Post.BUS.addListener(e->org.humanjourney.core.wrap.safety.SafetyRuntime.tick(e.getServer()));
   net.minecraftforge.event.server.ServerStoppingEvent.BUS.addListener(e->org.humanjourney.core.wrap.safety.SafetyRuntime.closeAll());
   ServerStoppedEvent.BUS.addListener(e->{org.humanjourney.core.wrap.safety.SafetyRuntime.closeAll();org.humanjourney.core.wrap.safety.EarthProtection.clear();WrapRuntime.clear();});
-  RegisterCommandsEvent.BUS.addListener(e->e.getDispatcher().register(Commands.literal("hj").then(Commands.literal("wrap").requires(s->s.hasPermission(2)).then(Commands.literal("status").executes(c->{c.getSource().sendSuccess(()->Component.literal(org.humanjourney.core.wrap.safety.SafetyRuntime.status()),false);return 1;})))));
+  RegisterCommandsEvent.BUS.addListener(e->e.getDispatcher().register(Commands.literal("hj").then(Commands.literal("wrap").requires(s->s.hasPermission(2)).then(Commands.literal("status").executes(c->{c.getSource().sendSuccess(()->Component.literal(org.humanjourney.core.wrap.safety.SafetyRuntime.status()),false);return 1;})).then(Commands.literal("diagnostics").executes(c->{c.getSource().sendSuccess(()->Component.literal(org.humanjourney.core.wrap.safety.ExtentDiagnostics.details()),false);return 1;})))));
   if(Boolean.getBoolean("humanjourney.waterSmoke"))WrapSmoke.register(context.getModBusGroup());
   if(Boolean.getBoolean("humanjourney.safetyServer"))try{Class.forName("org.humanjourney.core.wrap.safety.SafetyServerValidation").getMethod("register").invoke(null);}catch(ReflectiveOperationException e){throw new IllegalStateException("Isolated safety harness missing (intentionally excluded from runtime JAR)",e);}
  }

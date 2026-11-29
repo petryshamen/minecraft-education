@@ -8,6 +8,9 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import org.humanjourney.core.wrap.safety.*;
 import org.spongepowered.asm.mixin.*;
+import net.minecraft.world.level.chunk.*;
+import net.minecraft.world.level.chunk.status.*;
+import net.minecraft.util.StaticCache2D;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(ChunkMap.class)
@@ -18,6 +21,19 @@ public abstract class EarthMapMixin implements EarthAccess {
  public ServerLevel hjEarth$level(){return level;}
  public java.util.concurrent.Executor hjEarth$executor(){return mainThreadExecutor;}
  public CompletableFuture<Optional<CompoundTag>> hjEarth$read(ChunkPos pos){return readChunk(pos);}
+ @Inject(method="applyStep",at=@At("HEAD"),cancellable=true)
+ private void hjEarth$padding(GenerationChunkHolder holder,ChunkStep step,StaticCache2D<GenerationChunkHolder> cache,CallbackInfoReturnable<CompletableFuture<ChunkAccess>> ci){
+  if(!EarthProtection.active(level))return;
+  var pos=holder.getPos();
+  if(SafetyPolicy.chunkInside(pos.x,pos.z)){ExtentDiagnostics.nativeStep(pos,step);return;}
+  if(step.targetStatus()==ChunkStatus.EMPTY){
+   ExtentDiagnostics.padding(pos,step);
+   var empty=new EmptyLevelChunk(level,pos,level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME).getOrThrow(net.minecraft.world.level.biome.Biomes.THE_VOID));
+   ci.setReturnValue(CompletableFuture.completedFuture(new ImposterProtoChunk(empty,false)));
+  }
+ }
+ @Inject(method="readChunk",at=@At("RETURN"))
+ private void hjEarth$observeDisk(ChunkPos pos,CallbackInfoReturnable<CompletableFuture<Optional<CompoundTag>>> ci){if(EarthProtection.active(level))ci.getReturnValue().whenComplete((tag,error)->ExtentDiagnostics.disk(pos,tag,error));}
  @Inject(method="save",at=@At("HEAD"),cancellable=true)
- private void hjEarth$noPlaceholderWrites(ChunkAccess chunk,CallbackInfoReturnable<Boolean> ci){if(EarthProtection.active(level)&&chunk.getPersistedStatus()!=ChunkStatus.FULL){EarthProtection.denied.incrementAndGet();ci.setReturnValue(false);}}
+ private void hjEarth$noPlaceholderWrites(ChunkAccess chunk,CallbackInfoReturnable<Boolean> ci){if(EarthProtection.active(level)&&!SafetyPolicy.chunkInside(chunk.getPos().x,chunk.getPos().z)){ExtentDiagnostics.blockedSave(chunk.getPos());ci.setReturnValue(false);}}
 }

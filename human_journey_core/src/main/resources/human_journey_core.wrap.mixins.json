@@ -1,9 +1,17 @@
 {
- "required": false,
- "minVersion": "0.8",
- "package": "org.humanjourney.core.wrap.mixin",
- "plugin": "org.humanjourney.core.wrap.WrapMixinPlugin",
- "compatibilityLevel": "JAVA_21",
- "mixins": ["WrapConnectionMixin","EarthMapMixin","EarthHolderMixin","EarthTaskMixin","EarthMovementMixin","EarthPacketMixin","EarthLevelMixin"],
- "injectors": {"defaultRequire": 1}
+  "required": false,
+  "minVersion": "0.8",
+  "package": "org.humanjourney.core.wrap.mixin",
+  "plugin": "org.humanjourney.core.wrap.WrapMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "WrapConnectionMixin",
+    "EarthMapMixin",
+    "EarthMovementMixin",
+    "EarthPacketMixin",
+    "EarthLevelMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
 }

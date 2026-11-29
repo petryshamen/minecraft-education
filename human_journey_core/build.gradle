@@ -47,6 +47,7 @@ dependencies {
     compileOnly 'curse.maven:tough-as-nails-246391:7063978'
     compileOnly 'com.github.glitchfiend:GlitchCore-forge:1.21.8-21.8.0.0'
     runtimeOnly 'curse.maven:tough-as-nails-246391:7063978'
+    runtimeOnly 'curse.maven:dynamic-lights-227874:6933705'
     runtimeOnly 'com.github.glitchfiend:GlitchCore-forge:1.21.8-21.8.0.0'
     testCompileOnly 'curse.maven:tough-as-nails-246391:7063978'
     testCompileOnly 'com.github.glitchfiend:GlitchCore-forge:1.21.8-21.8.0.0'
@@ -132,7 +133,7 @@ tasks.register('enableSafetyFixture') {
         def fixture = layout.buildDirectory.dir('safety-server/isolated-earth-fixture/serverconfig').get().asFile
         if (!layout.buildDirectory.file('safety-server/PREPARED.txt').get().asFile.exists()) throw new GradleException('Isolated fixture not prepared')
         fixture.mkdirs()
-        new File(fixture, 'human_journey_core-world-wrap.toml').text = '[world_wrap]\nenabled=true\nlog_crossings=true\narrival_inset_blocks=32\n[earth_protection]\nenabled=true\n'
+        new File(fixture, 'human_journey_core-world-wrap.toml').text = '[world_wrap]\nenabled=false\nlog_crossings=true\narrival_inset_blocks=32\n[earth_protection]\nenabled=true\n'
     }
 }
 
