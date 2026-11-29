@@ -1,3 +1,7 @@
+# Human Journey Core 0.18.2
+
+Stage 1 chunk-loading repair. Read [the repair/configuration guide](CHUNK-LOADING-REPAIR.md) before testing. Not production accepted; no automatic installation or crossing enablement.
+
 # Human Journey Core 0.18.1
 
 See [safety corrections/configuration/manual tests](SAFETY-CORRECTIONS.md). Both physical wrap and independent protection default off. No production enablement or gameplay acceptance.

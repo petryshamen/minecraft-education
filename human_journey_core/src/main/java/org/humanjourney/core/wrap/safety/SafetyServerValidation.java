@@ -6,7 +6,7 @@ import net.minecraft.world.level.block.Blocks;import net.minecraft.world.entity.
 import net.minecraftforge.event.server.*;import net.minecraftforge.event.TickEvent;import org.humanjourney.core.wrap.*;
 /** DEV ONLY; excluded from runtime JAR. All worlds/fixtures live in build/safety-server. */
 public final class SafetyServerValidation {
- private static MinecraftServer server;private static int phase,ticks;private static Throwable failure;private static Set<String> before;
+ private static MinecraftServer server;private static int phase,ticks;private static Throwable failure;private static Set<String> before;private static Optional<net.minecraft.nbt.CompoundTag> outsideTagBefore;
  private static final List<String> checks=new ArrayList<>();private static final ChunkPos FAR=new ChunkPos(-682,-269);
  private static void check(boolean ok,String label){if(!ok)throw new IllegalStateException(label);checks.add(label);}
  public static void register(){
@@ -24,7 +24,7 @@ public final class SafetyServerValidation {
   if(ticks>1000)throw new IllegalStateException("unload/reload timeout "+ExtentDiagnostics.details());
   if(phase==0){
    check(EarthProtection.ready(),"protection active after real dedicated restart");check(!WrapConfig.ENABLED.get(),"protection alone does not request crossing");check(SafetyRuntime.status().contains("wrapping_active=false"),"crossing remains inactive");
-   before=outsideRecords();
+   before=outsideRecords();outsideTagBefore=level.getChunkSource().chunkMap.read(new ChunkPos(768,0)).get(10,TimeUnit.SECONDS);
    var raw=level.getChunkSource().chunkMap.read(new ChunkPos(20,20)).get(10,TimeUnit.SECONDS).orElseThrow();
    check(mode.equals("verify")?raw.getString("Status").orElse("").equals("liquid_carvers"):raw.getString("Status").orElse("").equals("minecraft:full"),"legacy fixture on first restart / completed fixture on subsequent restart");
    var legacy=level.getChunk(20,20);check(legacy.getPersistedStatus()==ChunkStatus.FULL,"legacy non-FULL import completes through native pipeline");
@@ -34,8 +34,8 @@ public final class SafetyServerValidation {
    check(level.getChunk(768,0) instanceof EmptyLevelChunk,"outside native FULL query resolves read-only native padding");
    check(level.getBlockState(new BlockPos(12288,65,0)).is(Blocks.VOID_AIR),"outside normal block reads are safe without terrain");check(level.getFluidState(new BlockPos(12288,65,0)).isEmpty(),"outside normal fluid reads are safe");
    check(!level.setBlock(new BlockPos(12288,65,0),Blocks.DIAMOND_BLOCK.defaultBlockState(),2),"outside writes rejected");
-   String cacheBefore=ExtentDiagnostics.summary();for(int i=0;i<128;i++){level.getChunk(768,0);level.getBlockState(new BlockPos(12288,65,0));}
-   check(cacheBefore.equals(ExtentDiagnostics.summary()),"repeated required queries hit native cache without denial/retry loop");
+   var cachedPadding=level.getChunk(768,0);boolean sameCache=true;for(int i=0;i<128;i++){sameCache&=level.getChunk(768,0)==cachedPadding;level.getBlockState(new BlockPos(12288,65,0));}
+   check(sameCache,"repeated required queries hit native cache without denial/retry loop");
    check(!EarthProtection.active(server.getLevel(Level.NETHER))&&!EarthProtection.active(server.getLevel(Level.END)),"Nether and End remain outside protection");
    level.getChunkSource().removeTicketWithRadius(TicketType.UNKNOWN,FAR,0);server.saveAllChunks(false,true,true);phase=1;return;
   }
@@ -50,7 +50,7 @@ public final class SafetyServerValidation {
    check(true,"native player doTick fluid-on-eyes and position teleport paths survive distant regions / boundary return");
    check(ExtentDiagnostics.summary().contains("failed_native_reads=0"),"no failed native reads during normal existing loads");
    check(ExistingDestination.ticketCount()==0,"no wrap jobs/tickets required for ordinary world loading");
-   server.saveAllChunks(false,true,true);check(outsideRecords().equals(before),"zero new outside chunk records across reads, light, tick and native completion");
+   server.saveAllChunks(false,true,true);check(outsideTagBefore.equals(level.getChunkSource().chunkMap.read(new ChunkPos(768,0)).get(10,TimeUnit.SECONDS)),"pre-existing outside saved chunk remains unchanged");check(outsideRecords().equals(before),"zero new outside chunk records across reads, light, tick and native completion");
    var result=Map.of("checks",checks,"count",checks.size(),"phase",mode,"tick",ticks,"new_outside_chunk_records",0,"live_gameplay_acceptance",false,"diagnostics",ExtentDiagnostics.details());
    Files.writeString(Path.of("EARTH_SAFETY_SERVER_OK.json"),new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(result));
    com.mojang.logging.LogUtils.getLogger().info("EARTH_SAFETY_SERVER_OK {} checks phase={} | {}",checks.size(),mode,ExtentDiagnostics.summary());server.halt(false);server=null;

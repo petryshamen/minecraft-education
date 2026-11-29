@@ -137,3 +137,14 @@ tasks.register('enableSafetyFixture') {
     }
 }
 
+
+// Pinned public artifact; installed mod JARs are never copied into builds or archives.
+tasks.register('verifyDynamicLightsArtifact') {
+    doLast {
+        def artifact = configurations.runtimeClasspath.files.find { it.name == 'dynamic-lights-227874-6933705.jar' || it.name == 'dynamiclights-1.21.8.1.jar' }
+        if (artifact == null) throw new GradleException('Pinned Dynamic Lights dependency missing')
+        def hash = java.security.MessageDigest.getInstance('SHA-256').digest(artifact.bytes).encodeHex().toString()
+        if (hash != 'd644a39e08498ad9812befa545bb8ae4c57b14c60e0ac1f77a37d4b7fc0033cd') throw new GradleException('Dynamic Lights artifact differs from inspected 1.21.8.1')
+    }
+}
+tasks.named('check') { dependsOn 'verifyDynamicLightsArtifact' }

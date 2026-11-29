@@ -1,3 +1,5 @@
+> Historical 0.18.1 design, superseded by [the 0.18.2 chunk-loading repair](CHUNK-LOADING-REPAIR.md). Its global FULL-only restriction is retired. Do not use the old inner-band guidance for 0.18.2.
+
 # World Wrap Safety Corrections — 0.18.1
 
 Status: automated build and isolated safety validation passed; manual acceptance and production enablement are not claimed.

@@ -10,7 +10,7 @@ import net.minecraft.world.level.chunk.*;
 import net.minecraft.world.level.chunk.status.*;
 import org.humanjourney.core.wrap.*;
 
-/** Protection is existing-FULL-only for the opted-in Overworld, including interior holes. */
+/** Native in-bounds lifecycle; volatile read-only padding outside. FULL proofs only for wrap jobs. */
 public final class EarthProtection {
  private static volatile MinecraftServer server;
  private static volatile boolean active,ready;
@@ -24,7 +24,6 @@ public final class EarthProtection {
   clear();server=current;active=WrapConfig.PROTECTION.get();
   if(!active){if(WrapConfig.ENABLED.get())throw new IllegalStateException("Physical wrapping requested without Earth protection: refusing startup. Disable wrapping or explicitly enable tested protection.");return;}
   if(!WrapMixinPlugin.supported()||!EarthAccess.class.isAssignableFrom(ChunkMap.class)||!WrapConnection.class.isAssignableFrom(net.minecraft.server.network.ServerGamePacketListenerImpl.class)||!BoundaryHooks.LevelReads.class.isAssignableFrom(Level.class)||!BoundaryHooks.Movement.class.isAssignableFrom(net.minecraft.world.entity.Entity.class)||!BoundaryHooks.Packets.class.isAssignableFrom(net.minecraft.server.network.ServerGamePacketListenerImpl.class))throw new IllegalStateException("Earth protection requested but exact safety hooks are unavailable; refusing server startup");
-  if(ChunkPyramid.LOADING_PYRAMID.getStepTo(ChunkStatus.FULL).accumulatedDependencies().getRadius()*16>SafetyPolicy.BUFFER)throw new IllegalStateException("Native loading dependencies exceed validated boundary buffer");
   // Activation precedes level loading. A blank world is an invalid existing-only Earth.
   var region=current.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).resolve("region");
   try(var files=java.nio.file.Files.list(region)){if(files.noneMatch(p->p.getFileName().toString().endsWith(".mca")))throw new IllegalStateException("Earth protection requires an existing imported world; no region files found");}
@@ -50,7 +49,6 @@ public final class EarthProtection {
  }
  private static void drain(){synchronized(READS){while(inFlight<32&&!WAITING.isEmpty())WAITING.remove().run();}}
  public static boolean full(CompoundTag tag,ChunkPos expected){return tag.getString("Status").orElse("").equals("minecraft:full")&&tag.getInt("xPos").orElse(Integer.MIN_VALUE)==expected.x&&tag.getInt("zPos").orElse(Integer.MIN_VALUE)==expected.z&&tag.getList("sections").isPresent();}
- public static CompletableFuture<ChunkResult<ChunkAccess>> reject(EarthHolder holder){holder.hjEarth$fail();denied.incrementAndGet();return CompletableFuture.completedFuture(ChunkResult.error("HJ Earth protection: existing FULL data required; generation prohibited"));}
  public static String describe(){return "protection="+active+" ready="+ready()+" in_bounds=native outside=volatile-read-only-padding destination-proof=FULL-only denied="+denied.get()+" pending_disk_reads="+inFlight;}
  private EarthProtection(){}
 }

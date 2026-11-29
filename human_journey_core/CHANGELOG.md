@@ -1,3 +1,8 @@
+# 0.18.2
+- Retire global FULL-only loading denial and future cancellation; preserve native in-bounds legacy chunk upgrades.
+- Add unsaved read-only outside padding and boundary save/write guards, bounded reason diagnostics, legacy-map and pinned Dynamic Lights regression tests.
+- Remove the artificial 16-block inner band; retain whole-group movement containment and existing opt-in controls.
+
 # 0.18.1
 - Independent existing-only Earth protection, contained whole-group waiting/recovery, bounded automatic loading and explicit transition diagnostics.
 - Isolated dedicated-server validation; no production world/config/data changes and no Xaero repetition.
