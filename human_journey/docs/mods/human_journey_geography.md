@@ -1,6 +1,16 @@
 # Human Journey NPC geography
 
-## Current release — Western & Central/Eastern North America Local Geometry, 0.5.29
+## Current release — Mesoamerica & Andes Local Geometry, 0.5.30
+
+84 exact schema-v2 resources in `npc_geography/america_meso_andes_refined/` replace `mesoamerica_caribbean_locals.json`, `andes_pacific_west_locals.json` and `andes_pacific_west_offshore_locals.json`. The 42 Mesoamerica/Caribbean and 42 Andes/Pacific West records retain IDs, metadata, priorities, profiles, parents, labels, dimensions and discovery identities. Global totals remain 39 Macros / 1,549 Locals across 1,404 geography resources. All prior refinements, 435 Water Features and unrelated gameplay/UI source remain byte-identical. Attribution: `MESO_ANDES_LOCAL_GEOMETRY_SOURCES.md` and `licenses/meso_andes_local/` in the ZIP.
+
+Installed Core 0.18.1 reproduces all 17,756 supplied baseline/result pairs: 15,646 covered land-grid samples before/after with zero sampled losses/errors. North America regressions exercise 46,465 fixtures and preserve all 44,476 protected matches. Dry-land coverage stays approximately 100% on the supplied source mask, with approximately 0.00022 blocks² of numerical/source sliver loss; this does not prove actual Minecraft terrain coverage. No candidate corrections, reparenting or discovery reset.
+
+Backgrounds remain within 512 rings / 16,384 vertices (largest candidate 15,142 vertices); coast/lake contours can be approximate where capacity requires simplification. Eight named-source extent concerns remain separate design work. Named Water Features are unchanged and independent of Local polygons.
+
+Manual acceptance: Mexican Plateau/Yucatan/Central America, Caribbean islands, Colombia/Ecuador, Galapagos and Pacific islands, Peru/Titicaca/Altiplano, Chile/Chiloe and Patagonian fjords. Treat the supplied reference coordinates as diagnostic samples rather than guaranteed island land; compare actual dry land, coast and lake water separately. Check Local/Water Feature hover independently, NPC naming, Student discovery, Teacher non-discovery, reload and saved discoveries. No Minecraft gameplay or terrain testing performed.
+
+## Historical release — Western & Central/Eastern North America Local Geometry, 0.5.29
 
 84 exact schema-v2 resources in `npc_geography/america_west_central_east_refined/` replace `western_north_america_locals.json`, `western_north_america_dateline_east_locals.json`, `western_north_america_mackenzie_locals.json` and `central_eastern_north_america_locals.json`. The 42 Western and 42 Central/Eastern records retain all IDs, metadata, parents, priorities, profiles, labels, dimensions and discovery identities. Global totals remain 39 Macros / 1,549 Locals across 1,323 resources. Prior Arctic/Boreal geometry, all other refinements, 435 Water Features and unrelated gameplay/UI files remain byte-identical. Attribution: `WEST_CENTRAL_EAST_LOCAL_GEOMETRY_SOURCES.md` and `licenses/west_central_east_local/` in the ZIP.
 

@@ -1,5 +1,10 @@
 # Human Journey changelog
 
+## 0.5.30
+
+- Integrated 84 exact Mesoamerica/Caribbean and Andes/Pacific West Local geometry replacements (42 each), replacing three aggregates with schema-v2 per-area resources and preserving attribution/licenses. Totals remain 39 Macros / 1,549 Locals across 1,404 geography resources; all IDs, metadata, profiles and saved discoveries remain unchanged.
+- Core 0.18.1 reproduces all 17,756 supplied baseline/result pairs: 15,646 covered land-grid samples before/after, zero sampled losses/errors. North America regression: 46,465 fixtures, 44,476 protected matches unchanged. Background shore/lake contours remain approximate where Core capacity requires it; eight source-extent concerns remain deferred. All unrelated source and 435 Water Features stay byte-identical. No Minecraft gameplay testing.
+
 ## 0.5.29
 
 - Integrated 84 exact Western and Central/Eastern North America Local geometry replacements (42 Western including split parents, 42 Central/Eastern), replacing four aggregates with schema-v2 per-area resources and preserving attribution/licenses. Totals remain 39 Macros / 1,549 Locals across 1,323 geography resources; IDs, metadata, profiles and saved discovery remain unchanged.
