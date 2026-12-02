@@ -7,7 +7,7 @@ Educational Minecraft Java datapack. Current version: see version.json. Target: 
 - docs/mods/: reusable mod IDs, versions, item state, recipe behavior and integration limitations.
 - CHANGELOG.md: short release summaries. docs/imported/ retains original historical setup notes.
 
-Workflow: edit source, validate, increment version metadata, build one final ZIP, install those exact bytes into Human Journey Test, then commit source/changelog and releases/original/Human_Journey_v<version_with_underscores>.zip to GitHub. Do not use builds/test/ in GitHub or generate reports for normal updates.
+Workflow: edit source, validate, increment version metadata and the reload announcement in source/data/human_journey/function/load.mcfunction, build one final ZIP, install those exact bytes into Human Journey Test, then commit source/changelog and releases/original/Human_Journey_v<version_with_underscores>.zip to GitHub. Do not use builds/test/ in GitHub or generate reports for normal updates. Release validation must verify version.json, pack.mcmeta and the reload announcement agree; check that same announcement inside the final ZIP.
 
 Preserve progression IDs and distinct Teacher/Student behavior. Mods are inspected read-only. Keep live-server deployment manual; Minecraft does not need GitHub during play.
 

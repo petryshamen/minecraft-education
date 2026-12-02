@@ -1,6 +1,14 @@
 # Human Journey NPC geography
 
-## Current release — Amazonia & Brazil Local Geometry, 0.5.31
+## Current release — Southern Plains & Patagonia Local Geometry, 0.5.32
+
+55 exact schema-v2 resources in `npc_geography/america_patagonia_refined/` replace `southern_plains_patagonia_locals.json` and its Falkland/Malvinas, South Georgia and South Sandwich aggregate files. Global totals remain 39 Macros / 1,549 Locals across 1,538 resources. IDs, metadata, profiles, priorities, labels, parents, dimensions and discovery identities are unchanged. All prior geometry, 435 Water Features and unrelated gameplay resources remain byte-identical. Attribution: `PATAGONIA_LOCAL_GEOMETRY_SOURCES.md` and `licenses/patagonia_local/` in the ZIP.
+
+Installed Core 0.18.2 accepts all 10,545 supplied Patagonia fixtures: 10,204 covered land-grid samples remain, with zero sampled losses/errors. Prior Americas regressions exercise 93,846 fixtures and preserve all 91,300 protected matches. Dry-land coverage remains approximately 100% on the supplied source mask; approximately 0.00066 blocks² of source/numerical slivers remain. This does not establish Minecraft terrain coverage. One source-extent and one parent-interface concern remain deferred; no candidate correction, reparenting or discovery reset. The supplied README says 89 records, but the migration, actual files and stable IDs correctly contain 55.
+
+Manual acceptance: Pantanal/Chaco/Ibera, Parana delta/Pampas, La Plata and Mar Chiquita water exclusions, Valdes/Chubut/Patagonian steppe, Tierra del Fuego and subantarctic islands. Reference coordinates are diagnostic samples, not guaranteed island land; compare actual terrain and Local/Water Feature hover separately. Check NPC names, Student discovery, Teacher non-discovery, reload and saved discoveries. Developer did not perform Minecraft gameplay tests.
+
+## Historical release — Amazonia & Brazil Local Geometry, 0.5.31
 
 89 exact schema-v2 resources in `npc_geography/america_amazon_brazil_refined/` replace six Amazonia/Orinoco/Guiana and Brazilian Highlands/East aggregate files, including coastal and offshore splits. The 39 Amazonian and 50 Brazilian records retain all IDs, metadata, priorities, profiles, parents, labels, dimensions and discovery identities. Global totals remain 39 Macros / 1,549 Locals across 1,487 resources. All prior refinements, including the 84 Mesoamerica/Andes files, 435 Water Features and unrelated gameplay/UI source remain byte-identical. Attribution: `AMAZON_BRAZIL_LOCAL_GEOMETRY_SOURCES.md` and `licenses/amazon_brazil_local/` in the ZIP.
 

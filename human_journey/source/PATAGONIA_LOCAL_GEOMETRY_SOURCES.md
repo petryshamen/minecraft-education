@@ -1,0 +1,6 @@
+# Sources and provenance
+- Production https://github.com/petryshamen/minecraft-education/tree/d5bc841c4da8156ae3818f574aa54ca600c12208/human_journey/source/data/human_journey/npc_geography ; read-only current test ZIP matched original Git blobs for unchanged data and exact accepted Mesoamerica/Andes candidate hashes for the 84 newly added resources.
+- Natural Earth 1:10m physical land, lakes, river centre lines and named physical polygons https://www.naturalearthdata.com/downloads/10m-physical-vectors/ ; public domain https://www.naturalearthdata.com/about/terms-of-use/ . Named label areas approximate https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-physical-labels/ .
+- GSHHG https://www.soest.hawaii.edu/wessel/gshhg/ ; LGPL/GPL, included notices; L2 water and L3 islands, same source used in previous Africa pilot, confirmed named lake geometry preferred. Adapted by projection, clipping, simplification and topology cleanup.
+- Pantanal physical context (seasonally flooded plain, not permanent water): https://www.unesco.org/en/mab/pantanal ; https://www.nature.org/en-us/get-involved/how-to-help/places-we-protect/pantanal/ .
+- Prior Europe and Africa production data, all 435 Water Features untouched, input hashes included. No claim of exact real topographic or Minecraft surveyed boundaries.

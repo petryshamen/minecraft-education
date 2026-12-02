@@ -1,9 +1,11 @@
-<!-- hj-mod-inspection {"filename":"human_journey_core-0.17.0.jar","sha256":"7761cc1b8ffd75ed679f25496aaab3295d0b461baf17fd1ea32aac93613eda5a","mods":[{"mod_id":"human_journey_core","name":"Human Journey Core","version":"0.17.0","declared_version":"0.17.0"}]} -->
+<!-- hj-mod-inspection {"filename":"human_journey_core-0.18.2.jar","sha256":"e6f254366514d0c0bc2b22944970b452bc446d77898bb6e038b854b8ff04e59a","mods":[{"mod_id":"human_journey_core","name":"Human Journey Core","version":"0.18.2","declared_version":"0.18.2"}]} -->
 # Human Journey Core
 
-Inspected installed `human_journey_core-0.17.0.jar`, Core **0.17.0**, SHA-256 `7761cc1b8ffd75ed679f25496aaab3295d0b461baf17fd1ea32aac93613eda5a`. Target: Minecraft 1.21.8, TAN 21.8.0.2, GlitchCore [21.8.0.0,21.9). Native advancement hooks require exact Forge **58.1.18**; unsupported UI versions fall back to vanilla. Server and participating clients need matching Core 0.17.0. Mod installation remains manual. Earlier integration sections below record historical releases.
+Inspected installed `human_journey_core-0.18.2.jar`, Core **0.18.2**, SHA-256 `e6f254366514d0c0bc2b22944970b452bc446d77898bb6e038b854b8ff04e59a`. Target: Minecraft 1.21.8, TAN 21.8.0.2, GlitchCore [21.8.0.0,21.9). Native advancement hooks require exact Forge **58.1.18**; unsupported UI versions fall back to vanilla. Server and participating clients need matching Core 0.18.2. Mod installation remains manual. Earlier integration sections below record historical releases.
 
 ## Native advancement presentation (Core 0.17.0)
+
+Core 0.18.2 retains the same native schema and all 32 native runtime classes byte-identical to 0.17.0. The installed 0.5.31 presentation passed the exact 0.18.2 parser; the user confirmed its native UI works and supplied `/hj advancements status`: one tab, pinned API supported=true, no reload errors. Keep the presentation resource and native advancement definitions unchanged. The separate stale v0.5.18 chat announcement was a load-function literal, not evidence of an old installed ZIP.
 
 `data/human_journey/core/advancement_presentation.json` uses schema 1 and the actual native `human_journey:era0/root` plus full displayed advancement resource IDs. Core owns native widget positioning, extra visual links, member-gated Era backgrounds, visibility synchronization and vanilla fallback; the datapack owns layout/style only. It defines 18 positions (root plus 17 current milestones), two extra capstone links from Survival/Tools, and one Era 0 panel with `minecraft:textures/block/moss_block.png` and gold border. The Journey parent link remains native; all three meet at native pixel (440,93). No synthetic Era 1 region or advancement is added.
 

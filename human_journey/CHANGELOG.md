@@ -1,5 +1,11 @@
 # Human Journey changelog
 
+## 0.5.32
+
+- Integrated 55 exact Southern Plains/Patagonia Local geometry replacements, replacing four aggregates with schema-v2 per-area resources and retaining attribution/licenses. Totals remain 39 Macros / 1,549 Locals across 1,538 resources; all IDs, metadata, profiles, prior geometry and discoveries remain unchanged.
+- Installed Core 0.18.2 accepts all 10,545 Patagonia fixtures with zero sampled losses/errors; 10,204 covered land-grid samples remain. Prior Americas regression: 93,846 fixtures / 91,300 protected matches unchanged. Two source/parent concerns remain deferred; 435 Water Features and unrelated gameplay stay byte-identical. No Minecraft gameplay testing performed by Developer.
+- Fixed the stale v0.5.18 reload announcement to v0.5.32; release validation now checks announcement/metadata agreement and the README records the release rule. Exact 0.18.2 parser accepts the existing 18-position/two-extra-link native presentation; user status reports one tab, supported API, no reload errors and user confirms the UI works. Presentation, root/title/moss styling and progression remain unchanged.
+
 ## 0.5.31
 
 - Integrated 89 exact Amazonia/Orinoco/Guiana and Brazilian Highlands/East Local geometry replacements (39 and 50), replacing six aggregates with schema-v2 per-area resources and preserving attribution/licenses. Totals remain 39 Macros / 1,549 Locals across 1,487 geography resources; IDs, metadata, profiles and saved discovery remain unchanged.
