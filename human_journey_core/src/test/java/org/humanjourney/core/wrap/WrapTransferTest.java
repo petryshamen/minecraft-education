@@ -13,5 +13,9 @@ class WrapTransferTest {
  @Test void planDeterministicAcrossInputOrder(){var a=new AABB(100,64,100,101,66,101);var b=new AABB(101,64,101,102,66,102);assertEquals(ExistingDestination.requirements(List.of(a,b),false),ExistingDestination.requirements(List.of(b,a),false));}
  @Test void sourceLeaseDoesNotExpandDependencyArea(){var m=ExistingDestination.requirements(List.of(new AABB(100,64,100,101,66,101)),true);assertEquals(Map.of(new ChunkPos(6,6),ChunkStatus.FULL),m);}
  @Test void acknowledgementFenceIncludesOutstandingBatches(){assertEquals(12,WrapSync.fence(9,3));assertEquals(9,WrapSync.fence(9,0));assertThrows(IllegalArgumentException.class,()->WrapSync.fence(9,-1));}
+ @Test void closedAttemptStopsRemainingStorageProbes()throws Exception{
+  var level=mock(net.minecraft.server.level.ServerLevel.class);var cache=mock(net.minecraft.server.level.ServerChunkCache.class);var map=mock(net.minecraft.server.level.ChunkMap.class,withSettings().extraInterfaces(EarthAccess.class));var field=net.minecraft.server.level.ServerChunkCache.class.getDeclaredField("chunkMap");field.setAccessible(true);field.set(cache,map);when(level.getChunkSource()).thenReturn(cache);
+  var pending=new java.util.concurrent.CompletableFuture<EarthProtection.Probe>();try(var reads=mockStatic(EarthProtection.class)){reads.when(()->EarthProtection.inspect(any(EarthAccess.class),any(ChunkPos.class),any(ChunkStatus.class))).thenReturn(pending);var attempt=new ExistingDestination(level,List.of(new AABB(100,64,100,101,66,101)));attempt.close();pending.complete(new EarthProtection.Probe(true,"OK","full","full"));reads.verify(()->EarthProtection.inspect(any(EarthAccess.class),any(ChunkPos.class),any(ChunkStatus.class)),times(1));assertFalse(attempt.ready());assertEquals(0,ExistingDestination.ticketCount());}
+ }
  @Test void bothDirectionsPreserveFraction(){assertEquals(-12287.75,WrapMath.canonical(12288.25));assertEquals(12287.75,WrapMath.canonical(-12288.25));}
 }

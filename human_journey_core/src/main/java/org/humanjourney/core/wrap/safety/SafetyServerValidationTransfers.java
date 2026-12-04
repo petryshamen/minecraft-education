@@ -61,7 +61,7 @@ public final class SafetyServerValidationTransfers {
    boolean ack=syncAt<0||ticks-syncAt>=2;actor.pump(ack);
    if(syncAt>=0&&ticks-syncAt<2){check(WrapSync.active(p)&&ExistingDestination.ticketCount()>0,"delayed acknowledgements retain group and leases");return;}
    if(WrapSync.active(p))return;
-   if(!committed){if(ticks-started>250)throw new IllegalStateException("crossing did not commit");return;}
+   if(!committed){if(ticks-started>250)check(false,"crossing did not commit");return;}
    check(SafetyRuntime.status().contains("CROSSED")&&SafetyRuntime.status().contains("synchronized=true"),"CROSSED only after native acknowledgements");check(!((WrapConnection)p.connection).hjWrap$pending(),"no pending teleport lock after crossing");check(actor.root.getUUID().equals(actor.rootId),"runtime root identity preserved");
    if(actor.boat){check(p.getVehicle()==actor.root&&actor.peers.get(0).riding==actor.root.getId(),"server and protocol peer retain passenger link");check(actor.peers.get(0).removedDuringWrap==0,"no recipient boat removal during wrap handoff");check(((AbstractChestBoat)actor.root).getItem(0).getCount()==7,"boat inventory retained");check(Math.signum(actor.peers.get(0).positions.get(actor.root.getId()).x)==Math.signum(actor.root.getX()),"protocol peer boat position canonical");}
    check(Math.abs(actor.peers.get(0).cameraYaw-p.getYRot())<.001,"final camera rotation preserved without remount flip");

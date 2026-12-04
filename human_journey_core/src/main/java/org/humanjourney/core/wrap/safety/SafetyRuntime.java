@@ -13,6 +13,7 @@ public final class SafetyRuntime {
  private static final Map<Entity,Job> JOBS=new IdentityHashMap<>();
  private static final Map<Entity,Anchor> ANCHORS=new WeakHashMap<>();
  private static final Map<Entity,Long> WARNED=new WeakHashMap<>();
+ private static final Map<Entity,String> ERRORS=new WeakHashMap<>();
  private static String audit="no destination attempt";
  private static final Map<ServerPlayer,Boolean> DETACHED=new WeakHashMap<>();
  private static String last="HELD | crossed=false | no attempt";
@@ -25,7 +26,7 @@ public final class SafetyRuntime {
  private static double[] limits(Entity root,List<Entity> group){double minX=0,maxX=0,minZ=0,maxZ=0;for(var e:group){var b=e.getBoundingBox();minX=Math.min(minX,b.minX-root.getX());maxX=Math.max(maxX,b.maxX-root.getX());minZ=Math.min(minZ,b.minZ-root.getZ());maxZ=Math.max(maxZ,b.maxZ-root.getZ());}int pad=SafetyPolicy.BUFFER+1;return new double[]{-12288+pad-minX,12288-pad-maxX,-6144+pad-minZ,6144-pad-maxZ};}
  private static boolean contained(List<Entity> group){return group.stream().allMatch(e->{var b=e.getBoundingBox();return SafetyPolicy.readable(b.minX,b.minZ)&&SafetyPolicy.readable(b.maxX,b.maxZ);});}
  public static boolean rejectPosition(Entity entity,double x,double z){if(!(entity.level() instanceof ServerLevel level)||!EarthProtection.active(level)||!entity.isAddedToWorld()||SafetyPolicy.readable(x,z))return false;state("HELD",entity.getRootVehicle(),"direct position outside protected readable band rejected",entity.getX(),false);return true;}
- private static void state(String value,Entity root,String reason,double target,boolean crossed){last=value+" | crossed="+crossed+" | group="+root.getUUID()+" actual="+root.position()+" target="+new Vec3(target,root.getY(),root.getZ())+" | "+reason;long now=root.level().getGameTime();if((crossed&&WrapConfig.LOG_CROSSINGS.get())||(!crossed&&now-WARNED.getOrDefault(root,-1000L)>=200)){WARNED.put(root,now);LOG.info("[HJ Earth] {}",last);}}
+ private static void state(String value,Entity root,String reason,double target,boolean crossed){last=value+" | crossed="+crossed+" | group="+root.getUUID()+" actual="+root.position()+" target="+new Vec3(target,root.getY(),root.getZ())+" | "+reason;long now=root.level().getGameTime();boolean newFailure=value.equals("FAILED")&&!reason.equals(ERRORS.get(root));if(newFailure)ERRORS.put(root,reason);if((crossed&&WrapConfig.LOG_CROSSINGS.get())||newFailure||(!crossed&&now-WARNED.getOrDefault(root,-1000L)>=200)){WARNED.put(root,now);LOG.info("[HJ Earth] {}",last);}}
  public static String status(){return EarthProtection.describe()+" wrapping_requested="+WrapConfig.ENABLED.get()+" wrapping_active="+(WrapConfig.ENABLED.get()&&EarthProtection.ready())+" crossing_ready="+(WrapConfig.ENABLED.get()&&EarthProtection.ready())+" "+ExtentDiagnostics.summary()+" jobs="+JOBS.size()+" tickets="+ExistingDestination.ticketCount()+" | "+last+" | Xaero visual wrap: not implemented";}
  private static void request(Entity root,double attempted){
   var level=(ServerLevel)root.level();if(JOBS.containsKey(root))return;
@@ -115,6 +116,6 @@ public final class SafetyRuntime {
  private static void close(Job job,String value,String reason){audit=job.destination.details();job.sourceLease.close();job.destination.close();JOBS.remove(job.root);state(value,job.root,reason,job.target,value.equals("CROSSED"));}
  public static String diagnostics(){return status()+" | destination "+audit+" | sync "+JOBS.values().stream().filter(j->j.sync!=null).map(j->WrapSync.details(j.sync)).toList();}
  private static void stop(MinecraftServer server,Entity root,String reason){state("FAILED",root,reason+"; stopping server to prevent unsafe outside exploration",root.getX(),false);closeAll();server.halt(false);}
- public static void closeAll(){for(var job:List.copyOf(JOBS.values())){job.sourceLease.close();job.destination.close();}JOBS.clear();WrapSync.clear();DETACHED.clear();ExistingDestination.clear();ANCHORS.clear();WARNED.clear();}
+ public static void closeAll(){for(var job:List.copyOf(JOBS.values())){job.sourceLease.close();job.destination.close();}JOBS.clear();WrapSync.clear();DETACHED.clear();ExistingDestination.clear();ANCHORS.clear();WARNED.clear();ERRORS.clear();}
  private SafetyRuntime(){}
 }

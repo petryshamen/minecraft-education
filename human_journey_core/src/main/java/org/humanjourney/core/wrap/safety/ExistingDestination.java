@@ -7,7 +7,7 @@ public final class ExistingDestination implements AutoCloseable {
  private static final net.minecraftforge.registries.DeferredRegister<TicketType> TYPES=net.minecraftforge.registries.DeferredRegister.create(net.minecraft.core.registries.Registries.TICKET_TYPE,"human_journey_core");
  private static final net.minecraftforge.registries.RegistryObject<TicketType> TYPE=TYPES.register("earth_wrap",()->new TicketType(441,false,TicketType.TicketUse.LOADING));
  public static void register(net.minecraftforge.eventbus.api.bus.BusGroup group){TYPES.register(group);}
- private final ServerLevel level;private final List<ChunkPos> targets;private final CompletableFuture<Boolean> proof;private boolean held,closed;private final List<String> audit=new ArrayList<>();
+ private final ServerLevel level;private final List<ChunkPos> targets;private final CompletableFuture<Boolean> proof;private boolean held;private volatile boolean closed;private final List<String> audit=new ArrayList<>();
  public String failure="";
  public ExistingDestination(ServerLevel level,List<AABB> boxes){this(level,boxes,false);}
  public static ExistingDestination source(ServerLevel level,List<AABB> boxes){return new ExistingDestination(level,boxes,true);}
@@ -24,7 +24,7 @@ public final class ExistingDestination implements AutoCloseable {
   if(source){boolean loaded=targets.stream().allMatch(p->level.getChunkSource().getChunkNow(p.x,p.z)!=null);if(!loaded)failure="SOURCE_NOT_RESIDENT";proof=CompletableFuture.completedFuture(loaded);return;}
   if(!(level.getChunkSource().chunkMap instanceof EarthAccess map)){failure="STORAGE_BRIDGE_MISSING";proof=CompletableFuture.completedFuture(false);return;}
   CompletableFuture<Boolean> chain=CompletableFuture.completedFuture(true);
-  for(var e:all.entrySet())chain=chain.thenCompose(ok->ok?EarthProtection.inspect(map,e.getKey(),e.getValue()).thenApply(p->{synchronized(audit){if(audit.size()<24)audit.add(e.getKey()+" "+p);}if(!p.valid())failure="chunk="+e.getKey()+" role="+(e.getValue()==ChunkStatus.FULL?"collision-target":"native-dependency")+" "+p;return p.valid();}):CompletableFuture.completedFuture(false));proof=chain;
+  for(var e:all.entrySet())chain=chain.thenCompose(ok->ok&&!closed?EarthProtection.inspect(map,e.getKey(),e.getValue()).thenApply(p->{synchronized(audit){if(audit.size()<24)audit.add(e.getKey()+" "+p);}if(!p.valid())failure="chunk="+e.getKey()+" role="+(e.getValue()==ChunkStatus.FULL?"collision-target":"native-dependency")+" "+p;return p.valid();}):CompletableFuture.completedFuture(false));proof=chain;
  }
  public boolean ready(){if(closed||!proof.isDone()||!proof.getNow(false))return false;if(!held){for(var pos:targets){var key=new Key(level,pos);int n=TICKETS.getOrDefault(key,0);if(n==0)level.getChunkSource().addTicketWithRadius(TYPE.get(),pos,0);TICKETS.put(key,n+1);}held=true;}return targets.stream().allMatch(p->level.getChunkSource().getChunkNow(p.x,p.z)!=null);}
  public boolean failed(){return proof.isDone()&&!proof.getNow(false);}
