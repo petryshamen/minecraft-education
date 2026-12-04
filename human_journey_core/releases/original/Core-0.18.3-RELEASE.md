@@ -1,0 +1,47 @@
+# Human Journey Core 0.18.3 — World Wrap Stage 1
+
+Automated validation only. No integrated-client gameplay acceptance, production deployment, automatic installation or Xaero visual wrapping.
+
+## Inspected baseline and root causes
+
+Inspected repository ee854a7d2c7f96d0c4daf8bd3510e4549373283f, datapack 0.5.32 and Core 0.18.2; Minecraft 1.21.8 / Forge 58.1.18. Concurrent content is preserved. Validated source `b3d1812969c76ae7cad371f998f7b188bc79cf24`; [Actions run 47264751686](https://github.com/petryshamen/minecraft-education/actions/runs/47264751686).
+
+- **Destination availability:** 0.18.2 already read storage before requesting loading tickets; it was not simply an in-memory-only check. Its surrounding dependency proof required FULL everywhere instead of the native minimum, and successful proofs could be retained across attempts. Visiting a region can legitimately complete/save neighbours and make that excessive proof pass. New per-attempt upgraded-storage proofs require FULL collision targets and native minimum surrounding statuses, reject genuine missing/incomplete/corrupt data and expose the exact reason. Current read-only Earth samples were FULL at [764,-124] and [764,-179], but legacy liquid_carvers at [764,-231] and [766,-231]. The current save cannot establish their status before earlier manual visits, so no claim is made that every historical failure had one cause.
+- **Boat separation:** confirmed synchronization gap in old code: server positions were committed and destination tickets released immediately, before player chunk tracking, delivery and native acknowledgements finished. Native tracking may remove a boat when its chunk is not yet tracked for the rider; a passenger packet for an unknown entity cannot establish the mount on the client. The local log contains successful two-member transfers and 'Received passengers for unknown entity' warnings. The new handoff retains existing recipient pairing and both chunk leases, refreshes target chunk tracking and final vehicle/passenger state, and suppresses late source movement while committed synchronization is active. Pre-commit topology changes cancel the whole operation; they cannot immediately fall back to a solo foot crossing.
+- **Lost interaction:** native item-on-block handling requires a loaded client and no outstanding teleport acknowledgement. The old immediate-success path proved neither target delivery nor completion of that acknowledgement. This is an implementation defect consistent with the observed lock, but the old log does not contain enough packet history to prove the exact cause of every manual incident. The fix waits for the native teleport acknowledgement and a FIFO target chunk-batch acknowledgement fence, then resets native movement baselines. It never clears validation flags, changes game mode or bypasses reach/interaction checks. A bounded timeout explicitly disconnects affected recipients for reconnect rather than leaving an indefinite silent lock.
+- **Direction:** no confirmed reversal in the inspected translation logic. Y/Z, yaw/pitch and native known movement are captured and translated without rotating the vector. Native client remounting can reset camera orientation toward boat yaw; the final native rotation packet preserves player camera heading. Server vectors and a headless packet peer are checked; visual steering/camera behavior still requires manual acceptance.
+
+## Implementation and diagnostics
+
+Changes are isolated to `org.humanjourney.core.wrap`, its common-side mixin list, build fixture tooling and wrap tests. ExistingDestination/EarthProtection handle fresh metadata proofs and reference-counted leases; SafetyRuntime/WrapSync manage preparation, atomic mutation and native handoff; WrapTrackerMixin retains only already-paired members for original group recipients; WrapChunkSenderMixin observes native FIFO acknowledgements; EarthPacketMixin fences late source movement. Dev validation classes are excluded from the runtime JAR. No new client protocol or client-only classes are introduced.
+
+LOADING/HELD/FAILED remain distinct. SYNCING means committed=true but crossed=false until target delivery/native acknowledgements are complete. CROSSED reports synchronized=true, source/actual destination, canonical X, inward adjustment and group member count. `/hj wrap diagnostics` includes stored/required status, target versus dependency, residency, proof failure and pending native sync details. The first distinct FAILED reason is logged even immediately after LOADING; duplicate failures remain rate-limited. Cancelled attempts stop their remaining proof chain; tickets are cleaned on success, failure and shutdown.
+
+Limits remain four concurrent jobs, 16-member groups, 81 dependency / 25 target chunks, 32 concurrent storage reads, 512 queued reads, ten-second storage timeout, 200-tick preparation and 200-tick handoff bounds. Ticket expiry is 441 ticks. Both protection and physical wrapping default off and require restart; physical wrapping cannot activate without verified protection hooks. Use test-world `serverconfig/human_journey_core-world-wrap.toml`, protection=true, world_wrap.enabled=true and arrival_inset_blocks=32 to match the reported tests. No migration or datapack change is needed.
+
+## Executed validation
+
+- 682 JUnit tests, 0 failures, 18 existing no-world Forge checks.
+- Two protected restart runs of the existing dedicated-server Earth safety fixture: 21 + 21 assertions. Native legacy loading, unloading/reloading, actual pinned Dynamic Lights removeLight, native player/fluid reads, outside padding/save/write guards and unchanged outside records are exercised.
+- Two fresh server runs of the transfer fixture: 106 + 105 assertions, each with six bidirectional flight/foot/chest-boat cases at three Z coordinates. The same player/vehicle reverses direction. Tests cover a cold stored destination after restart, a native-minimum non-FULL lighting dependency, genuine missing rejection, delayed acknowledgements, source/target leases, stale movement, UUID/cargo/passenger preservation, native known velocity/yaw/pitch, final peer rotation and immediate native placement/break/use packets. No new outside records, actual terrain-generation steps or retained wrap tickets are allowed at completion. Native lighting/status completion is counted separately: viewing an existing INITIALIZE_LIGHT dependency can legitimately finish LIGHT/SPAWN/FULL without regenerating its terrain.
+- 425 previous runtime classes are byte-identical. Existing gameplay assets/data, unrelated mixins, all schemas and example content remain unchanged. Java 21, version metadata, root pack.mcmeta 64, exact source/JAR parity, excluded dev harness and no bundled third-party classes are verified.
+
+## Limits and manual acceptance
+
+The protocol peer records native packets and invokes native server acknowledgement/interaction methods. It is not a Minecraft client, network-wire emulator or visual gameplay test. Real singleplayer/integrated server, latency/loss, multiple real clients/riders, arbitrary rideable mods, camera feel, steering and simultaneous live crossings still require user testing. A chest boat with one native passenger is the executed mounted integration fixture; multi-rider identity/topology also has unit coverage, not real-client acceptance. Restart tests use isolated saved chunks; real reconnect/death/respawn paths remain manual. No actual Earth world is loaded by CI.
+
+Wrap preparation never substitutes newly generated terrain for missing destination data. Inherited 0.18.2 ordinary in-bounds vanilla completion/generation remains unchanged; this release does not turn all normal map viewing into immutable-disk-only loading. Outside protection remains the previous volatile read-only padding with no new saved terrain. Existing outside chunks and Xaero cache are not deleted. Initial status/sections validation is metadata validation, not exhaustive terrain certification. Different Z coordinates may still correctly be held when stored coverage is insufficient.
+
+1. Back up a disposable Earth copy, manually replace Core with this JAR and avoid duplicate versions. Keep production unchanged.
+2. With protection and wrapping enabled and inset 32, cross both directions on foot and in flight at the previously tested and failing Z coordinates. Repeat after restart without visiting the destination first.
+3. After every CROSSED, immediately place, break and interact with a lever/container. Check heading and movement in both directions.
+4. Repeat back and forth in the same boat and chest boat with cargo; then test a second rider and concurrent groups with real clients. Verify attachment, UUIDs and inventory.
+5. At genuinely missing/incomplete data, confirm the complete group remains held and diagnostics identify the failed record/status. Test retreat/remount and reconnect after interruption.
+6. Confirm ordinary chunk loading, Earth Protection, geography/discovery, NPC/economy, survival and advancements remain unchanged. Capture latest.log and both wrap diagnostic commands if a failure remains.
+
+Configuration and behavior guide: WRAP-TRANSFER-CORRECTIONS.md in the complete source.
+
+## Artifacts
+
+- human_journey_core-0.18.3.jar — SHA-256 `40bbda79bc397d7089f095c8f7c5d7847d5c9bb67892e42da6341683deaa8ba9`
+- HumanJourneyCore-0.18.3-source.zip — SHA-256 `b3d657a16d4014f7b93433f3ecb8d6eb6ccadf0d5f6aa5e8fba5771a36611a78`

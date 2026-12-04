@@ -1,0 +1,2 @@
+40bbda79bc397d7089f095c8f7c5d7847d5c9bb67892e42da6341683deaa8ba9  human_journey_core-0.18.3.jar
+b3d657a16d4014f7b93433f3ecb8d6eb6ccadf0d5f6aa5e8fba5771a36611a78  HumanJourneyCore-0.18.3-source.zip
