@@ -9,7 +9,7 @@ public final class SafetyServerValidationTransfers {
  public static void register(){if(!Path.of("").toAbsolutePath().normalize().endsWith(Path.of("build","safety-server")))throw new IllegalStateException("isolated fixture only");ServerStartedEvent.BUS.addListener(e->server=e.getServer());TickEvent.ServerTickEvent.Post.BUS.addListener(e->{if(server==null||failed!=null)return;try{run();}catch(Throwable t){failed=t;com.mojang.logging.LogUtils.getLogger().error("WRAP_TRANSFER_FAILED phase="+phase+" case="+caseIndex,t);server.halt(false);}});}
  private static class Peer extends Connection {
   final ArrayDeque<Packet<?>> packets=new ArrayDeque<>();final Set<Integer> known=new HashSet<>();final Map<Integer,Vec3> positions=new HashMap<>();int riding=-1;float cameraYaw;int removedDuringWrap;ServerPlayer player;
-  Peer(){super(PacketFlow.SERVERBOUND);}public boolean isConnected(){return true;}public boolean isMemoryConnection(){return true;}
+  Peer(){super(PacketFlow.SERVERBOUND);}public void flushChannel(){}public boolean isConnected(){return true;}public boolean isMemoryConnection(){return true;}
   public void send(Packet<?> packet){packets.add(packet);}public void send(Packet<?> packet,io.netty.channel.ChannelFutureListener listener){packets.add(packet);}public void send(Packet<?> packet,io.netty.channel.ChannelFutureListener listener,boolean flush){packets.add(packet);}
   void pump(boolean acknowledge)throws Exception{
    var delayed=new ArrayDeque<Packet<?>>();int budget=20000;
