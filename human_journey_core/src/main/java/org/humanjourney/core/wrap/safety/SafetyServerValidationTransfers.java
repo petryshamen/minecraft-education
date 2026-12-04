@@ -57,6 +57,7 @@ public final class SafetyServerValidationTransfers {
   }
   if(phase==3){var p=actor.players.get(0);boolean committed=Math.signum(actor.root.getX())!=(actor.east?1:-1);
    if(committed&&syncAt<0){syncAt=ticks;check(WrapSync.active(p),"commit enters synchronization instead of premature CROSSED");check(ExistingDestination.ticketCount()>0,"source and destination leases retained after commit");check(ExtentDiagnostics.generationSteps()==genBefore,"wrap destination load uses native loading only, no terrain generation");check(Math.abs(p.getYRot()-37)<.001&&Math.abs(p.getXRot()+10)<.001,"yaw/pitch preserved at commit");check(actor.root.getDeltaMovement().distanceToSqr(actor.expectedMotion)<1.0e-10,"native known-movement vector preserved at commit");}
+   if(committed&&ticks==syncAt){var before=actor.root.position();double stale=actor.east?12285.5:-12285.5;if(actor.boat)p.connection.handleMoveVehicle(new ServerboundMoveVehiclePacket(new Vec3(stale,actor.root.getY(),actor.z),90,0,false));else p.connection.handleMovePlayer(new ServerboundMovePlayerPacket.PosRot(stale,p.getY(),actor.z,37,-10,false,false));check(actor.root.position().equals(before),"stale source movement cannot undo committed handoff");}
    boolean ack=syncAt<0||ticks-syncAt>=2;actor.pump(ack);
    if(syncAt>=0&&ticks-syncAt<2){check(WrapSync.active(p)&&ExistingDestination.ticketCount()>0,"delayed acknowledgements retain group and leases");return;}
    if(WrapSync.active(p))return;
