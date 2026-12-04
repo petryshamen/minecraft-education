@@ -88,7 +88,7 @@ public final class WrapRuntime {
    return null;
   }
   PositionMoveRotation shifted(double dx){return new PositionMoveRotation(before.position().add(dx,0,0),before.deltaMovement(),before.yRot(),before.xRot());}
-  public void move(double dx){committedDx=dx;entity.teleportSetPosition(shifted(dx),Set.of());}
+  public void move(double dx){committedDx=dx;entity.teleportSetPosition(shifted(dx),Set.of());if(entity.position().distanceToSqr(shifted(dx).position())>1.0e-10)throw new IllegalStateException("position write was rejected");}
   public void restore(){entity.teleportSetPosition(before,Set.of());}
   public void publish(){
    if(entity instanceof ServerPlayer p){

@@ -16,6 +16,7 @@ public final class ExtentDiagnostics {
  public static void proofFailure(ChunkPos pos){proofFailures.increment();event("chunk="+pos+" destination-FULL-proof-failed; NOT a denied world load");}
  public static void blockedSave(ChunkPos pos){EarthProtection.denied.incrementAndGet();event("chunk="+pos+" inside=false reason=outside-save-refused");}
  public static void blockedWrite(BlockPos pos){EarthProtection.denied.incrementAndGet();event("block="+pos+" inside=false reason=outside-write-refused");}
+ public static long generationSteps(){return nativeGenerationSteps.sum();}
  public static String summary(){return "native_loads="+nativeLoads.sum()+" native_completion_or_generation_steps="+nativeGenerationSteps.sum()+" padding_loads="+padding.sum()+" disk_reads="+reads.sum()+" failed_native_reads="+failures.sum()+" destination_proof_failures="+proofFailures.sum();}
  public static synchronized int sampleCount(){return samples.size();}
  public static synchronized String details(){return summary()+" | "+samples;}

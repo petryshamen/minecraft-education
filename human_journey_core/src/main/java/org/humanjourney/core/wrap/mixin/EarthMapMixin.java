@@ -18,6 +18,7 @@ public abstract class EarthMapMixin implements EarthAccess {
  @Shadow @Final private ServerLevel level;
  @Shadow @Final private net.minecraft.util.thread.BlockableEventLoop<Runnable> mainThreadExecutor;
  @Shadow private CompletableFuture<Optional<CompoundTag>> readChunk(ChunkPos pos){throw new AssertionError();}
+ @org.spongepowered.asm.mixin.gen.Invoker("isChunkTracked") public abstract boolean hjEarth$tracked(ServerPlayer player,int x,int z);
  public ServerLevel hjEarth$level(){return level;}
  public java.util.concurrent.Executor hjEarth$executor(){return mainThreadExecutor;}
  public CompletableFuture<Optional<CompoundTag>> hjEarth$read(ChunkPos pos){return readChunk(pos);}
@@ -35,5 +36,5 @@ public abstract class EarthMapMixin implements EarthAccess {
  @Inject(method="readChunk",at=@At("RETURN"))
  private void hjEarth$observeDisk(ChunkPos pos,CallbackInfoReturnable<CompletableFuture<Optional<CompoundTag>>> ci){if(EarthProtection.active(level))ci.getReturnValue().whenComplete((tag,error)->ExtentDiagnostics.disk(pos,tag,error));}
  @Inject(method="save",at=@At("HEAD"),cancellable=true)
- private void hjEarth$noPlaceholderWrites(ChunkAccess chunk,CallbackInfoReturnable<Boolean> ci){if(EarthProtection.active(level)&&!SafetyPolicy.chunkInside(chunk.getPos().x,chunk.getPos().z)){ExtentDiagnostics.blockedSave(chunk.getPos());ci.setReturnValue(false);}}
+ private void hjEarth$noPlaceholderWrites(ChunkAccess chunk,CallbackInfoReturnable<Boolean> ci){if(EarthProtection.active(level)&&!SafetyPolicy.chunkInside(chunk.getPos().x,chunk.getPos().z)){if(chunk instanceof EmptyLevelChunk||(chunk instanceof ImposterProtoChunk proxy&&proxy.getWrapped() instanceof EmptyLevelChunk))chunk.tryMarkSaved();ExtentDiagnostics.blockedSave(chunk.getPos());ci.setReturnValue(false);}}
 }

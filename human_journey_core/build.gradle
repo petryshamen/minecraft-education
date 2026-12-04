@@ -148,3 +148,12 @@ tasks.register('verifyDynamicLightsArtifact') {
     }
 }
 tasks.named('check') { dependsOn 'verifyDynamicLightsArtifact' }
+
+tasks.register('configureWrapFixture') {
+    doLast {
+        def folder=layout.buildDirectory.dir('safety-server/isolated-earth-fixture/serverconfig').get().asFile
+        if (!layout.buildDirectory.file('safety-server/PREPARED.txt').get().asFile.exists()) throw new GradleException('Fixture only')
+        boolean active=providers.gradleProperty('wrapFixtureEnabled').getOrElse('false').toBoolean()
+        new File(folder,'human_journey_core-world-wrap.toml').text='[world_wrap]\nenabled='+active+'\nlog_crossings=true\narrival_inset_blocks=32\n[earth_protection]\nenabled='+active+'\n'
+    }
+}

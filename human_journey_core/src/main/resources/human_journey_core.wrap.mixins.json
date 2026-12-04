@@ -9,7 +9,9 @@
     "EarthMapMixin",
     "EarthMovementMixin",
     "EarthPacketMixin",
-    "EarthLevelMixin"
+    "EarthLevelMixin",
+    "WrapChunkSenderMixin",
+    "WrapTrackerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

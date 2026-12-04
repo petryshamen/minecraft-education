@@ -13,11 +13,13 @@ public final class SafetyRuntime {
  private static final Map<Entity,Job> JOBS=new IdentityHashMap<>();
  private static final Map<Entity,Anchor> ANCHORS=new WeakHashMap<>();
  private static final Map<Entity,Long> WARNED=new WeakHashMap<>();
+ private static String audit="no destination attempt";
+ private static final Map<ServerPlayer,Boolean> DETACHED=new WeakHashMap<>();
  private static String last="HELD | crossed=false | no attempt";
  private record Anchor(List<Entity> group,List<Entity> vehicles,List<PositionMoveRotation> poses){}
  private static final class Job {
-  final Entity root;final ServerLevel level;final List<Entity> group,vehicles;final Map<UUID,Vec3> motions=new HashMap<>();final double sourceX,target,canonical;final Vec3 source;final long deadline;final ExistingDestination destination;final boolean recovery;
-  Job(Entity root,List<Entity> group,ServerLevel level,double canonical,double target,boolean recovery){this.root=root;this.group=group;this.level=level;this.canonical=canonical;this.target=target;source=root.position();sourceX=root.getX();this.recovery=recovery;vehicles=group.stream().map(Entity::getVehicle).toList();group.forEach(e->motions.put(e.getUUID(),e.getKnownMovement()));deadline=level.getGameTime()+200;destination=new ExistingDestination(level,group.stream().map(e->e.getBoundingBox().move(target-sourceX,0,0)).toList());}
+  final Entity root;final ServerLevel level;final List<Entity> group,vehicles;final Map<UUID,Vec3> motions=new HashMap<>();final double sourceX,target,canonical;final Vec3 source;final long deadline;final ExistingDestination destination,sourceLease;final boolean recovery;WrapSync.Session sync;long syncDeadline;Vec3 committedSource;
+  Job(Entity root,List<Entity> group,ServerLevel level,double canonical,double target,boolean recovery){this.root=root;this.group=group;this.level=level;this.canonical=canonical;this.target=target;source=root.position();sourceX=root.getX();this.recovery=recovery;vehicles=group.stream().map(Entity::getVehicle).toList();group.forEach(e->motions.put(e.getUUID(),e.getKnownMovement()));deadline=level.getGameTime()+200;sourceLease=ExistingDestination.source(level,group.stream().map(Entity::getBoundingBox).toList());destination=new ExistingDestination(level,group.stream().map(e->e.getBoundingBox().move(target-sourceX,0,0)).toList());}
  }
  public static List<Entity> group(Entity root){var all=new ArrayList<Entity>();var pending=new ArrayDeque<Entity>();pending.push(root);while(!pending.isEmpty()){var e=pending.pop();if(all.size()>=16||all.contains(e))throw new IllegalArgumentException("unsupported/cyclic/>16-member hierarchy");all.add(e);for(var p:e.getPassengers())pending.push(p);}return List.copyOf(all);}
  private static double[] limits(Entity root,List<Entity> group){double minX=0,maxX=0,minZ=0,maxZ=0;for(var e:group){var b=e.getBoundingBox();minX=Math.min(minX,b.minX-root.getX());maxX=Math.max(maxX,b.maxX-root.getX());minZ=Math.min(minZ,b.minZ-root.getZ());maxZ=Math.max(maxZ,b.maxZ-root.getZ());}int pad=SafetyPolicy.BUFFER+1;return new double[]{-12288+pad-minX,12288-pad-maxX,-6144+pad-minZ,6144-pad-maxZ};}
@@ -27,6 +29,8 @@ public final class SafetyRuntime {
  public static String status(){return EarthProtection.describe()+" wrapping_requested="+WrapConfig.ENABLED.get()+" wrapping_active="+(WrapConfig.ENABLED.get()&&EarthProtection.ready())+" crossing_ready="+(WrapConfig.ENABLED.get()&&EarthProtection.ready())+" "+ExtentDiagnostics.summary()+" jobs="+JOBS.size()+" tickets="+ExistingDestination.ticketCount()+" | "+last+" | Xaero visual wrap: not implemented";}
  private static void request(Entity root,double attempted){
   var level=(ServerLevel)root.level();if(JOBS.containsKey(root))return;
+  if(root instanceof ServerPlayer p&&DETACHED.containsKey(p)){state("HELD",root,"mounted crossing interrupted; step inland before retrying on foot",root.getX(),false);return;}
+  if(root instanceof ServerPlayer p&&JOBS.values().stream().anyMatch(j->j.group.contains(p))){state("HELD",root,"previous mounted transaction still owns this player",root.getX(),false);return;}
   List<Entity> entities;try{entities=group(root);}catch(RuntimeException e){state("FAILED",root,e.getMessage(),root.getX(),false);return;}
   boolean recovery=!contained(entities);
   if(!recovery&&(!WrapConfig.ENABLED.get()||!EarthProtection.ready())){state("HELD",root,"wrapping disabled or protection not ready",root.getX(),false);return;}
@@ -74,7 +78,7 @@ public final class SafetyRuntime {
   if(!EarthProtection.ready())return;
   var seen=Collections.newSetFromMap(new IdentityHashMap<Entity,Boolean>());
   for(var player:server.getPlayerList().getPlayers())if(EarthProtection.active(player.level())&&player.isAlive()){
-   var root=player.getRootVehicle();if(!seen.add(root))continue;
+   var root=player.getRootVehicle();if(root!=player||Math.abs(player.getX())<12280)DETACHED.remove(player);if(!seen.add(root))continue;
    try{var all=group(root);if(contained(all))ANCHORS.put(root,new Anchor(all,all.stream().map(Entity::getVehicle).toList(),all.stream().map(e->new PositionMoveRotation(e.position(),e.getKnownMovement(),e.getYRot(),e.getXRot())).toList()));else{
     var anchor=ANCHORS.get(root);
     if(anchor!=null&&anchor.group.equals(all)&&anchor.vehicles.equals(all.stream().map(Entity::getVehicle).toList())&&restore(anchor,(ServerLevel)root.level())){state("HELD",root,"whole group restored to validated inside anchor",root.getX(),false);}
@@ -82,16 +86,24 @@ public final class SafetyRuntime {
    }}catch(RuntimeException e){stop(server,root,"containment failure: "+e.getMessage());return;}
   }
   for(var job:List.copyOf(JOBS.values())){
+   if(job.sync!=null){
+    if(job.root.isRemoved()||job.group.stream().anyMatch(e->e.isRemoved()||e.level()!=job.level)){WrapSync.cancel(job.sync,true);close(job,"FAILED","committed=true entity removed / dimension changed during synchronization");continue;}
+    if(WrapSync.ready(job.sync)){WrapSync.finish(job.sync);close(job,job.recovery?"HELD":"CROSSED","committed=true synchronized=true source="+job.committedSource+" members="+job.group.size()+" canonicalX="+job.canonical+" inward_adjustment="+(job.root.getX()-job.canonical));}
+    else if(job.level.getGameTime()>=job.syncDeadline){audit=WrapSync.details(job.sync);WrapSync.cancel(job.sync,true);close(job,"FAILED","committed=true synchronization timeout; reconnect required "+audit);}
+    continue;
+   }
+   if(job.sourceLease.failed()||!job.sourceLease.ready()){close(job,"FAILED","whole-group source lease unavailable");if(job.recovery&&!contained(job.group)){stop(server,job.root,"outside recovery source unavailable");return;}continue;}
    List<Entity> current;try{current=group(job.root);}catch(RuntimeException changed){close(job,"FAILED",changed.getMessage());continue;}
-   if(job.root.isRemoved()||job.group.stream().anyMatch(e->!e.isAlive()||e.isRemoved())||!job.group.equals(current)||!job.vehicles.equals(job.group.stream().map(Entity::getVehicle).toList())){close(job,"FAILED","riding group changed; no partial transfer");continue;}
+   if(job.root.isRemoved()||job.group.stream().anyMatch(e->!e.isAlive()||e.isRemoved())||!job.group.equals(current)||!job.vehicles.equals(job.group.stream().map(Entity::getVehicle).toList())){for(var e:job.group)if(e instanceof ServerPlayer p&&job.root!=p)DETACHED.put(p,true);close(job,"FAILED","riding group changed; no partial transfer / no on-foot fallback");continue;}
    // Retreat/movement invalidates the prepared translation; the next attempt uses a fresh footprint.
    if(Math.abs(job.root.getX()-job.sourceX)>1||Math.abs(job.root.getZ()-job.source.z)>1||Math.abs(job.root.getY()-job.source.y)>1){close(job,"HELD","source moved; preparation cancelled");continue;}
    if(job.destination.failed()||job.level.getGameTime()>=job.deadline){String why=job.destination.failed()?job.destination.failure:"destination loading timeout";close(job,"FAILED",why);if(job.recovery&&!contained(job.group)){stop(server,job.root,"no validated inside recovery: "+why);return;}continue;}
    if(!job.destination.ready())continue;
    var members=job.group.stream().map(e->new WrapRuntime.Member(e,job.root,job.level,job.motions.get(e.getUUID()),job.motions.get(job.root.getUUID()))).toList();
-   var crossingSource=job.root.position();var result=WrapTransaction.run(members,job.target-job.root.getX());
-   if(result.moved()){double actual=job.root.getX();close(job,job.recovery?"HELD":"CROSSED","committed=true recovered="+job.recovery+" members="+members.size()+" source="+crossingSource+" canonicalX="+job.canonical+" actualX="+actual+" inward_adjustment="+(actual-job.canonical));}
-   else if(!result.reason().contains("acknowledgement")){close(job,"FAILED",result.reason());if(job.recovery&&!contained(job.group)){stop(server,job.root,"recovery placement failed: "+result.reason());return;}}
+   var crossingSource=job.root.position();job.sync=WrapSync.begin(job.root,job.group);WrapTransaction.Result result;try{result=WrapTransaction.run(members,job.target-job.root.getX());}catch(RuntimeException error){WrapSync.cancel(job.sync,false);close(job,"FAILED","transition exception source="+crossingSource+" actual="+job.root.position()+" "+error);stop(server,job.root,"transaction could not be safely finalized");return;}
+   if(result.moved()){job.committedSource=crossingSource;job.syncDeadline=job.level.getGameTime()+200;state("SYNCING",job.root,"committed=true awaiting native teleport / chunk acknowledgements",job.target,false);}
+   else{WrapSync.cancel(job.sync,false);job.sync=null;if(!result.reason().contains("acknowledgement")){close(job,"FAILED",result.reason());if(job.recovery&&!contained(job.group)){stop(server,job.root,"recovery placement failed: "+result.reason());return;}}}
+
   }
  }
  private static boolean restore(Anchor a,ServerLevel level){
@@ -100,8 +112,9 @@ public final class SafetyRuntime {
   for(int i=0;i<a.group.size();i++){var e=a.group.get(i);var original=new PositionMoveRotation(e.position(),e.getKnownMovement(),e.getYRot(),e.getXRot());var target=new PositionMoveRotation(a.poses.get(i).position(),Vec3.ZERO,e.getYRot(),e.getXRot());moves.add(new WrapTransaction.Member(){public String problem(double ignored){return null;}public void move(double ignored){e.teleportSetPosition(target,Set.of());}public void restore(){e.teleportSetPosition(original,Set.of());}public void publish(){}});}
   if(!WrapTransaction.run(moves,1).moved())return false;correct(a.group.get(0),a.group);return true;
  }
- private static void close(Job job,String value,String reason){job.destination.close();JOBS.remove(job.root);state(value,job.root,reason,job.target,value.equals("CROSSED"));}
+ private static void close(Job job,String value,String reason){audit=job.destination.details();job.sourceLease.close();job.destination.close();JOBS.remove(job.root);state(value,job.root,reason,job.target,value.equals("CROSSED"));}
+ public static String diagnostics(){return status()+" | destination "+audit+" | sync "+JOBS.values().stream().filter(j->j.sync!=null).map(j->WrapSync.details(j.sync)).toList();}
  private static void stop(MinecraftServer server,Entity root,String reason){state("FAILED",root,reason+"; stopping server to prevent unsafe outside exploration",root.getX(),false);closeAll();server.halt(false);}
- public static void closeAll(){for(var job:List.copyOf(JOBS.values()))job.destination.close();JOBS.clear();ExistingDestination.clear();ANCHORS.clear();WARNED.clear();}
+ public static void closeAll(){for(var job:List.copyOf(JOBS.values())){job.sourceLease.close();job.destination.close();}JOBS.clear();WrapSync.clear();DETACHED.clear();ExistingDestination.clear();ANCHORS.clear();WARNED.clear();}
  private SafetyRuntime(){}
 }

@@ -6,6 +6,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.nbt.CompoundTag;
 public interface EarthAccess {
  ServerLevel hjEarth$level();
+ boolean hjEarth$tracked(net.minecraft.server.level.ServerPlayer player,int x,int z);
  java.util.concurrent.Executor hjEarth$executor();
  CompletableFuture<Optional<CompoundTag>> hjEarth$read(ChunkPos pos);
 }

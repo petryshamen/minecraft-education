@@ -57,9 +57,21 @@ jobs:
           cp build/safety-server/EARTH_SAFETY_SERVER_OK.json build/safety-server/FIRST_REPAIR_OK.json
           JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.safetyPhase=verify_repeat' timeout 180s ./gradlew --no-daemon runServer -PsafetyPhase=verify_repeat
           grep 'EARTH_SAFETY_SERVER_OK' build/safety-server/logs/latest.log
+      - name: Isolated wrap transfer and interaction validation
+        timeout-minutes: 12
+        run: |
+          ./gradlew --no-daemon configureWrapFixture -PwrapFixtureEnabled=false
+          JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.wrapTransfer=true -Dhumanjourney.safetyPhase=prepare' timeout 180s ./gradlew --no-daemon runServer -PsafetyPhase=prepare
+          python3 tools/patch_wrap_dependency.py build/safety-server/isolated-earth-fixture
+          ./gradlew --no-daemon configureWrapFixture -PwrapFixtureEnabled=true
+          JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.wrapTransfer=true -Dhumanjourney.safetyPhase=verify' timeout 180s ./gradlew --no-daemon runServer -PsafetyPhase=verify
+          test -f build/safety-server/WRAP_TRANSFER_OK.json
+          cp build/safety-server/WRAP_TRANSFER_OK.json build/safety-server/FIRST_WRAP_TRANSFER_OK.json
+          JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.wrapTransfer=true -Dhumanjourney.safetyPhase=verify_repeat' timeout 180s ./gradlew --no-daemon runServer -PsafetyPhase=verify_repeat
+          grep WRAP_TRANSFER_OK build/safety-server/logs/latest.log
       - uses: actions/upload-artifact@v4
         with:
-          name: HumanJourneyCore-0.18.2
+          name: HumanJourneyCore-0.18.3
           if-no-files-found: error
           path: |
             human_journey_core/build/libs/*.jar
@@ -73,3 +85,6 @@ jobs:
             human_journey_core/build/safety-server/EARTH_SAFETY_SERVER_OK.json
             human_journey_core/build/safety-server/FIRST_REPAIR_OK.json
             human_journey_core/build/safety-server/logs/latest.log
+
+            human_journey_core/build/safety-server/WRAP_TRANSFER_OK.json
+            human_journey_core/build/safety-server/FIRST_WRAP_TRANSFER_OK.json
