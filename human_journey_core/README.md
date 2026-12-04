@@ -1,3 +1,7 @@
+# Human Journey Core 0.18.3
+
+Stage 1 destination proof and native vehicle/player handoff correction. Read [configuration, diagnostics and manual tests](WRAP-TRANSFER-CORRECTIONS.md). Automated verification is distinct from integrated-client gameplay acceptance. No automatic installation or production configuration changes.
+
 # Human Journey Core 0.18.2
 
 Stage 1 chunk-loading repair. Read [the repair/configuration guide](CHUNK-LOADING-REPAIR.md) before testing. Not production accepted; no automatic installation or crossing enablement.

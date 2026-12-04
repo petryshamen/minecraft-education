@@ -1,3 +1,8 @@
+# 0.18.3
+- Validate fresh destination storage against native per-dependency minimum statuses; retain FULL requirements for collision targets and never generate a missing wrap destination.
+- Retain source/destination leases and recipient vehicle tracking until native teleport/chunk acknowledgements complete; synchronize final vehicle/passenger/camera state and reject partial mounted fallback.
+- Add explicit SYNCING/committed diagnostics, native packet/interaction and restart fixtures; preserve Earth protection and all unrelated systems.
+
 # 0.18.2
 - Retire global FULL-only loading denial and future cancellation; preserve native in-bounds legacy chunk upgrades.
 - Add unsaved read-only outside padding and boundary save/write guards, bounded reason diagnostics, legacy-map and pinned Dynamic Lights regression tests.

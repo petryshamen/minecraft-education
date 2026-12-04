@@ -50,6 +50,7 @@ public final class SafetyServerValidationTransfers {
    if(actor.boat){check(p.getVehicle()==actor.root&&actor.peers.get(0).riding==actor.root.getId(),"initial native pairing / protocol peer has boat");}
    p.setYRot(37);p.setXRot(-10);actor.peers.get(0).cameraYaw=37;actor.root.setDeltaMovement(new Vec3(actor.east?.25:-.25,0,.125));
    if(caseIndex==0){check(level.getChunkSource().getChunkNow(766,actor.z>>4)==null,"first target FULL chunk cold after real restart");var dep=level.getChunkSource().chunkMap.read(new ChunkPos(764,-124)).get(10,TimeUnit.SECONDS).orElseThrow();if(mode.equals("verify"))check(!dep.getString("Status").orElse("").equals("minecraft:full"),"stored lighting dependency intentionally not FULL");}
+   var movement=ServerPlayer.class.getDeclaredField("lastKnownClientMovement");movement.setAccessible(true);for(var rider:actor.players)movement.set(rider,new Vec3(actor.east?.25:-.25,0,.125));
    actor.expectedMotion=actor.root.getKnownMovement();genBefore=ExtentDiagnostics.generationSteps();double proposal=actor.east?12288.25:-12288.25;
    if(actor.boat)p.connection.handleMoveVehicle(new ServerboundMoveVehiclePacket(new Vec3(proposal,actor.root.getY(),actor.z),90,0,false));else p.connection.handleMovePlayer(new ServerboundMovePlayerPacket.PosRot(proposal,p.getY(),actor.z,37,-10,false,false));
    actor.pump(true);started=ticks;syncAt=-1;phase=3;return;
