@@ -23,6 +23,8 @@ Memory residency is diagnostic, not proof of stored coverage. Each attempt makes
 
 Only after every required record passes are loading tickets acquired. Unknown status, wrong coordinates, invalid section structure, absent record, insufficient status, outside extent, timeouts and queue budget failures are explicit failures. No wrap-specific generation fallback is supplied. A failed attempt holds the group on the source side. Visiting a destination may legitimately save/complete chunks through ordinary vanilla loading; it must not be necessary merely to make an already sufficient stored destination resident.
 
+Read-only inspection after the reported visits found stored FULL at [764,-124] and [764,-179], but legacy liquid_carvers at [764,-231] and [766,-231]. These current samples cannot establish the pre-visit status of a past failed attempt.
+
 This does not certify every imported Earth chunk. Different Z coordinates can have genuinely different coverage/statuses. Use the failed chunk, stored status, required status and role in diagnostics; do not infer disk completeness from a region filename or world-level DataVersion. Inherited 0.18.2 ordinary in-bounds native completion/generation remains unchanged; protection prevents outside-Earth terrain persistence, not all ordinary in-bounds generation.
 
 ## Native handoff and diagnostics
