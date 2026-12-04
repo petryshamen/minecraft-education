@@ -27,7 +27,7 @@ public final class SafetyServerValidationTransfers {
  }
  private static final class Actor {final List<ServerPlayer> players=new ArrayList<>();final List<Peer> peers=new ArrayList<>();Entity root;UUID rootId;final int z;final boolean boat,flight;boolean east;long sourceGeneration;Vec3 expectedMotion;
   Actor(int index)throws Exception{
-   z=Z[index/2];boat=index/2==2;flight=index/2==0;east=index%2==1;double x=east?12285.5:-12285.5;var level=server.overworld();level.getChunk(((int)x)>>4,z>>4);
+   z=Z[index/2];boat=index/2==2;flight=index/2==0;east=index%2==1;double x=east?12285.5:-12285.5;var level=server.overworld();for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++)level.getChunk((((int)x)>>4)+dx,(z>>4)+dz);
    if(boat){var craft=(AbstractChestBoat)EntityType.OAK_CHEST_BOAT.create(level,EntitySpawnReason.COMMAND);craft.absSnapTo(x,63.5625,z,90,0);craft.setItem(0,new ItemStack(Items.DIAMOND,7));level.addFreshEntity(craft);root=craft;}
    int count=1;for(int i=0;i<count;i++){var p=new ServerPlayer(server,level,new com.mojang.authlib.GameProfile(UUID.randomUUID(),"WrapPeer"+index+"_"+i),ClientInformation.createDefault());var peer=new Peer();peer.player=p;p.connection=new ServerGamePacketListenerImpl(server,peer,p,CommonListenerCookie.createInitial(p.getGameProfile(),false));p.setClientLoaded(true);p.setGameMode(GameType.CREATIVE);p.getAbilities().flying=flight;p.absSnapTo(x,flight?80:boat?64.1:64,z,37,-10);level.addNewPlayer(p);addPlayer(p);if(boat)check(p.startRiding(root,true),"native chest-boat passenger mounts");else root=p;peer.known.add(p.getId());peer.positions.put(p.getId(),p.position());players.add(p);peers.add(peer);}
    rootId=root.getUUID();
