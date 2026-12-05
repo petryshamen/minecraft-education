@@ -22,7 +22,8 @@ public final class WrapActivation {
  private record Loaded(WrapManifest manifest,String error,boolean present){}
  public static final class Reload implements PreparableReloadListener {
   public CompletableFuture<Void> reload(PreparationBarrier barrier,ResourceManager manager,Executor background,Executor game){
-   return CompletableFuture.supplyAsync(()->load(manager),background).thenCompose(barrier::wait).thenAcceptAsync(value->{if(server!=null)pending=value;},game);
+   MinecraftServer owner=server;
+   return CompletableFuture.supplyAsync(()->load(manager),background).thenCompose(barrier::wait).thenAcceptAsync(value->{if(owner!=null&&server==owner)pending=value;},game);
   }
  }
  private static Loaded load(ResourceManager manager){
@@ -54,13 +55,14 @@ public final class WrapActivation {
  private static ActivationState.Request request(Loaded value){
   if(value.error!=null||value.manifest==null)return new ActivationState.Request(null,value.error,false);
   var manifest=value.manifest;
+  if(!manifest.enabled())return new ActivationState.Request(manifest,null,false);
   var root=server.getWorldPath(LevelResource.ROOT);
   var trust=net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get().resolve("human_journey_core-earth-trust.json");
   var result=TerrainIdentity.verify(root,trust,manifest);
   return new ActivationState.Request(manifest,result.valid()?null:result.reason(),result.valid());
  }
  public static boolean protectionRequested(){return fixture()?WrapConfig.PROTECTION.get():MACHINE.state().protection();}
- public static boolean physicalActive(){return MACHINE.state().mode()==WrapManifest.Mode.PHYSICAL&&EarthProtection.ready();}
+ public static boolean physicalActive(){return MACHINE.state().mode()==WrapManifest.Mode.PHYSICAL&&EarthProtection.ready()&&pending==null;}
  public static int arrivalInset(){return current.manifest==null?0:current.manifest.arrivalInset();}
  public static void tick(){
   if(server==null||pending==null||SafetyRuntime.busy())return;

@@ -18,11 +18,12 @@ public record CoordinateSpace(long west,long east) {
   return v>=east?west:v<west?v+period():v;
  }
  public double alias(double canonical,long chart){
+  finite(canonical);
   if(canonical<west||canonical>=east)throw new IllegalArgumentException("not canonical");
   double result=canonical+Math.multiplyExact(chart,period());finite(result);return result;
  }
  public long nearestChart(double canonical,double reference){
-  finite(reference);if(canonical<west||canonical>=east)throw new IllegalArgumentException("not canonical");
+  finite(canonical);finite(reference);if(canonical<west||canonical>=east)throw new IllegalArgumentException("not canonical");
   // Equidistant aliases deterministically choose the higher X alias.
   return (long)Math.floor((reference-canonical)/period()+0.5);
  }
