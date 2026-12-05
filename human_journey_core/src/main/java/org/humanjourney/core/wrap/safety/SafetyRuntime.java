@@ -48,7 +48,7 @@ public final class SafetyRuntime {
  }
  public static Vec3 limit(Entity entity,Vec3 motion){
   if(!(entity.level() instanceof ServerLevel level)||!EarthProtection.active(level)||entity.getRootVehicle()!=entity)return motion;
-  if(WrapSync.moving(entity))return Vec3.ZERO;
+  if(WrapSync.moving(entity)||JOBS.containsKey(entity))return Vec3.ZERO;
   List<Entity> all;try{all=group(entity);}catch(RuntimeException e){if(entity instanceof ServerPlayer)return Vec3.ZERO;for(var passenger:entity.getIndirectPassengers())if(passenger instanceof ServerPlayer)return Vec3.ZERO;return motion;}
   if(all.stream().noneMatch(e->e instanceof ServerPlayer)){
    if(!contained(all))return Vec3.ZERO;var bound=limits(entity,all);return new Vec3(SafetyPolicy.clamp(entity.getX()+motion.x,bound[0],bound[1])-entity.getX(),motion.y,SafetyPolicy.clamp(entity.getZ()+motion.z,bound[2],bound[3])-entity.getZ());
