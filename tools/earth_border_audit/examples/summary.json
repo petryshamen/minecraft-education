@@ -1,0 +1,175 @@
+{
+  "audit_schema_version": 1,
+  "tool": {
+    "name": "HJ Earth Border Audit",
+    "version": "1.0.0",
+    "core_reference": "0.18.4"
+  },
+  "timestamp_utc": "2026-12-05T20:57:59.937112+00:00",
+  "world": {
+    "snapshot_fingerprint": "4bdd162422c01915",
+    "identity_kind": "truncated SHA-256 of level.dat; not a stable world UUID",
+    "storage": "Overworld region/",
+    "level_data_version": 4440,
+    "subset_declared": false
+  },
+  "state": "complete",
+  "coverage_complete": true,
+  "range": {
+    "requested_chunk_z": [
+      0,
+      1
+    ],
+    "scanned_chunk_z": [
+      -4,
+      5
+    ],
+    "observed_available_chunk_z": [
+      -4,
+      5
+    ],
+    "upper_bounds_exclusive": true
+  },
+  "boundaries_blocks": {
+    "x": [
+      -12288,
+      12288
+    ],
+    "z": [
+      -6144,
+      6144
+    ],
+    "upper_exclusive": true
+  },
+  "strip": {
+    "width_chunks_each_side": 8,
+    "width_blocks_each_side": 128,
+    "arrival_inset_blocks": 32,
+    "entity_span_chunks": 1,
+    "simulation_full_halo": 2,
+    "native_loading_halo": 1,
+    "reason": "Core 0.18.4 conservative union of possible entity centres + native FULL simulation halo + INITIALIZE_LIGHT loading dependency; outside canonical cells excluded by protection",
+    "not_an_exact_runtime_group_proof": true
+  },
+  "requested_status": "minecraft:initialize_light",
+  "examined": {
+    "inventory_region_files": 4,
+    "inventory_header_slots": 4096,
+    "strip_region_files_opened": 4,
+    "strip_chunk_slots": 144,
+    "present_chunk_records": 144
+  },
+  "counts_by_category": {
+    "SAVED_STATUS_SUFFICIENT": 144
+  },
+  "counts_by_exact_persisted_status": {
+    "minecraft:full": 144
+  },
+  "counts_by_chunk_data_version": {
+    "4440": 144
+  },
+  "status_coverage": {
+    "unknown_metadata_slots": 0,
+    "scan_complete_does_not_imply_all_statuses_known": true
+  },
+  "paired_availability": {
+    "route_rows_examined": 1,
+    "both_saved_requirements_satisfied": 1,
+    "west_saved_sufficient": 1,
+    "east_saved_sufficient": 1,
+    "guarantees_runtime_arrival": false
+  },
+  "dependency_status_failures": {},
+  "problem_examples": [],
+  "problem_examples_limit": 100,
+  "all_problem_records": "problems.jsonl",
+  "all_chunks": "chunks.jsonl",
+  "all_paired_routes": "routes.jsonl",
+  "inventory_issues": [],
+  "error": null,
+  "uncertain_conditions": [
+    "native DataFixer result",
+    "entity-storage loading",
+    "chunk tickets",
+    "entity/simulation ticking",
+    "collision and water support",
+    "client chunk receipt",
+    "vehicle/passenger synchronisation",
+    "GPU rendering",
+    "intended Earth terrain authenticity",
+    "world is offline: user assertion, not a process-lock proof",
+    "DataFixer aliases are conservative interpretations; original status is retained",
+    "no claim about geography beyond the observed on-disk extent"
+  ],
+  "read_only": {
+    "world_opens": "rb only",
+    "source_write_operations": 0,
+    "source_files_observed": 5,
+    "verification_complete": true,
+    "verification": "stat + header; not a full content hash",
+    "changed_files": [],
+    "no_change_observed": true,
+    "live_snapshot_consistency_guaranteed": false
+  },
+  "resources": {
+    "bytes_read": 111540,
+    "bytes_decompressed": 12306,
+    "duration_seconds": 0.235,
+    "python_tracemalloc_peak_bytes": 251039,
+    "max_ring_chunk_results": 144,
+    "open_region_handle_limit": 8,
+    "nbt_uncompressed_limit_bytes": 67108864,
+    "stream_buffer_bytes": 65536,
+    "tag_limit": 250000
+  },
+  "example_samples": [
+    {
+      "x": -768,
+      "z": -4,
+      "category": "SAVED_STATUS_SUFFICIENT",
+      "persisted_status": "minecraft:full"
+    },
+    {
+      "x": -767,
+      "z": -4,
+      "category": "SAVED_STATUS_SUFFICIENT",
+      "persisted_status": "minecraft:full"
+    },
+    {
+      "x": -766,
+      "z": -4,
+      "category": "SAVED_STATUS_SUFFICIENT",
+      "persisted_status": "minecraft:full"
+    },
+    {
+      "x": -765,
+      "z": -4,
+      "category": "SAVED_STATUS_SUFFICIENT",
+      "persisted_status": "minecraft:full"
+    },
+    {
+      "x": -764,
+      "z": -4,
+      "category": "SAVED_STATUS_SUFFICIENT",
+      "persisted_status": "minecraft:full"
+    },
+    {
+      "x": -763,
+      "z": -4,
+      "category": "SAVED_STATUS_SUFFICIENT",
+      "persisted_status": "minecraft:full"
+    },
+    {
+      "x": -762,
+      "z": -4,
+      "category": "SAVED_STATUS_SUFFICIENT",
+      "persisted_status": "minecraft:full"
+    },
+    {
+      "x": -761,
+      "z": -4,
+      "category": "SAVED_STATUS_SUFFICIENT",
+      "persisted_status": "minecraft:full"
+    }
+  ]
+}

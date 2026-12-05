@@ -1,0 +1,12 @@
+HJ Earth Border Audit 1.0.0 (Core 0.18.4) — COMPLETE
+Snapshot: 4bdd162422c01915; paths/player data/seed omitted.
+Range: {'requested_chunk_z': [0, 1], 'scanned_chunk_z': [-4, 5], 'observed_available_chunk_z': [-4, 5], 'upper_bounds_exclusive': True}; strip 8 chunks/coast; requested minecraft:initialize_light.
+Examined 144 strip slots / 144 records / 4 region files.
+Exact persisted statuses: {"minecraft:full": 144}
+Categories: {"SAVED_STATUS_SUFFICIENT": 144}
+Paired routes: {"both_saved_requirements_satisfied": 1, "east_saved_sufficient": 1, "west_saved_sufficient": 1}
+Read 111540 bytes; decompressed 12306 bytes; 0.235 s; Python allocation peak 251039 bytes.
+Read-only rb opens; source changes observed: 0; verification: stat + header; not a full content hash.
+FULL is persisted status, NOT proof of entity ticking, collision, client receipt or rendering.
+CARVERS precedes FEATURES and INITIALIZE_LIGHT; this tool NEVER completes or changes it.
+Cancellation/errors/inventory uncertainty make coverage incomplete. See JSON/JSONL for exact coordinates.
