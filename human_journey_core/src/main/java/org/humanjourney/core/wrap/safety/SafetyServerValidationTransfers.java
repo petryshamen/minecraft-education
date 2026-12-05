@@ -13,8 +13,8 @@ public final class SafetyServerValidationTransfers {
   public void send(Packet<?> p){packets.add(p);}public void send(Packet<?> p,io.netty.channel.ChannelFutureListener l){packets.add(p);}public void send(Packet<?> p,io.netty.channel.ChannelFutureListener l,boolean f){packets.add(p);}
   void positionRider(){for(var entry:passengers.entrySet())if(positions.containsKey(entry.getKey()))for(int id:entry.getValue())if(positions.containsKey(id))positions.put(id,positions.get(entry.getKey()).add(offsets.getOrDefault(id,Vec3.ZERO)));}
   void pump(boolean acknowledge)throws Exception{
-   var delayed=new ArrayDeque<Packet<?>>();int budget=30000;
-   while(!packets.isEmpty()&&--budget>0){var packet=packets.remove();if(packet instanceof ClientboundBundlePacket bundle){var children=new ArrayList<Packet<?>>();for(var child:bundle.subPackets())children.add(child);for(int i=children.size()-1;i>=0;i--)packets.addFirst(children.get(i));continue;}
+   var delayed=new ArrayDeque<Packet<?>>();var incoming=new ArrayDeque<Packet<?>>(packets);packets.clear();int budget=30000;var handled=new TreeMap<String,Integer>();
+   while(!incoming.isEmpty()&&--budget>0){var packet=incoming.remove();handled.merge(packet.getClass().getSimpleName(),1,Integer::sum);if(packet instanceof ClientboundBundlePacket bundle){var children=new ArrayList<Packet<?>>();for(var child:bundle.subPackets())children.add(child);for(int i=children.size()-1;i>=0;i--)incoming.addFirst(children.get(i));continue;}
     if(packet instanceof ClientboundSetChunkCacheCenterPacket center){cx=center.getX();cz=center.getZ();}
     if(packet instanceof ClientboundLevelChunkWithLightPacket chunk&&Math.abs(chunk.getX()-cx)<=5&&Math.abs(chunk.getZ()-cz)<=5)chunks.add(ChunkPos.asLong(chunk.getX(),chunk.getZ()));
     if(packet instanceof ClientboundForgetLevelChunkPacket forget)chunks.remove(forget.pos().toLong());
@@ -30,7 +30,7 @@ public final class SafetyServerValidationTransfers {
     if(packet instanceof ClientboundChunkBatchFinishedPacket){if(acknowledge)player.connection.handleChunkBatchReceived(new ServerboundChunkBatchReceivedPacket(64));else delayed.add(packet);}
     if(packet instanceof net.minecraft.network.protocol.common.ClientboundKeepAlivePacket keep)player.connection.handleKeepAlive(new net.minecraft.network.protocol.common.ServerboundKeepAlivePacket(keep.getId()));
    }
-   if(budget<=0)throw new IllegalStateException("peer budget");packets.addAll(delayed);
+   if(budget<=0)throw new IllegalStateException("peer budget "+handled+" observed="+positions+" offsets="+offsets+" root="+player.getRootVehicle().position());packets.addAll(delayed);
    while(!probes.isEmpty()){var request=probes.remove();int root=riding<0?player.getId():riding;var graph=new ArrayList<WrapProof.Node>();var pending=new ArrayDeque<Integer>();var seen=new HashSet<Integer>();pending.add(root);boolean terrain=true;while(!pending.isEmpty()){int id=pending.remove();if(!seen.add(id)||graph.size()>=16||!ids.containsKey(id)){graph.clear();break;}int parent=id==root?-1:root;graph.add(new WrapProof.Node(ids.get(id),parent<0?WrapProof.NONE:ids.get(parent)));for(int child:passengers.getOrDefault(id,new int[0]))pending.add(child);var pos=positions.get(id);int x=((int)Math.floor(pos.x))>>4,z=((int)Math.floor(pos.z))>>4;terrain&=Math.abs(x-cx)<=5&&Math.abs(z-cz)<=5&&chunks.contains(ChunkPos.asLong(x,z));}
     Vec3 pp=positions.getOrDefault(player.getId(),Vec3.ZERO),rp=positions.getOrDefault(root,Vec3.ZERO);if(rejectDestination&&Math.signum(rp.x)!=sourceSign)terrain=false;
     var proof=new WrapProof.Report(request.nonce(),"minecraft:overworld",player.getUUID(),ids.getOrDefault(root,WrapProof.NONE),pp,rp,terrain,graph);var buf=new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(),player.registryAccess());try{WrapProofNetwork.REPORT.encode(buf,proof);WrapSync.accept(player,WrapProofNetwork.REPORT.decode(buf));}finally{buf.release();}
