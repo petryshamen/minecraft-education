@@ -1,0 +1,42 @@
+"""Package validated CI output. No world or installed mod access."""
+from pathlib import Path
+import hashlib,json,os,zipfile,xml.etree.ElementTree as ET
+root=Path.cwd()
+out=root/'build/release';out.mkdir(parents=True,exist_ok=True)
+version='0.19.0'
+def archive(path,entries):
+    with zipfile.ZipFile(path,'x',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
+        for name,data in sorted(entries):
+            info=zipfile.ZipInfo(name,(2026,1,1,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED;z.writestr(info,data)
+def digest(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+runtime=root/'build/libs'/f'human_journey_core-{version}.jar'
+with zipfile.ZipFile(runtime) as z:
+    assert json.loads(z.read('pack.mcmeta'))['pack']['pack_format']==64
+    assert not any('SafetyServerValidation' in n for n in z.namelist())
+    assert any(n.endswith('/virtual/CoordinateSpace.class') for n in z.namelist())
+counts=dict(tests=0,failures=0,errors=0,skipped=0)
+for p in (root/'build/test-results/test').glob('TEST-*.xml'):
+    suite=ET.parse(p).getroot()
+    for k in counts: counts[k]+=int(suite.get(k,0))
+assert counts['tests']>700 and counts['failures']==counts['errors']==0,counts
+integration={}
+for name in ('EARTH_SAFETY_SERVER_OK.json','FIRST_REPAIR_OK.json','WRAP_TRANSFER_OK.json','FIRST_WRAP_TRANSFER_OK.json','WRAP_ACTIVATION_OK.json','WRAP_ACTIVATION_RESTART_OK.json'):
+    p=root/'build/safety-server'/name
+    integration[name]=json.loads(p.read_text())
+release=dict(version=version,commit=os.environ['GITHUB_SHA'],unit=counts,integration=integration,seamless_gameplay=False,world_data_modified=False)
+(out/'verification.json').write_text(json.dumps(release,indent=2),encoding='utf-8')
+source=out/f'HumanJourneyCore-{version}-source.zip'
+exclude={'build','releases','.gradle','.gradle-user-home','.gradle-project-cache','.tmp','.java-user-home','.hj','logs','__pycache__'}
+files=[(str(Path('human_journey_core')/p.relative_to(root)).replace('\\','/'),p.read_bytes()) for p in root.rglob('*') if p.is_file() and not any(part in exclude for part in p.relative_to(root).parts)]
+files.append(('.github/workflows/human-journey-core.yml',(root.parent/'.github/workflows/human-journey-core.yml').read_bytes()))
+archive(source,files)
+example=root/'example-world-wrap-datapack'
+pack=out/f'HumanJourneyCore-{version}-world-wrap-example.zip'
+archive(pack,[(str(p.relative_to(example)).replace('\\','/'),p.read_bytes()) for p in example.rglob('*') if p.is_file()])
+bundle=out/f'HumanJourneyCore-{version}-build.zip'
+bundleFiles=[(runtime.name,runtime.read_bytes()),(source.name,source.read_bytes()),(pack.name,pack.read_bytes()),('verification.json',(out/'verification.json').read_bytes()),('WORLD-WRAP-FOUNDATION.md',(root/'docs/WORLD-WRAP-FOUNDATION.md').read_bytes())]
+internal=''.join(f'{hashlib.sha256(data).hexdigest()}  {name}\n' for name,data in bundleFiles)
+archive(bundle,bundleFiles+[('SHA256SUMS.txt',internal.encode())])
+checks=''.join(f'{digest(p)}  {p.name}\n' for p in (runtime,source,pack,bundle,out/'verification.json'))
+(out/'SHA256SUMS.txt').write_text(checks,encoding='utf-8')
+print(json.dumps({'commit':release['commit'],'unit':counts,'artifacts':checks}))
