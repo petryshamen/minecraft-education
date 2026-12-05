@@ -129,7 +129,7 @@ jobs:
             for (const name of names) {
               const bytes = fs.readFileSync(root + name);
               const result = await github.rest.git.createBlob({...context.repo, content: bytes.toString('base64'), encoding: 'base64'});
-              const expected = crypto.createHash('sha1').update(Buffer.from('blob ' + bytes.length + '\\0')).update(bytes).digest('hex');
+              const expected = crypto.createHash('sha1').update(Buffer.from('blob ' + bytes.length)).update(Buffer.from([0])).update(bytes).digest('hex');
               if (result.data.sha !== expected) throw Error('Archive blob verification failed');
               entries.push({path: 'human_journey_core/releases/original/' + (name === 'SHA256SUMS.txt' ? 'HumanJourneyCore-0.19.0-SHA256SUMS.txt' : name), mode: '100644', type: 'blob', sha: result.data.sha});
             }
