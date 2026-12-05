@@ -1,3 +1,7 @@
+# Human Journey Core 0.18.4
+
+World Wrap Stage 1 corrective candidate: native entity-lifecycle readiness, observed client group confirmation and whole-group rollback. Requires matching updated clients and server. No automatic installation or gameplay acceptance. See [the focused guide](WRAP-LIFECYCLE-CORRECTIONS.md).
+
 # Human Journey Core 0.18.3
 
 Stage 1 destination proof and native vehicle/player handoff correction. Read [configuration, diagnostics and manual tests](WRAP-TRANSFER-CORRECTIONS.md). Automated verification is distinct from integrated-client gameplay acceptance. No automatic installation or production configuration changes.

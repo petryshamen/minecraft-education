@@ -4,7 +4,7 @@ public final class BoundaryHooks {
  public interface LevelReads {}
  public interface Movement {}
  public interface Packets {}
- public interface Tracker {}
+ public interface Tracker {void hjWrap$flush();boolean hjWrap$paired(net.minecraft.server.level.ServerPlayer player); }
  public interface Cancellation {}
  private BoundaryHooks(){}
 }

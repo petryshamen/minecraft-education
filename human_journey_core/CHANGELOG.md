@@ -1,3 +1,8 @@
+# 0.18.4
+- Separate live resident completion from stored status; prove the full native simulation halo without auto-completing CARVERS terrain or changing status tags.
+- Require entity-ticking readiness, native stream synchronization and two bounded read-only client entity/terrain observations before CROSSED; roll the whole group back on confirmation failure.
+- Close passenger/untracked-player containment gaps; add delayed tracking, two-rider, rollback and stored completion/restart coverage. No production content or world changes.
+
 # 0.18.3
 - Validate fresh destination storage against native per-dependency minimum statuses; retain FULL requirements for collision targets and never generate a missing wrap destination.
 - Retain source/destination leases and recipient vehicle tracking until native teleport/chunk acknowledgements complete; synchronize final vehicle/passenger/camera state and reject partial mounted fallback.

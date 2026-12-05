@@ -8,6 +8,8 @@ import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 public final class WrapBootstrap {
  public static void register(FMLJavaModLoadingContext context){
+  WrapProofNetwork.register();
+  if(net.minecraftforge.fml.loading.FMLLoader.getDist()==net.minecraftforge.api.distmarker.Dist.CLIENT)try{Class.forName("org.humanjourney.core.wrap.client.WrapProofClient").getMethod("register").invoke(null);}catch(ReflectiveOperationException e){throw new IllegalStateException("Wrap client proof registration failed",e);}
   context.registerConfig(ModConfig.Type.SERVER,WrapConfig.SPEC,"human_journey_core-world-wrap.toml");
   org.humanjourney.core.wrap.safety.ExistingDestination.register(context.getModBusGroup());
   net.minecraftforge.event.server.ServerAboutToStartEvent.BUS.addListener(e->org.humanjourney.core.wrap.safety.EarthProtection.start(e.getServer()));

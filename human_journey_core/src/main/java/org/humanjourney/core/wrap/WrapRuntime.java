@@ -91,12 +91,13 @@ public final class WrapRuntime {
   public void move(double dx){committedDx=dx;entity.teleportSetPosition(shifted(dx),Set.of());if(entity.position().distanceToSqr(shifted(dx).position())>1.0e-10)throw new IllegalStateException("position write was rejected");}
   public void restore(){entity.teleportSetPosition(before,Set.of());}
   public void publish(){
+   if(entity==root&&level.getChunkSource().chunkMap instanceof org.humanjourney.core.wrap.safety.EarthAccess access)access.hjEarth$flush(root);
    if(entity instanceof ServerPlayer p){
     // Same-level narrow primitive used by vanilla ServerPlayer.teleport: keeps mount links,
     // uses normal acknowledged player teleport and absolute movement/rotation, no travel hook.
     // Do not re-read known movement after teleportSetPosition clears movement-this-tick.
-    p.connection.teleport(shifted(committedDx),Set.of());p.connection.resetPosition();
-    if(root!=p){var rootTarget=new PositionMoveRotation(rootBefore.position().add(committedDx,0,0),rootBefore.deltaMovement(),rootBefore.yRot(),rootBefore.xRot());p.connection.send(ClientboundTeleportEntityPacket.teleport(root.getId(),rootTarget,Set.of(),root.onGround()));((WrapConnection)p.connection).hjWrap$resetVehicle(root);}
+    var target=shifted(committedDx);if(org.humanjourney.core.wrap.safety.WrapSync.active(p))target=new PositionMoveRotation(target.position(),Vec3.ZERO,target.yRot(),target.xRot());p.connection.teleport(target,Set.of());p.connection.resetPosition();
+    if(root!=p){var rootTarget=new PositionMoveRotation(rootBefore.position().add(committedDx,0,0),org.humanjourney.core.wrap.safety.WrapSync.active(p)?Vec3.ZERO:rootBefore.deltaMovement(),rootBefore.yRot(),rootBefore.xRot());p.connection.send(ClientboundTeleportEntityPacket.teleport(root.getId(),rootTarget,Set.of(),root.onGround()));((WrapConnection)p.connection).hjWrap$resetVehicle(root);}
    }
   }
  }

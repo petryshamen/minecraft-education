@@ -16,6 +16,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(ChunkMap.class)
 public abstract class EarthMapMixin implements EarthAccess {
  @Shadow @Final private ServerLevel level;
+ @Shadow @Final private it.unimi.dsi.fastutil.ints.Int2ObjectMap<?> entityMap;
+ public boolean hjEarth$flush(net.minecraft.world.entity.Entity entity){Object entry=entityMap.get(entity.getId());if(entry instanceof BoundaryHooks.Tracker tracker){tracker.hjWrap$flush();return true;}return false;}
+ public boolean hjEarth$paired(net.minecraft.world.entity.Entity entity,ServerPlayer player){Object entry=entityMap.get(entity.getId());return entry instanceof BoundaryHooks.Tracker tracker&&tracker.hjWrap$paired(player);}
  @Shadow @Final private net.minecraft.util.thread.BlockableEventLoop<Runnable> mainThreadExecutor;
  @Shadow private CompletableFuture<Optional<CompoundTag>> readChunk(ChunkPos pos){throw new AssertionError();}
  @org.spongepowered.asm.mixin.gen.Invoker("isChunkTracked") public abstract boolean hjEarth$tracked(ServerPlayer player,int x,int z);
