@@ -1,3 +1,7 @@
+# 0.19.1
+- Make the datapack the sole World Wrap opt-in; remove mandatory local trust, terrain fingerprints, directory hashes and import provenance checks.
+- Simplify the manifest to schema 2 (remove id/identity); preserve physical transfer, Earth Protection, reload safety and unavailable seamless mode. Update the example and focused activation tests.
+
 # 0.19.0
 - Add original canonical/presentation coordinate algebra, alias identities, frame/epoch/rebase contracts and inactive seamless integration ports.
 - Select world wrapping from a strict datapack manifest plus separately reviewed, path-bound local terrain trust; reject unfinished seamless mode and stale TOML-only activation.

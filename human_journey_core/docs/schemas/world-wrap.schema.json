@@ -1,22 +1,20 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "HJ world wrap schema 1",
+  "title": "HJ world wrap schema 2",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "schema_version",
     "enabled",
     "mode",
-    "id",
     "dimensions",
     "x_bounds",
     "z_bounds",
-    "identity",
     "arrival_inset_blocks"
   ],
   "properties": {
     "schema_version": {
-      "const": 1
+      "const": 2
     },
     "enabled": {
       "type": "boolean"
@@ -27,11 +25,6 @@
         "PHYSICAL",
         "SEAMLESS"
       ]
-    },
-    "id": {
-      "type": "string",
-      "maxLength": 128,
-      "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
     },
     "dimensions": {
       "const": [
@@ -49,23 +42,6 @@
         -6144,
         6144
       ]
-    },
-    "identity": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "method",
-        "provenance_sha256"
-      ],
-      "properties": {
-        "method": {
-          "const": "operator-terrain-pins-v1"
-        },
-        "provenance_sha256": {
-          "type": "string",
-          "pattern": "^[0-9a-f]{64}$"
-        }
-      }
     },
     "arrival_inset_blocks": {
       "type": "integer",

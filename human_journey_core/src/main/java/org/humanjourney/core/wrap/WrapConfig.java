@@ -7,7 +7,7 @@ public final class WrapConfig {
  public static final ForgeConfigSpec.IntValue ARRIVAL_INSET;
  static{
   var b=new ForgeConfigSpec.Builder();b.push("world_wrap");
-  ENABLED=b.comment("Legacy activation field: ignored in production since 0.19.0. Use the validated datapack manifest and local Earth trust.",
+  ENABLED=b.comment("Legacy activation field: ignored in production since 0.19.0. Use the validated datapack manifest.",
    "Requires active verified Earth protection; loads only existing complete destination data. Desired Earth interval [-12288,12288).")
    .define("enabled",false);
   LOG_CROSSINGS=b.comment("Log successful crossings. Deferred/failing groups are rate-limited independently.").define("log_crossings",true);

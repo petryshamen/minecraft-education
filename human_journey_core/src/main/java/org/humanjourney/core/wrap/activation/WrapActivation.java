@@ -1,13 +1,10 @@
 package org.humanjourney.core.wrap.activation;
 
 import java.io.*;
-import java.nio.file.*;
 import java.util.concurrent.*;
-import com.google.gson.JsonParser;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.resources.*;
-import net.minecraft.world.level.storage.LevelResource;
 import org.humanjourney.core.wrap.*;
 import org.humanjourney.core.wrap.safety.*;
 import org.humanjourney.core.wrap.virtual.SeamlessPorts;
@@ -46,20 +43,14 @@ public final class WrapActivation {
   server=value;pending=null;current=load(value.getResourceManager());
   if(fixture()){
    // Unshipped dedicated fixture harness retains independent protection-only regression tests.
-   WrapManifest m=new WrapManifest(WrapConfig.ENABLED.get(),WrapConfig.ENABLED.get()?WrapManifest.Mode.PHYSICAL:WrapManifest.Mode.OFF,"fixture:earth","0".repeat(64),WrapConfig.ARRIVAL_INSET.get());
+   WrapManifest m=new WrapManifest(WrapConfig.ENABLED.get(),WrapConfig.ENABLED.get()?WrapManifest.Mode.PHYSICAL:WrapManifest.Mode.OFF,WrapConfig.ARRIVAL_INSET.get());
    current=new Loaded(m,null,true);
-   MACHINE.start(new ActivationState.Request(m,null,true));return;
+   MACHINE.start(new ActivationState.Request(m,null));return;
   }
   MACHINE.start(request(current));
  }
  private static ActivationState.Request request(Loaded value){
-  if(value.error!=null||value.manifest==null)return new ActivationState.Request(null,value.error,false);
-  var manifest=value.manifest;
-  if(!manifest.enabled())return new ActivationState.Request(manifest,null,false);
-  var root=server.getWorldPath(LevelResource.ROOT);
-  var trust=net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get().resolve("human_journey_core-earth-trust.json");
-  var result=TerrainIdentity.verify(root,trust,manifest);
-  return new ActivationState.Request(manifest,result.valid()?null:result.reason(),result.valid());
+  return new ActivationState.Request(value.manifest,value.error);
  }
  public static boolean protectionRequested(){return fixture()?WrapConfig.PROTECTION.get():MACHINE.state().protection();}
  public static boolean physicalActive(){return MACHINE.state().mode()==WrapManifest.Mode.PHYSICAL&&EarthProtection.ready()&&pending==null;}
@@ -72,8 +63,8 @@ public final class WrapActivation {
  }
  public static String status(){
   var s=MACHINE.state();
-  return "mode="+s.mode()+" manifest_present="+current.present+" manifest_schema="+(current.manifest==null?"none":"1")+" identity_valid="+s.identityValid()+" protection_requested="+protectionRequested()+" protection_ready="+EarthProtection.ready()+" coordinate_period=24576 chunks=1536 virtualization_ready="+SeamlessPorts.ready()+" reason="+s.reason()+" pending_reload="+(pending!=null)+" protection_latched_until_restart="+(protectionRequested()&&s.mode()==WrapManifest.Mode.OFF)+" legacy_toml_activation=ignored";
+  return "mode="+s.mode()+" manifest_present="+current.present+" manifest_schema="+(current.manifest==null?"none":"2")+" activation=datapack-only"+" protection_requested="+protectionRequested()+" protection_ready="+EarthProtection.ready()+" coordinate_period=24576 chunks=1536 virtualization_ready="+SeamlessPorts.ready()+" reason="+s.reason()+" pending_reload="+(pending!=null)+" protection_latched_until_restart="+(protectionRequested()&&s.mode()==WrapManifest.Mode.OFF)+" legacy_toml_activation=ignored";
  }
- public static void clear(){server=null;pending=null;current=new Loaded(null,"NO_MANIFEST",false);MACHINE.start(new ActivationState.Request(null,"STOPPED",false));}
+ public static void clear(){server=null;pending=null;current=new Loaded(null,"NO_MANIFEST",false);MACHINE.start(new ActivationState.Request(null,"STOPPED"));}
  private WrapActivation(){}
 }

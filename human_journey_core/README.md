@@ -1,3 +1,7 @@
+# Human Journey Core 0.19.1
+
+Small activation patch: the schema 2 datapack manifest is the sole opt-in; local world trust, fingerprint and provenance checks are removed. Physical transfer, Earth Protection/reload safety and the inactive seamless foundation are preserved. See [the updated manifest and installation guide](docs/WORLD-WRAP-FOUNDATION.md). No automatic installation.
+
 # Human Journey Core 0.19.0
 
 Original seamless coordinate foundation and fail-closed datapack world activation. Seamless gameplay/rendering remains unavailable. **Old TOML activation no longer authorises worlds**; use the [manifest, operator trust and reload guide](docs/WORLD-WRAP-FOUNDATION.md). No automatic installation, terrain completion or production activation.

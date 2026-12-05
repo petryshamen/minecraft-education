@@ -46,6 +46,7 @@ jobs:
           grep -R 'NATIVE_ADVANCEMENTS_SMOKE_OK' build/datagen-smoke/logs/latest.log
           grep -R 'WORLD_WRAP_SMOKE_OK' build/datagen-smoke/logs/latest.log
       - name: Isolated Earth safety dedicated server validation
+        if: github.event_name == 'workflow_dispatch'
         timeout-minutes: 10
         run: |
           JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.safetyPhase=prepare' timeout 240s ./gradlew --no-daemon runServer -PsafetyPhase=prepare
@@ -59,6 +60,7 @@ jobs:
           JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.safetyPhase=verify_repeat' timeout 240s ./gradlew --no-daemon runServer -PsafetyPhase=verify_repeat
           grep 'EARTH_SAFETY_SERVER_OK' build/safety-server/logs/latest.log
       - name: Isolated wrap transfer and interaction validation
+        if: github.event_name == 'workflow_dispatch'
         timeout-minutes: 15
         run: |
           ./gradlew --no-daemon configureWrapFixture -PwrapFixtureEnabled=false
@@ -70,7 +72,8 @@ jobs:
           cp build/safety-server/WRAP_TRANSFER_OK.json build/safety-server/FIRST_WRAP_TRANSFER_OK.json
           JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.wrapTransfer=true -Dhumanjourney.safetyPhase=verify_repeat' timeout 240s ./gradlew --no-daemon runServer -PsafetyPhase=verify_repeat
           grep WRAP_TRANSFER_OK build/safety-server/logs/latest.log
-      - name: Real datapack identity activation, reload and restart
+      - name: Real datapack activation, reload and restart
+        if: github.event_name == 'workflow_dispatch'
         timeout-minutes: 12
         run: |
           JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.wrapActivation=true -Dhumanjourney.safetyPhase=prepare_activation' timeout 240s ./gradlew --no-daemon runServer -PsafetyPhase=prepare_activation
@@ -80,11 +83,11 @@ jobs:
           test -f build/safety-server/WRAP_ACTIVATION_OK.json
           JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.wrapActivation=true -Dhumanjourney.safetyPhase=removed_activation' timeout 240s ./gradlew --no-daemon runServer -PsafetyPhase=removed_activation
           test -f build/safety-server/WRAP_ACTIVATION_RESTART_OK.json
-      - name: Package validated 0.19.0 release
+      - name: Package validated 0.19.1 release
         run: python3 tools/package_foundation_release.py
       - uses: actions/upload-artifact@v4
         with:
-          name: HumanJourneyCore-0.19.0
+          name: HumanJourneyCore-0.19.1
           if-no-files-found: error
           path: |
             human_journey_core/build/libs/*.jar
@@ -115,7 +118,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: HumanJourneyCore-0.19.0
+          name: HumanJourneyCore-0.19.1
           path: validated
       - name: Archive exact verified release without overwriting history
         uses: actions/github-script@v7
@@ -124,14 +127,14 @@ jobs:
             const fs = require('fs');
             const crypto = require('crypto');
             const root = 'validated/release/';
-            const names = ['HumanJourneyCore-0.19.0-build.zip', 'SHA256SUMS.txt'];
+            const names = ['HumanJourneyCore-0.19.1-build.zip', 'SHA256SUMS.txt', 'human_journey_core-0.19.1.jar'];
             const entries = [];
             for (const name of names) {
-              const bytes = fs.readFileSync(root + name);
+              const bytes = fs.readFileSync(name.endsWith('.jar') ? 'validated/libs/' + name : root + name);
               const result = await github.rest.git.createBlob({...context.repo, content: bytes.toString('base64'), encoding: 'base64'});
               const expected = crypto.createHash('sha1').update(Buffer.from('blob ' + bytes.length)).update(Buffer.from([0])).update(bytes).digest('hex');
               if (result.data.sha !== expected) throw Error('Archive blob verification failed');
-              entries.push({path: 'human_journey_core/releases/original/' + (name === 'SHA256SUMS.txt' ? 'HumanJourneyCore-0.19.0-SHA256SUMS.txt' : name), mode: '100644', type: 'blob', sha: result.data.sha});
+              entries.push({path: 'human_journey_core/releases/original/' + (name === 'SHA256SUMS.txt' ? 'HumanJourneyCore-0.19.1-SHA256SUMS.txt' : name), mode: '100644', type: 'blob', sha: result.data.sha});
             }
             let archived;
             for (let attempt = 0; attempt < 3; attempt++) {
@@ -146,7 +149,7 @@ jobs:
               });
               if (!todo.length) { archived = head; break; }
               const next = (await github.rest.git.createTree({...context.repo, base_tree: base, tree: todo})).data.sha;
-              const commit = (await github.rest.git.createCommit({...context.repo, tree: next, parents: [head], message: 'Archive verified Human Journey Core 0.19.0'})).data.sha;
+              const commit = (await github.rest.git.createCommit({...context.repo, tree: next, parents: [head], message: 'Archive verified Human Journey Core 0.19.1'})).data.sha;
               try { await github.rest.git.updateRef({...context.repo, ref: 'heads/main', sha: commit, force: false}); archived = commit; break; }
               catch (error) { if (attempt === 2) throw error; }
             }

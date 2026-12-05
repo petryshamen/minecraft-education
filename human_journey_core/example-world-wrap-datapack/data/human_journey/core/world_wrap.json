@@ -1,8 +1,7 @@
 {
-  "schema_version": 1,
-  "enabled": false,
-  "mode": "OFF",
-  "id": "human_journey:earth",
+  "schema_version": 2,
+  "enabled": true,
+  "mode": "PHYSICAL",
   "dimensions": [
     "minecraft:overworld"
   ],
@@ -14,9 +13,5 @@
     -6144,
     6144
   ],
-  "identity": {
-    "method": "operator-terrain-pins-v1",
-    "provenance_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
-  },
   "arrival_inset_blocks": 32
 }

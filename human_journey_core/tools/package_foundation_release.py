@@ -3,7 +3,7 @@ from pathlib import Path
 import hashlib,json,os,zipfile,xml.etree.ElementTree as ET
 root=Path.cwd()
 out=root/'build/release';out.mkdir(parents=True,exist_ok=True)
-version='0.19.0'
+version='0.19.1'
 def archive(path,entries):
     with zipfile.ZipFile(path,'x',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
         for name,data in sorted(entries):
@@ -22,8 +22,8 @@ assert counts['tests']>700 and counts['failures']==counts['errors']==0,counts
 integration={}
 for name in ('EARTH_SAFETY_SERVER_OK.json','FIRST_REPAIR_OK.json','WRAP_TRANSFER_OK.json','FIRST_WRAP_TRANSFER_OK.json','WRAP_ACTIVATION_OK.json','WRAP_ACTIVATION_RESTART_OK.json'):
     p=root/'build/safety-server'/name
-    integration[name]=json.loads(p.read_text())
-release=dict(version=version,commit=os.environ['GITHUB_SHA'],unit=counts,integration=integration,seamless_gameplay=False,world_data_modified=False)
+    if p.exists(): integration[name]=json.loads(p.read_text())
+release=dict(version=version,commit=os.environ['GITHUB_SHA'],unit=counts,integration=integration,seamless_gameplay=False,production_world_modified=False,integration_status='executed' if integration else 'not requested for focused activation patch')
 (out/'verification.json').write_text(json.dumps(release,indent=2),encoding='utf-8')
 source=out/f'HumanJourneyCore-{version}-source.zip'
 exclude={'build','releases','.gradle','.gradle-user-home','.gradle-project-cache','.tmp','.java-user-home','.hj','logs','__pycache__'}

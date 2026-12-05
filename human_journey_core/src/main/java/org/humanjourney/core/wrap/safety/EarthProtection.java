@@ -26,10 +26,6 @@ public final class EarthProtection {
   clear();server=current;org.humanjourney.core.wrap.activation.WrapActivation.start(current);active=org.humanjourney.core.wrap.activation.WrapActivation.protectionRequested();
   if(!active)return;
   if(!trackingReady()||!org.humanjourney.core.wrap.WrapChunkSender.class.isAssignableFrom(net.minecraft.server.network.PlayerChunkSender.class)||!WrapMixinPlugin.supported()||!EarthAccess.class.isAssignableFrom(ChunkMap.class)||!WrapConnection.class.isAssignableFrom(net.minecraft.server.network.ServerGamePacketListenerImpl.class)||!BoundaryHooks.LevelReads.class.isAssignableFrom(Level.class)||!BoundaryHooks.Movement.class.isAssignableFrom(net.minecraft.world.entity.Entity.class)||!BoundaryHooks.Packets.class.isAssignableFrom(net.minecraft.server.network.ServerGamePacketListenerImpl.class))throw new IllegalStateException("Earth protection requested but exact safety hooks are unavailable; refusing server startup");
-  // Activation precedes level loading. A blank world is an invalid existing-only Earth.
-  var region=current.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).resolve("region");
-  try(var files=java.nio.file.Files.list(region)){if(files.noneMatch(p->p.getFileName().toString().endsWith(".mca")))throw new IllegalStateException("Earth protection requires an existing imported world; no region files found");}
-  catch(java.io.IOException e){throw new IllegalStateException("Cannot verify existing Earth world",e);}
   ready=true;
  }
  private static boolean trackingReady(){try{return BoundaryHooks.Tracker.class.isAssignableFrom(Class.forName("net.minecraft.server.level.ChunkMap$TrackedEntity"));}catch(ClassNotFoundException e){return false;}}
