@@ -32,7 +32,7 @@ jobs:
         shell: bash
         run: |
           git fetch --depth=1 origin e59e56d3d8ce1b32d0811a81f803316bb8c71475
-          git diff --exit-code e59e56d3d8ce1b32d0811a81f803316bb8c71475 HEAD -- ../../human_journey_core/src ../../human_journey_core/build.gradle ../../human_journey_core/gradle.properties ../../.github/workflows/human-journey-core.yml
+          git -C ../.. diff --exit-code e59e56d3d8ce1b32d0811a81f803316bb8c71475 HEAD -- human_journey_core/src human_journey_core/build.gradle human_journey_core/gradle.properties .github/workflows/human-journey-core.yml
       - name: Standard-library tests
         run: python -X utf8 -B -m unittest discover -s tests -v
       - name: Install independent CI-only validators
