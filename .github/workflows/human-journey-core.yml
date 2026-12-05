@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'human_journey_core/**'
+      - '!human_journey_core/releases/**'
       - '.github/workflows/human-journey-core.yml'
   workflow_dispatch:
 permissions:
@@ -104,3 +105,53 @@ jobs:
             human_journey_core/build/safety-server/WRAP_ACTIVATION_OK.json
             human_journey_core/build/safety-server/WRAP_ACTIVATION_RESTART_OK.json
             human_journey_core/build/release/*
+
+  archive:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: HumanJourneyCore-0.19.0
+          path: validated
+      - name: Archive exact verified release without overwriting history
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const crypto = require('crypto');
+            const root = 'validated/release/';
+            const names = ['HumanJourneyCore-0.19.0-build.zip', 'SHA256SUMS.txt'];
+            const entries = [];
+            for (const name of names) {
+              const bytes = fs.readFileSync(root + name);
+              const result = await github.rest.git.createBlob({...context.repo, content: bytes.toString('base64'), encoding: 'base64'});
+              const expected = crypto.createHash('sha1').update(Buffer.from('blob ' + bytes.length + '\\0')).update(bytes).digest('hex');
+              if (result.data.sha !== expected) throw Error('Archive blob verification failed');
+              entries.push({path: 'human_journey_core/releases/original/' + (name === 'SHA256SUMS.txt' ? 'HumanJourneyCore-0.19.0-SHA256SUMS.txt' : name), mode: '100644', type: 'blob', sha: result.data.sha});
+            }
+            let archived;
+            for (let attempt = 0; attempt < 3; attempt++) {
+              const head = (await github.rest.git.getRef({...context.repo, ref: 'heads/main'})).data.object.sha;
+              const base = (await github.rest.git.getCommit({...context.repo, commit_sha: head})).data.tree.sha;
+              const tree = (await github.rest.git.getTree({...context.repo, tree_sha: base, recursive: '1'})).data;
+              if (tree.truncated) throw Error('Cannot verify complete archive tree');
+              const todo = entries.filter(entry => {
+                const old = tree.tree.find(item => item.path === entry.path);
+                if (old && old.sha !== entry.sha) throw Error('Immutable version already archived with different bytes');
+                return !old;
+              });
+              if (!todo.length) { archived = head; break; }
+              const next = (await github.rest.git.createTree({...context.repo, base_tree: base, tree: todo})).data.sha;
+              const commit = (await github.rest.git.createCommit({...context.repo, tree: next, parents: [head], message: 'Archive verified Human Journey Core 0.19.0'})).data.sha;
+              try { await github.rest.git.updateRef({...context.repo, ref: 'heads/main', sha: commit, force: false}); archived = commit; break; }
+              catch (error) { if (attempt === 2) throw error; }
+            }
+            const saved = (await github.rest.git.getCommit({...context.repo, commit_sha: archived})).data.tree.sha;
+            const verify = (await github.rest.git.getTree({...context.repo, tree_sha: saved, recursive: '1'})).data;
+            if (verify.truncated || entries.some(e => !verify.tree.some(v => v.path === e.path && v.sha === e.sha))) throw Error('Archive readback failed');
+            core.notice('Verified immutable archive commit ' + archived);
+            core.setOutput('archive_commit', archived);
