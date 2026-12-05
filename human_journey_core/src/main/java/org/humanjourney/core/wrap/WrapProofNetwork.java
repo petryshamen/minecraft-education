@@ -13,6 +13,7 @@ public final class WrapProofNetwork {
   public WrapProof.Report decode(RegistryFriendlyByteBuf b){UUID nonce=b.readUUID();String dim=b.readUtf(128);UUID player=b.readUUID(),root=b.readUUID();Vec3 pp=vec(b),rp=vec(b);boolean terrain=b.readBoolean();int count=b.readVarInt();if(count<0||count>WrapProof.MAX)throw new IllegalArgumentException("wrap proof entity count");var graph=new ArrayList<WrapProof.Node>();for(int i=0;i<count;i++)graph.add(new WrapProof.Node(b.readUUID(),b.readUUID()));return new WrapProof.Report(nonce,dim,player,root,pp,rp,terrain,graph);}
  };
  public static void register(){channel=ChannelBuilder.named("human_journey_core:wrap_transfer").networkProtocolVersion(1).simpleChannel().play().clientbound().addMain(Probe.class,PROBE,(p,c)->receiver.accept(p)).serverbound().addMain(WrapProof.Report.class,REPORT,(p,c)->{if(c.getSender()!=null)org.humanjourney.core.wrap.safety.WrapSync.accept(c.getSender(),p);}).build();}
+ public static boolean available(ServerPlayer p){return fixture!=null||(channel!=null&&channel.isRemotePresent(p.connection.getConnection()));}
  public static void probe(ServerPlayer p,Probe probe){if(fixture!=null){fixture.accept(p,probe);return;}channel.send(probe,PacketDistributor.PLAYER.with(p));}
  public static void reply(WrapProof.Report proof){channel.send(proof,PacketDistributor.SERVER.noArg());}
  private WrapProofNetwork(){}

@@ -39,6 +39,7 @@ public final class SafetyRuntime {
   if(!recovery&&(!WrapConfig.ENABLED.get()||!EarthProtection.ready())){state("HELD",root,"wrapping disabled or protection not ready",root.getX(),false);return;}
   if(JOBS.size()>=4){state("HELD",root,"bounded destination queue full",root.getX(),false);return;}
   if(!SafetyPolicy.readable(0,root.getZ())){state("FAILED",root,"latitude outside protected Earth; no north/south wrapping",root.getX(),false);if(recovery)stop(level.getServer(),root,"no verified north/south recovery position");return;}
+  if(entities.stream().filter(e->e instanceof ServerPlayer).map(e->(ServerPlayer)e).anyMatch(p->!WrapProofNetwork.available(p))){state("FAILED",root,"required 0.18.4 client confirmation channel unavailable; no member moved",root.getX(),false);if(recovery)stop(level.getServer(),root,"cannot verify legacy outside recovery client");return;}
   double canonical;
   if(recovery){var safe=limits(root,entities);canonical=SafetyPolicy.clamp(root.getX(),safe[0],safe[1]);}
   else if(WrapMath.outside(attempted))canonical=WrapMath.canonical(attempted);
