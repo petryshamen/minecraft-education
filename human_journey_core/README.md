@@ -1,3 +1,7 @@
+# Human Journey Core 0.19.0
+
+Original seamless coordinate foundation and fail-closed datapack world activation. Seamless gameplay/rendering remains unavailable. **Old TOML activation no longer authorises worlds**; use the [manifest, operator trust and reload guide](docs/WORLD-WRAP-FOUNDATION.md). No automatic installation, terrain completion or production activation.
+
 # Human Journey Core 0.18.4
 
 World Wrap Stage 1 corrective candidate: native entity-lifecycle readiness, observed client group confirmation and whole-group rollback. Requires matching updated clients and server. No automatic installation or gameplay acceptance. See [the focused guide](WRAP-LIFECYCLE-CORRECTIONS.md).

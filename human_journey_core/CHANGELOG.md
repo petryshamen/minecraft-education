@@ -1,3 +1,8 @@
+# 0.19.0
+- Add original canonical/presentation coordinate algebra, alias identities, frame/epoch/rebase contracts and inactive seamless integration ports.
+- Select world wrapping from a strict datapack manifest plus separately reviewed, path-bound local terrain trust; reject unfinished seamless mode and stale TOML-only activation.
+- Preserve physical transfer/protection, defer reload decisions through transaction completion and latch active protection until restart. Add synthetic and dedicated-server activation coverage; no world preparation or automatic installation.
+
 # 0.18.4
 - Separate live resident completion from stored status; prove the full native simulation halo without auto-completing CARVERS terrain or changing status tags.
 - Require entity-ticking readiness, native stream synchronization and two bounded read-only client entity/terrain observations before CROSSED; roll the whole group back on confirmation failure.

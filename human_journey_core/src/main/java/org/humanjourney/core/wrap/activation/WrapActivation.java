@@ -32,11 +32,12 @@ public final class WrapActivation {
    try(var reader=resource.get().openAsReader()){
     char[] text=new char[16385];int count=0,n;while(count<text.length&&(n=reader.read(text,count,text.length-count))>0)count+=n;
     if(count>16384)return new Loaded(null,"MANIFEST_TOO_LARGE",true);
-    return new Loaded(WrapManifest.parse(JsonParser.parseString(new String(text,0,count))),null,true);
+    return new Loaded(WrapManifest.parse(StrictJson.parse(new String(text,0,count))),null,true);
    }
-  }catch(Exception error){return new Loaded(null,"MANIFEST_REJECTED",true);}
+  }catch(Exception error){String reason=error instanceof IllegalArgumentException?error.getMessage():"invalid JSON syntax or resource read";return new Loaded(null,"MANIFEST_REJECTED: "+(reason==null?"invalid data":reason.substring(0,Math.min(180,reason.length()))),true);}
  }
  private static boolean fixture(){
+  if(Boolean.getBoolean("humanjourney.wrapActivation"))return false;
   if(!Boolean.getBoolean("humanjourney.safetyServer"))return false;
   try{Class.forName("org.humanjourney.core.wrap.safety.SafetyServerValidation",false,WrapActivation.class.getClassLoader());return true;}catch(ClassNotFoundException e){return false;}
  }

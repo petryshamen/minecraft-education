@@ -69,6 +69,16 @@ jobs:
           cp build/safety-server/WRAP_TRANSFER_OK.json build/safety-server/FIRST_WRAP_TRANSFER_OK.json
           JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.wrapTransfer=true -Dhumanjourney.safetyPhase=verify_repeat' timeout 240s ./gradlew --no-daemon runServer -PsafetyPhase=verify_repeat
           grep WRAP_TRANSFER_OK build/safety-server/logs/latest.log
+      - name: Real datapack identity activation, reload and restart
+        timeout-minutes: 12
+        run: |
+          JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.wrapActivation=true -Dhumanjourney.safetyPhase=prepare_activation' timeout 240s ./gradlew --no-daemon runServer -PsafetyPhase=prepare_activation
+          test -f build/safety-server/ACTIVATION_PREPARED.txt
+          python3 tools/setup_activation_fixture.py build/safety-server
+          JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.wrapActivation=true -Dhumanjourney.safetyPhase=verify_activation' timeout 240s ./gradlew --no-daemon runServer -PsafetyPhase=verify_activation
+          test -f build/safety-server/WRAP_ACTIVATION_OK.json
+          JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.wrapActivation=true -Dhumanjourney.safetyPhase=removed_activation' timeout 240s ./gradlew --no-daemon runServer -PsafetyPhase=removed_activation
+          test -f build/safety-server/WRAP_ACTIVATION_RESTART_OK.json
       - uses: actions/upload-artifact@v4
         with:
           name: HumanJourneyCore-0.19.0
@@ -88,3 +98,6 @@ jobs:
 
             human_journey_core/build/safety-server/WRAP_TRANSFER_OK.json
             human_journey_core/build/safety-server/FIRST_WRAP_TRANSFER_OK.json
+
+            human_journey_core/build/safety-server/WRAP_ACTIVATION_OK.json
+            human_journey_core/build/safety-server/WRAP_ACTIVATION_RESTART_OK.json

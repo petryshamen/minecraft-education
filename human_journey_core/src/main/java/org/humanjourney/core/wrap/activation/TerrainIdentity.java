@@ -39,7 +39,7 @@ public final class TerrainIdentity {
    if(!Files.isRegularFile(world.resolve("level.dat"))||!Files.isDirectory(world.resolve("region")))return new Result(false,"INVALID_WORLD");
    if(!Files.isRegularFile(trust)||Files.size(trust)>32768||Files.isSymbolicLink(trust))return new Result(false,"LOCAL_TRUST_MISSING_OR_INVALID");
    JsonObject o;
-   try(var reader=Files.newBufferedReader(trust)){o=WrapManifest.object(JsonParser.parseReader(reader),Set.of("schema_version","manifest_id","root_sha256","provenance_sha256","reviewed_import","samples"));}
+   try(var reader=Files.newBufferedReader(trust)){o=WrapManifest.object(StrictJson.parse(readLimited(reader)),Set.of("schema_version","manifest_id","root_sha256","provenance_sha256","reviewed_import","samples"));}
    if(WrapManifest.integer(o,"schema_version")!=1||!WrapManifest.bool(o,"reviewed_import"))return new Result(false,"TRUST_SCHEMA_OR_REVIEW");
    if(!WrapManifest.string(o,"manifest_id").equals(manifest.id())||!WrapManifest.string(o,"provenance_sha256").equals(manifest.provenanceSha256()))return new Result(false,"TRUST_MANIFEST_MISMATCH");
    if(!MessageDigest.isEqual(WrapManifest.string(o,"root_sha256").getBytes(StandardCharsets.US_ASCII),rootDigest(world).getBytes(StandardCharsets.US_ASCII)))return new Result(false,"WORLD_ROOT_MISMATCH");
@@ -53,6 +53,7 @@ public final class TerrainIdentity {
    return new Result(true,"OPERATOR_ATTESTATION_AND_TERRAIN_PINS_VALID");
   }catch(Exception e){return new Result(false,"TRUST_UNREADABLE_OR_SAMPLE_INVALID");}
  }
+ private static String readLimited(Reader reader)throws IOException{char[] text=new char[32769];int n,count=0;while(count<text.length&&(n=reader.read(text,count,text.length-count))>0)count+=n;if(count>32768)throw new IOException("trust too large");return new String(text,0,count);}
  private static int near(int[] centres,int value){for(int i=0;i<centres.length;i++)if(Math.abs((long)centres[i]-value)<=8)return i;return -1;}
  private TerrainIdentity(){}
 }

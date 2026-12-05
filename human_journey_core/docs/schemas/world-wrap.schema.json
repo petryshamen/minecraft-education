@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HJ world wrap schema 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "enabled",
+    "mode",
+    "id",
+    "dimensions",
+    "x_bounds",
+    "z_bounds",
+    "identity",
+    "arrival_inset_blocks"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "enabled": {
+      "type": "boolean"
+    },
+    "mode": {
+      "enum": [
+        "OFF",
+        "PHYSICAL",
+        "SEAMLESS"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+    },
+    "dimensions": {
+      "const": [
+        "minecraft:overworld"
+      ]
+    },
+    "x_bounds": {
+      "const": [
+        -12288,
+        12288
+      ]
+    },
+    "z_bounds": {
+      "const": [
+        -6144,
+        6144
+      ]
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "method",
+        "provenance_sha256"
+      ],
+      "properties": {
+        "method": {
+          "const": "operator-terrain-pins-v1"
+        },
+        "provenance_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "arrival_inset_blocks": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 64
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "enabled": {
+            "const": false
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "mode": {
+            "const": "OFF"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "mode": {
+            "enum": [
+              "PHYSICAL",
+              "SEAMLESS"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}
