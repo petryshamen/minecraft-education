@@ -1,0 +1,5 @@
+0bcc23eabc5b2d96b2cc48655b307541a12a7f45e6897067612cf4fb539322d9  human_journey_core-0.19.1.jar
+849107dc54e3dc8ecf1950d54eca36c8d5a000f7f095ff3f8002ef585d2837b2  HumanJourneyCore-0.19.1-source.zip
+b045aa01945de4524e3d286acf06ce8ecc5ba693e84dfb433fb92a6d24604192  HumanJourneyCore-0.19.1-world-wrap-example.zip
+ec4b678c5b5f7d7b4665672345b78472d6062ab86ef67ea07437e65f2b6bfc42  HumanJourneyCore-0.19.1-build.zip
+4131506e5ee0c50de263c81cd37e0e072ae98753850467871c3d0b5fd2abdc74  verification.json
