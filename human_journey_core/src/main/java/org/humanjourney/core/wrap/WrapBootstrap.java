@@ -13,9 +13,10 @@ public final class WrapBootstrap {
   context.registerConfig(ModConfig.Type.SERVER,WrapConfig.SPEC,"human_journey_core-world-wrap.toml");
   org.humanjourney.core.wrap.safety.ExistingDestination.register(context.getModBusGroup());
   net.minecraftforge.event.server.ServerAboutToStartEvent.BUS.addListener(e->org.humanjourney.core.wrap.safety.EarthProtection.start(e.getServer()));
-  TickEvent.ServerTickEvent.Post.BUS.addListener(e->org.humanjourney.core.wrap.safety.SafetyRuntime.tick(e.getServer()));
+  net.minecraftforge.event.AddReloadListenerEvent.BUS.addListener(e->e.addListener(new org.humanjourney.core.wrap.activation.WrapActivation.Reload()));
+  TickEvent.ServerTickEvent.Post.BUS.addListener(e->{org.humanjourney.core.wrap.safety.SafetyRuntime.tick(e.getServer());org.humanjourney.core.wrap.activation.WrapActivation.tick();});
   net.minecraftforge.event.server.ServerStoppingEvent.BUS.addListener(e->org.humanjourney.core.wrap.safety.SafetyRuntime.closeAll());
-  ServerStoppedEvent.BUS.addListener(e->{org.humanjourney.core.wrap.safety.SafetyRuntime.closeAll();org.humanjourney.core.wrap.safety.EarthProtection.clear();WrapRuntime.clear();});
+  ServerStoppedEvent.BUS.addListener(e->{org.humanjourney.core.wrap.safety.SafetyRuntime.closeAll();org.humanjourney.core.wrap.safety.EarthProtection.clear();WrapRuntime.clear();org.humanjourney.core.wrap.activation.WrapActivation.clear();});
   RegisterCommandsEvent.BUS.addListener(e->e.getDispatcher().register(Commands.literal("hj").then(Commands.literal("wrap").requires(s->s.hasPermission(2)).then(Commands.literal("status").executes(c->{c.getSource().sendSuccess(()->Component.literal(org.humanjourney.core.wrap.safety.SafetyRuntime.status()),false);return 1;})).then(Commands.literal("diagnostics").executes(c->{c.getSource().sendSuccess(()->Component.literal(org.humanjourney.core.wrap.safety.ExtentDiagnostics.details()+" | "+org.humanjourney.core.wrap.safety.SafetyRuntime.diagnostics()),false);return 1;})))));
   if(Boolean.getBoolean("humanjourney.waterSmoke"))WrapSmoke.register(context.getModBusGroup());
   if(Boolean.getBoolean("humanjourney.safetyServer"))try{Class.forName(Boolean.getBoolean("humanjourney.wrapTransfer")?"org.humanjourney.core.wrap.safety.SafetyServerValidationTransfers":"org.humanjourney.core.wrap.safety.SafetyServerValidation").getMethod("register").invoke(null);}catch(ReflectiveOperationException e){throw new IllegalStateException("Isolated safety harness missing (intentionally excluded from runtime JAR)",e);}

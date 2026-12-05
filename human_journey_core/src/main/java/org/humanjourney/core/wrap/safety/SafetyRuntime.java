@@ -29,14 +29,15 @@ public final class SafetyRuntime {
  public static boolean rejectPosition(Entity entity,double x,double z){if(!(entity.level() instanceof ServerLevel level)||!EarthProtection.active(level))return false;boolean managed=entity.isAddedToWorld()||(entity instanceof ServerPlayer p&&p.connection!=null)||entity.getSelfAndPassengers().anyMatch(e->e instanceof ServerPlayer p&&p.connection!=null);if(!managed)return false;var box=entity.getBoundingBox().move(x-entity.getX(),0,z-entity.getZ());if(SafetyPolicy.readable(box.minX,box.minZ)&&SafetyPolicy.readable(box.maxX,box.maxZ))return false;state("HELD",entity.getRootVehicle(),"direct whole-footprint position outside protected Earth rejected",entity.getX(),false);return true;}
 
  private static void state(String value,Entity root,String reason,double target,boolean crossed){last=value+" | crossed="+crossed+" | group="+root.getUUID()+" actual="+root.position()+" target="+new Vec3(target,root.getY(),root.getZ())+" | "+reason;long now=root.level().getGameTime();boolean newFailure=value.equals("FAILED")&&!reason.equals(ERRORS.get(root));if(newFailure)ERRORS.put(root,reason);if((crossed&&WrapConfig.LOG_CROSSINGS.get())||newFailure||(!crossed&&now-WARNED.getOrDefault(root,-1000L)>=200)){WARNED.put(root,now);LOG.info("[HJ Earth] {}",last);}}
- public static String status(){return EarthProtection.describe()+" wrapping_requested="+WrapConfig.ENABLED.get()+" wrapping_active="+(WrapConfig.ENABLED.get()&&EarthProtection.ready())+" crossing_ready="+(WrapConfig.ENABLED.get()&&EarthProtection.ready())+" "+ExtentDiagnostics.summary()+" jobs="+JOBS.size()+" tickets="+ExistingDestination.ticketCount()+" | "+last+" | Xaero visual wrap: not implemented";}
+ public static boolean busy(){return !JOBS.isEmpty()||WrapSync.busy();}
+ public static String status(){return org.humanjourney.core.wrap.activation.WrapActivation.status()+" | "+EarthProtection.describe()+" wrapping_requested="+org.humanjourney.core.wrap.activation.WrapActivation.physicalActive()+" wrapping_active="+(org.humanjourney.core.wrap.activation.WrapActivation.physicalActive()&&EarthProtection.ready())+" crossing_ready="+(org.humanjourney.core.wrap.activation.WrapActivation.physicalActive()&&EarthProtection.ready())+" "+ExtentDiagnostics.summary()+" jobs="+JOBS.size()+" tickets="+ExistingDestination.ticketCount()+" | "+last+" | Xaero visual wrap: not implemented";}
  private static void request(Entity root,double attempted){
   var level=(ServerLevel)root.level();if(JOBS.containsKey(root))return;
   if(root instanceof ServerPlayer p&&DETACHED.containsKey(p)){state("HELD",root,"mounted crossing interrupted; step inland before retrying on foot",root.getX(),false);return;}
   if(root instanceof ServerPlayer p&&JOBS.values().stream().anyMatch(j->j.group.contains(p))){state("HELD",root,"previous mounted transaction still owns this player",root.getX(),false);return;}
   List<Entity> entities;try{entities=group(root);}catch(RuntimeException e){state("FAILED",root,e.getMessage(),root.getX(),false);return;}
   boolean recovery=!contained(entities);
-  if(!recovery&&(!WrapConfig.ENABLED.get()||!EarthProtection.ready())){state("HELD",root,"wrapping disabled or protection not ready",root.getX(),false);return;}
+  if(!recovery&&(!org.humanjourney.core.wrap.activation.WrapActivation.physicalActive()||!EarthProtection.ready())){state("HELD",root,"wrapping disabled or protection not ready",root.getX(),false);return;}
   if(JOBS.size()>=4){state("HELD",root,"bounded destination queue full",root.getX(),false);return;}
   if(!SafetyPolicy.readable(0,root.getZ())){state("FAILED",root,"latitude outside protected Earth; no north/south wrapping",root.getX(),false);if(recovery)stop(level.getServer(),root,"no verified north/south recovery position");return;}
   if(entities.stream().filter(e->e instanceof ServerPlayer).map(e->(ServerPlayer)e).anyMatch(p->!WrapProofNetwork.available(p))){state("FAILED",root,"required 0.18.4 client confirmation channel unavailable; no member moved",root.getX(),false);if(recovery)stop(level.getServer(),root,"cannot verify legacy outside recovery client");return;}
@@ -44,7 +45,7 @@ public final class SafetyRuntime {
   if(recovery){var safe=limits(root,entities);canonical=SafetyPolicy.clamp(root.getX(),safe[0],safe[1]);}
   else if(WrapMath.outside(attempted))canonical=WrapMath.canonical(attempted);
   else{var lim=limits(root,entities);boolean east=attempted>lim[1];double overshoot=Math.min(64,Math.max(0,east?attempted-lim[1]:lim[0]-attempted));canonical=east?-12288+overshoot:Math.nextDown(12288.0)-overshoot;}
-  double target=canonical;int inset=WrapConfig.ARRIVAL_INSET.get();if(inset>0)target=SafetyPolicy.clamp(canonical,-12288+inset,12288-inset);
+  double target=canonical;int inset=org.humanjourney.core.wrap.activation.WrapActivation.arrivalInset();if(inset>0)target=SafetyPolicy.clamp(canonical,-12288+inset,12288-inset);
   var job=new Job(root,entities,level,canonical,target,recovery);JOBS.put(root,job);state("LOADING",root,"existing-only destination preparation; canonicalX="+canonical+" adjustment="+(target-canonical),target,false);
  }
  public static Vec3 limit(Entity entity,Vec3 motion){

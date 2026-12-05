@@ -19,9 +19,9 @@ public final class WrapRuntime {
  private static String last="not attempted";
  private static boolean broken;
  public static void clear(){WARNED.clear();last="not attempted";broken=false;}
- public static String status(){return "Physical wrap: "+(WrapConfig.ENABLED.get()?"enabled":"disabled")+" | exact runtime="+WrapMixinPlugin.supported()+" | interval [-12288,12288), width 24576 | Overworld Z [-6144,6144] | loaded destinations only | Xaero visual wrap: not implemented | last: "+last+(broken?" | stopped after runtime failure":"");}
+ public static String status(){return "Physical wrap: "+(org.humanjourney.core.wrap.activation.WrapActivation.physicalActive()?"enabled":"disabled")+" | exact runtime="+WrapMixinPlugin.supported()+" | interval [-12288,12288), width 24576 | Overworld Z [-6144,6144] | loaded destinations only | Xaero visual wrap: not implemented | last: "+last+(broken?" | stopped after runtime failure":"");}
  public static void tick(MinecraftServer server){
-  if(!WrapConfig.ENABLED.get()||!WrapMixinPlugin.supported()||broken)return;
+  if(!org.humanjourney.core.wrap.activation.WrapActivation.physicalActive()||!WrapMixinPlugin.supported()||broken)return;
   var seen=Collections.newSetFromMap(new IdentityHashMap<Entity,Boolean>());
   for(var player:server.getPlayerList().getPlayers()){
    if(player.level().dimension()!=Level.OVERWORLD||!player.isAlive()||player.isSleeping())continue;
