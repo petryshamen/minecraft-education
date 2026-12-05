@@ -16,7 +16,7 @@ Fresh proofs distinguish disk-native status and an actual resident FULL chunk. R
 
 ## Transfer state
 
-All members are preflighted, moved as the original objects, then published through native movement/tracking. Native entity streams are flushed to keep codec baselines consistent. Unchanged passengers are not redundantly ejected/remounted by a manual passenger-list packet. Survival state, equipment, inventories, UUIDs and native mount references are retained.
+All members are preflighted, moved as the original objects, then published through native movement/tracking. Mounted player reports validate player footprints; only controlling vehicle position packets initiate a mounted crossing. A passenger seat offset is never treated as the vehicle centre. Native entity streams are flushed to keep codec baselines consistent. Unchanged passengers are not redundantly ejected/remounted by a manual passenger-list packet. Survival state, equipment, inventories, UUIDs and native mount references are retained.
 
 SYNCING is not CROSSED. While the transaction is staged, native server group movement is held. Original movement is retained for successful release. Native chunk delivery/teleport acknowledgements are followed by two bounded client observations, separated by a short stabilization interval. The client reports its actual root/player UUIDs, observed passenger graph, positions and received chunk availability; it does not echo an expected graph or move entities. Unknown/stale nonces and other-player reports cannot complete a transaction. Payloads contain at most 16 nodes and no world geography data. Client code is isolated from dedicated-server class loading.
 

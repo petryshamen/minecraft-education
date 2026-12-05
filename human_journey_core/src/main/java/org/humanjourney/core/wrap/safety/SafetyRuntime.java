@@ -62,6 +62,9 @@ public final class SafetyRuntime {
   if(z!=entity.getZ()+motion.z)state("HELD",entity,"north/south boundary; no latitude wrapping",entity.getX(),false);
   return new Vec3(x-entity.getX(),motion.y,z-entity.getZ());
  }
+ public static boolean riderPacket(ServerPlayer player,double x,double z){
+  if(!EarthProtection.active(player.level())||!Double.isFinite(x)||!Double.isFinite(z))return false;var box=player.getBoundingBox().move(x-player.getX(),0,z-player.getZ());if(SafetyPolicy.readable(box.minX,box.minZ)&&SafetyPolicy.readable(box.maxX,box.maxZ))return false;var root=player.getRootVehicle();state("HELD",root,"mounted player report outside Earth; vehicle packets alone control crossings",root.getX(),false);correct(root,group(root));return true;
+ }
  public static boolean packet(ServerPlayer player,double proposedX,double proposedZ){
   var level=player.level();if(!EarthProtection.active(level)||!Double.isFinite(proposedX)||!Double.isFinite(proposedZ))return false;
   var root=player.getRootVehicle();List<Entity> all;try{all=group(root);}catch(RuntimeException e){state("FAILED",root,e.getMessage(),root.getX(),false);return true;}
