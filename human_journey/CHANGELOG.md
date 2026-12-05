@@ -1,5 +1,10 @@
 # Human Journey changelog
 
+## 0.5.33
+
+- Added the exact Core 0.19.1 schema-2 `core/world_wrap.json`: PHYSICAL, Overworld only, X ±12288 / Z ±6144, arrival inset 32. Datapack-only activation; no identity/trust enrollment or TOML activation. Core retains Earth Protection ownership; SEAMLESS remains disabled.
+- Focused schema, uniqueness, unchanged-content and packaging checks passed. Version metadata and reload banner agree. Install matching Core 0.19.1 and restart before manual `/hj wrap status`, crossing/boat and no-datapack-world checks; no runtime/gameplay, terrain or Core changes performed.
+
 ## 0.5.32
 
 - Integrated 55 exact Southern Plains/Patagonia Local geometry replacements, replacing four aggregates with schema-v2 per-area resources and retaining attribution/licenses. Totals remain 39 Macros / 1,549 Locals across 1,538 resources; all IDs, metadata, profiles, prior geometry and discoveries remain unchanged.
