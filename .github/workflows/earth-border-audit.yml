@@ -1,0 +1,48 @@
+name: Validate offline Earth border auditor
+on:
+  push:
+    paths:
+      - 'tools/earth_border_audit/**'
+      - '!tools/earth_border_audit/releases/**'
+      - '.github/workflows/earth-border-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            python: '3.11'
+          - os: ubuntu-latest
+            python: '3.13'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: tools/earth_border_audit
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Preserve pinned Core runtime and build source
+        shell: bash
+        run: |
+          git fetch --depth=1 origin e59e56d3d8ce1b32d0811a81f803316bb8c71475
+          git diff --exit-code e59e56d3d8ce1b32d0811a81f803316bb8c71475 HEAD -- ../../human_journey_core/src ../../human_journey_core/build.gradle ../../human_journey_core/gradle.properties ../../.github/workflows/human-journey-core.yml
+      - name: Standard-library tests
+        run: python -X utf8 -B -m unittest discover -s tests -v
+      - name: Install independent CI-only validators
+        run: python -m pip install nbtlib==2.0.4 jsonschema==4.23.0
+      - name: Independent NBT and JSON Schema validation
+        run: python -X utf8 -B tests/validate_independent.py
+      - name: Bounded synthetic measurements
+        run: python -X utf8 -B tests/measure.py ci-measurements
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Earth-border-audit-${{ matrix.os }}-py${{ matrix.python }}
+          if-no-files-found: error
+          path: tools/earth_border_audit/ci-measurements/measurements.json

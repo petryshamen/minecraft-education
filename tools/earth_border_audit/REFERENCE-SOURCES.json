@@ -1,0 +1,197 @@
+{
+  "study_version": "1.0.0",
+  "references": [
+    {
+      "repository": "FamroFexl/Circumnavigate",
+      "commit": "5d662fb3ab0fd5563f9c5af7cb4a70576847c258",
+      "inspected_files": [
+        {
+          "path": "LICENSE",
+          "git_blob_sha": "be3f7b28e564e7dd05eaf59d64adba1a4065ac0e",
+          "url": "https://github.com/FamroFexl/Circumnavigate/blob/5d662fb3ab0fd5563f9c5af7cb4a70576847c258/LICENSE"
+        },
+        {
+          "path": "README.md",
+          "git_blob_sha": "e5a640607ef4b33c184483379980dd41eb90c425",
+          "url": "https://github.com/FamroFexl/Circumnavigate/blob/5d662fb3ab0fd5563f9c5af7cb4a70576847c258/README.md"
+        },
+        {
+          "path": "build.gradle",
+          "git_blob_sha": "ec8441e6854ddabb41836ef7fcfbba1b4f46b692",
+          "url": "https://github.com/FamroFexl/Circumnavigate/blob/5d662fb3ab0fd5563f9c5af7cb4a70576847c258/build.gradle"
+        },
+        {
+          "path": "gradle.properties",
+          "git_blob_sha": "e8b45f4f9b06cbbf9bb74bb16de405432bf6e4df",
+          "url": "https://github.com/FamroFexl/Circumnavigate/blob/5d662fb3ab0fd5563f9c5af7cb4a70576847c258/gradle.properties"
+        },
+        {
+          "path": "src/client/java/com/fexl/circumnavigate/mixin/client/SectionOcclusionGraphMixin.java",
+          "git_blob_sha": "1b842efcc74b12df05bcdb12b30599c4543d57d0",
+          "url": "https://github.com/FamroFexl/Circumnavigate/blob/5d662fb3ab0fd5563f9c5af7cb4a70576847c258/src/client/java/com/fexl/circumnavigate/mixin/client/SectionOcclusionGraphMixin.java"
+        },
+        {
+          "path": "src/main/java/com/fexl/circumnavigate/core/CoordinateTransformers.java",
+          "git_blob_sha": "5ad3ea4f053548ddfbf8ff4f3f2061022b31d79f",
+          "url": "https://github.com/FamroFexl/Circumnavigate/blob/5d662fb3ab0fd5563f9c5af7cb4a70576847c258/src/main/java/com/fexl/circumnavigate/core/CoordinateTransformers.java"
+        },
+        {
+          "path": "src/main/java/com/fexl/circumnavigate/core/DimensionTransformer.java",
+          "git_blob_sha": "8d9628b2e103c674dd0a6d897789e2bca3ffef09",
+          "url": "https://github.com/FamroFexl/Circumnavigate/blob/5d662fb3ab0fd5563f9c5af7cb4a70576847c258/src/main/java/com/fexl/circumnavigate/core/DimensionTransformer.java"
+        },
+        {
+          "path": "src/main/java/com/fexl/circumnavigate/mixin/chunk/ChunkTrackingViewMixin.java",
+          "git_blob_sha": "1719fc483047845d4fc992294e9c106caeb77dd1",
+          "url": "https://github.com/FamroFexl/Circumnavigate/blob/5d662fb3ab0fd5563f9c5af7cb4a70576847c258/src/main/java/com/fexl/circumnavigate/mixin/chunk/ChunkTrackingViewMixin.java"
+        },
+        {
+          "path": "src/main/java/com/fexl/circumnavigate/mixin/entity/ServerPlayerMixin.java",
+          "git_blob_sha": "50fad004d03769b3882de1ce4e2c6c5f609d8ff7",
+          "url": "https://github.com/FamroFexl/Circumnavigate/blob/5d662fb3ab0fd5563f9c5af7cb4a70576847c258/src/main/java/com/fexl/circumnavigate/mixin/entity/ServerPlayerMixin.java"
+        },
+        {
+          "path": "src/main/java/com/fexl/circumnavigate/mixin/entity/collisions/BlockCollisionsMixin.java",
+          "git_blob_sha": "87880d6e8c1f900be28101b29c7a516c5bfd7690",
+          "url": "https://github.com/FamroFexl/Circumnavigate/blob/5d662fb3ab0fd5563f9c5af7cb4a70576847c258/src/main/java/com/fexl/circumnavigate/mixin/entity/collisions/BlockCollisionsMixin.java"
+        },
+        {
+          "path": "src/main/java/com/fexl/circumnavigate/mixin/packet/ConnectionMixin.java",
+          "git_blob_sha": "5b3951811d37e785ada6d437f835760b9e09479b",
+          "url": "https://github.com/FamroFexl/Circumnavigate/blob/5d662fb3ab0fd5563f9c5af7cb4a70576847c258/src/main/java/com/fexl/circumnavigate/mixin/packet/ConnectionMixin.java"
+        },
+        {
+          "path": "src/main/java/com/fexl/circumnavigate/mixin/packet/PlayerChunkSenderMixin.java",
+          "git_blob_sha": "d0817b7ba13cb6492e8a2f5d14bdc257f894411b",
+          "url": "https://github.com/FamroFexl/Circumnavigate/blob/5d662fb3ab0fd5563f9c5af7cb4a70576847c258/src/main/java/com/fexl/circumnavigate/mixin/packet/PlayerChunkSenderMixin.java"
+        },
+        {
+          "path": "src/main/java/com/fexl/circumnavigate/mixin/packet/ServerGamePacketListenerImplMixin.java",
+          "git_blob_sha": "4cf88b7d55d9813834bbb71d7f897f3fc5d83f74",
+          "url": "https://github.com/FamroFexl/Circumnavigate/blob/5d662fb3ab0fd5563f9c5af7cb4a70576847c258/src/main/java/com/fexl/circumnavigate/mixin/packet/ServerGamePacketListenerImplMixin.java"
+        },
+        {
+          "path": "src/main/java/com/fexl/circumnavigate/processing/PacketTransformer.java",
+          "git_blob_sha": "10659f775ce0ea098cb70fc4773dcdf0f813dac0",
+          "url": "https://github.com/FamroFexl/Circumnavigate/blob/5d662fb3ab0fd5563f9c5af7cb4a70576847c258/src/main/java/com/fexl/circumnavigate/processing/PacketTransformer.java"
+        },
+        {
+          "path": "src/main/resources/fabric.mod.json",
+          "git_blob_sha": "b175437617191ae80ad19967686d7fa602474ef6",
+          "url": "https://github.com/FamroFexl/Circumnavigate/blob/5d662fb3ab0fd5563f9c5af7cb4a70576847c258/src/main/resources/fabric.mod.json"
+        },
+        {
+          "path": "versions/1.21.1/gradle.properties",
+          "git_blob_sha": "20f25b883bded19a9381d8eb4a8ed9044670b44e",
+          "url": "https://github.com/FamroFexl/Circumnavigate/blob/5d662fb3ab0fd5563f9c5af7cb4a70576847c258/versions/1.21.1/gradle.properties"
+        }
+      ]
+    },
+    {
+      "repository": "Amproids/seamless-world-wrap",
+      "commit": "41534c0877a10bfc9a2ebd354df1095b4e5b161f",
+      "inspected_files": [
+        {
+          "path": "LICENSE",
+          "git_blob_sha": "133f4d52799017ff4eec8b3d999a66bd1ab4cb9c",
+          "url": "https://github.com/Amproids/seamless-world-wrap/blob/41534c0877a10bfc9a2ebd354df1095b4e5b161f/LICENSE"
+        },
+        {
+          "path": "README.md",
+          "git_blob_sha": "704d3272954522b80d987ea5f1007eff50bd45e8",
+          "url": "https://github.com/Amproids/seamless-world-wrap/blob/41534c0877a10bfc9a2ebd354df1095b4e5b161f/README.md"
+        },
+        {
+          "path": "common/build.gradle",
+          "git_blob_sha": "c3f8232b27219702c03091f0e3206924443fa060",
+          "url": "https://github.com/Amproids/seamless-world-wrap/blob/41534c0877a10bfc9a2ebd354df1095b4e5b161f/common/build.gradle"
+        },
+        {
+          "path": "common/src/main/java/com/andrewparry/seamlessworldwrap/client/ClientEntityShift.java",
+          "git_blob_sha": "85e316f8559ea75fd51eacb72ac18f19191e1855",
+          "url": "https://github.com/Amproids/seamless-world-wrap/blob/41534c0877a10bfc9a2ebd354df1095b4e5b161f/common/src/main/java/com/andrewparry/seamlessworldwrap/client/ClientEntityShift.java"
+        },
+        {
+          "path": "common/src/main/java/com/andrewparry/seamlessworldwrap/mixin/client/ClientChunkCacheMixin.java",
+          "git_blob_sha": "c500dbf2fb296fca77e57c61cab95a8a383bc355",
+          "url": "https://github.com/Amproids/seamless-world-wrap/blob/41534c0877a10bfc9a2ebd354df1095b4e5b161f/common/src/main/java/com/andrewparry/seamlessworldwrap/mixin/client/ClientChunkCacheMixin.java"
+        },
+        {
+          "path": "common/src/main/java/com/andrewparry/seamlessworldwrap/mixin/client/ClientPacketListenerMixin.java",
+          "git_blob_sha": "9eade98bbfb8f2d8d667cbb928e15b05e5ec120b",
+          "url": "https://github.com/Amproids/seamless-world-wrap/blob/41534c0877a10bfc9a2ebd354df1095b4e5b161f/common/src/main/java/com/andrewparry/seamlessworldwrap/mixin/client/ClientPacketListenerMixin.java"
+        },
+        {
+          "path": "common/src/main/java/com/andrewparry/seamlessworldwrap/mixin/client/LevelRendererMixin.java",
+          "git_blob_sha": "5cfde7c9ea093567c047a73b6823384c8e33d033",
+          "url": "https://github.com/Amproids/seamless-world-wrap/blob/41534c0877a10bfc9a2ebd354df1095b4e5b161f/common/src/main/java/com/andrewparry/seamlessworldwrap/mixin/client/LevelRendererMixin.java"
+        },
+        {
+          "path": "common/src/main/java/com/andrewparry/seamlessworldwrap/mixin/client/ViewAreaMixin.java",
+          "git_blob_sha": "5448fc903dfbbd8030ea9571d29cd72cbbabb34b",
+          "url": "https://github.com/Amproids/seamless-world-wrap/blob/41534c0877a10bfc9a2ebd354df1095b4e5b161f/common/src/main/java/com/andrewparry/seamlessworldwrap/mixin/client/ViewAreaMixin.java"
+        },
+        {
+          "path": "common/src/main/java/com/andrewparry/seamlessworldwrap/mixin/server/LevelMixin.java",
+          "git_blob_sha": "470d1a85c79f59b5e1fe6e989ab05dca44116974",
+          "url": "https://github.com/Amproids/seamless-world-wrap/blob/41534c0877a10bfc9a2ebd354df1095b4e5b161f/common/src/main/java/com/andrewparry/seamlessworldwrap/mixin/server/LevelMixin.java"
+        },
+        {
+          "path": "common/src/main/java/com/andrewparry/seamlessworldwrap/mixin/server/PlayerChunkSenderMixin.java",
+          "git_blob_sha": "0fb991c8aa6d11e1c3cdd924cf751a7ea2a7b721",
+          "url": "https://github.com/Amproids/seamless-world-wrap/blob/41534c0877a10bfc9a2ebd354df1095b4e5b161f/common/src/main/java/com/andrewparry/seamlessworldwrap/mixin/server/PlayerChunkSenderMixin.java"
+        },
+        {
+          "path": "common/src/main/java/com/andrewparry/seamlessworldwrap/mixin/server/PlayerReachMixin.java",
+          "git_blob_sha": "2742de172078d131676a23e74675fcc80810428a",
+          "url": "https://github.com/Amproids/seamless-world-wrap/blob/41534c0877a10bfc9a2ebd354df1095b4e5b161f/common/src/main/java/com/andrewparry/seamlessworldwrap/mixin/server/PlayerReachMixin.java"
+        },
+        {
+          "path": "common/src/main/java/com/andrewparry/seamlessworldwrap/mixin/server/ServerGamePacketListenerImplMixin.java",
+          "git_blob_sha": "53dbac557054a22321dd6669a57228c529687cbc",
+          "url": "https://github.com/Amproids/seamless-world-wrap/blob/41534c0877a10bfc9a2ebd354df1095b4e5b161f/common/src/main/java/com/andrewparry/seamlessworldwrap/mixin/server/ServerGamePacketListenerImplMixin.java"
+        },
+        {
+          "path": "common/src/main/java/com/andrewparry/seamlessworldwrap/wrap/SeamChunkSender.java",
+          "git_blob_sha": "636f2a50d642ddcaa6279e87736537d56f674c67",
+          "url": "https://github.com/Amproids/seamless-world-wrap/blob/41534c0877a10bfc9a2ebd354df1095b4e5b161f/common/src/main/java/com/andrewparry/seamlessworldwrap/wrap/SeamChunkSender.java"
+        },
+        {
+          "path": "common/src/main/java/com/andrewparry/seamlessworldwrap/wrap/SeamPacketTranslator.java",
+          "git_blob_sha": "f6eea872df04347a099e908f7648f7a3a4eb4cf1",
+          "url": "https://github.com/Amproids/seamless-world-wrap/blob/41534c0877a10bfc9a2ebd354df1095b4e5b161f/common/src/main/java/com/andrewparry/seamlessworldwrap/wrap/SeamPacketTranslator.java"
+        },
+        {
+          "path": "common/src/main/java/com/andrewparry/seamlessworldwrap/wrap/SeamShifter.java",
+          "git_blob_sha": "7da8484bca806d596997b7f7e2f626e49a524e35",
+          "url": "https://github.com/Amproids/seamless-world-wrap/blob/41534c0877a10bfc9a2ebd354df1095b4e5b161f/common/src/main/java/com/andrewparry/seamlessworldwrap/wrap/SeamShifter.java"
+        },
+        {
+          "path": "common/src/main/java/com/andrewparry/seamlessworldwrap/wrap/SeamTrackingView.java",
+          "git_blob_sha": "93b7dde69c6c9025181dcc6d5d70304972594e14",
+          "url": "https://github.com/Amproids/seamless-world-wrap/blob/41534c0877a10bfc9a2ebd354df1095b4e5b161f/common/src/main/java/com/andrewparry/seamlessworldwrap/wrap/SeamTrackingView.java"
+        },
+        {
+          "path": "common/src/main/java/com/andrewparry/seamlessworldwrap/wrap/SeamWrap.java",
+          "git_blob_sha": "0c3854920ddd1887869a295a24a0f66868dd65e1",
+          "url": "https://github.com/Amproids/seamless-world-wrap/blob/41534c0877a10bfc9a2ebd354df1095b4e5b161f/common/src/main/java/com/andrewparry/seamlessworldwrap/wrap/SeamWrap.java"
+        },
+        {
+          "path": "fabric/build.gradle",
+          "git_blob_sha": "d20f04379afd9058b6abc282efc5ec30b799cd45",
+          "url": "https://github.com/Amproids/seamless-world-wrap/blob/41534c0877a10bfc9a2ebd354df1095b4e5b161f/fabric/build.gradle"
+        },
+        {
+          "path": "gradle.properties",
+          "git_blob_sha": "8f0b73519067e7e644ea3534fce1ffc3fce49dc5",
+          "url": "https://github.com/Amproids/seamless-world-wrap/blob/41534c0877a10bfc9a2ebd354df1095b4e5b161f/gradle.properties"
+        },
+        {
+          "path": "neoforge/build.gradle",
+          "git_blob_sha": "497f78aff4b394b12c7fc65d2623df0768ebee8d",
+          "url": "https://github.com/Amproids/seamless-world-wrap/blob/41534c0877a10bfc9a2ebd354df1095b4e5b161f/neoforge/build.gradle"
+        }
+      ]
+    }
+  ]
+}

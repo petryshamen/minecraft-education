@@ -1,0 +1,23 @@
+# Audit contract, schema version 1
+
+All coordinates are canonical Minecraft Overworld coordinates. All upper bounds are exclusive. Chunk coordinates use floor division, including negatives. `summary.schema.json` and `chunk.schema.json` are validation aids; optional fields appear only when ascertainable. Reports never contain full NBT, block arrays, seeds, player lists or the input path.
+
+`audit_schema_version=1`, tool version `1.0.0`, Core reference `0.18.4`, UTC timestamp and a truncated SHA-256 of `level.dat` identify the audit. The fingerprint identifies snapshot metadata, not a permanent world identity or a guarantee that every world file has that digest.
+
+`range.requested_chunk_z` identifies requested route-centre rows; `scanned_chunk_z` includes their dependency halo. Auto extent comes from nonzero location slots in all canonical region headers, including interior files. Unreadable inventory prevents silently narrowing the scan. A subset requires declared bounds. `strip` explains width, inset, span and the conservative native footprint. Changing display thresholds never changes stored data.
+
+`examined.inventory_region_files` counts metadata-inventoried files; `strip_region_files_opened` is a subset, not an additive total. `strip_chunk_slots` includes absent records. `present_chunk_records` counts nonzero location entries even if the payload is bad. `counts_by_exact_persisted_status` counts only successfully decoded original status values, without renaming them; its sum may be less than present records. Category counts include missing, invalid and unsupported data.
+
+`counts_by_chunk_data_version` counts present records, including an unknown bucket when a version could not be read. `status_coverage.unknown_metadata_slots` explicitly counts slots whose metadata cannot be established. Thus `coverage_complete=true` can coexist with unknown metadata: every requested coordinate was examined, but unreadable/corrupt records have not become readable. `world.level_data_version` is world metadata; it must not be mistaken for every chunk's version.
+
+Per slot: `region_present`, `record_present` and `nbt_valid` are independent nullable booleans. A missing region implies no supplied record. Inaccessible storage can leave presence unknown. A checksum failure has `nbt_valid=false` and unknown status. Structural limits can leave validity unknown; RESOURCE_LIMIT does not mean corruption. A readable known status may fail the selected threshold. A readable FULL record has `runtime_ready="unknown"`, never true.
+
+Main categories: SAVED_STATUS_SUFFICIENT, INCOMPLETE, MISSING_CHUNK, MISSING_REGION, EMPTY_REGION_FILE, INACCESSIBLE_REGION, INACCESSIBLE_RECORD, MISSING_EXTERNAL, INACCESSIBLE_EXTERNAL, CORRUPT_REGION_HEADER, CORRUPT_ALLOCATION, CORRUPT_RECORD, CORRUPT_COMPRESSION, INVALID_NBT, INVALID_METADATA, COORDINATE_MISMATCH, UNKNOWN_STATUS, MISSING_STATUS, UNSUPPORTED_COMPRESSION, UNSUPPORTED_DATA_VERSION, RESOURCE_LIMIT, AMBIGUOUS_PATH. Categories are diagnostic, not repair instructions.
+
+Pair availability is evaluated independently for each route row: every western dependency and every eastern dependency must satisfy that cell's required saved status and structural checks. `both_saved_requirements_satisfied` is only the conjunction of those saved-data checks. It does not certify a specific Y, exact entity footprint, safe water, native upgrade result or network/render state. `routes.jsonl` includes every failed coordinate/status pair. Dependency failure counts count **route checks**, so a chunk can appear in several rows; they are not unique chunk counts.
+
+The compact summary includes up to 100 problem examples. `problems.jsonl` has the full slot-level list. A chunk might meet the global reporting threshold but fail a pair's stricter FULL requirement: consult `routes.jsonl` as well. Missing files in subset mode mean missing in the supplied subset, not proven missing in the original save.
+
+`read_only.source_write_operations=0` describes this tool's implementation and tested open modes. Default `verification` is stat/header comparison; stronger optional verification is full SHA-256. `verification_complete=false` means cancellation prevented completion of those checks. No mode proves a live world was a consistent snapshot. A source mutation forces incomplete audit coverage. `resources` measures this audit, excluding independent follow-up checks.
+
+Consumers must reject unknown audit schema versions, check `coverage_complete` and source-consistency fields, then assess categories and pair requirements. They must not turn any offline result into a runtime crossing permission automatically. No report is an executable preparation manifest.

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HJ Earth border audit summary v1",
+  "type": "object",
+  "required": ["audit_schema_version", "tool", "timestamp_utc", "world", "state", "coverage_complete", "boundaries_blocks", "strip", "examined", "counts_by_category", "counts_by_exact_persisted_status", "paired_availability", "dependency_status_failures", "problem_examples", "uncertain_conditions", "read_only", "resources"],
+  "properties": {
+    "audit_schema_version": {"const": 1},
+    "tool": {"type": "object", "required": ["name", "version", "core_reference"]},
+    "timestamp_utc": {"type": "string", "format": "date-time"},
+    "world": {"type": "object", "required": ["snapshot_fingerprint", "identity_kind", "storage", "subset_declared"]},
+    "state": {"enum": ["complete", "incomplete", "cancelled", "error"]},
+    "coverage_complete": {"type": "boolean"},
+    "range": {"type": ["object", "null"]},
+    "boundaries_blocks": {"type": "object"},
+    "strip": {"type": "object", "required": ["width_chunks_each_side", "reason", "not_an_exact_runtime_group_proof"]},
+    "examined": {"type": "object"},
+    "counts_by_category": {"$ref": "#/$defs/counts"},
+    "counts_by_exact_persisted_status": {"$ref": "#/$defs/counts"},
+    "dependency_status_failures": {"$ref": "#/$defs/counts"},
+    "paired_availability": {"type": "object", "required": ["route_rows_examined", "guarantees_runtime_arrival"], "properties": {"guarantees_runtime_arrival": {"const": false}}},
+    "problem_examples": {"type": "array", "maxItems": 100, "items": {"$ref": "chunk.schema.json"}},
+    "uncertain_conditions": {"type": "array", "items": {"type": "string"}},
+    "read_only": {"type": "object", "required": ["world_opens", "source_write_operations", "verification", "changed_files", "live_snapshot_consistency_guaranteed"], "properties": {"source_write_operations": {"const": 0}, "live_snapshot_consistency_guaranteed": {"const": false}}},
+    "resources": {"type": "object", "required": ["bytes_read", "bytes_decompressed", "duration_seconds", "python_tracemalloc_peak_bytes", "max_ring_chunk_results"]}
+  },
+  "$defs": {"counts": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}}}
+}

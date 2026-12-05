@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HJ offline chunk metadata v1",
+  "type": "object",
+  "required": ["x", "z", "region", "region_present", "record_present", "nbt_valid", "persisted_status", "requested_status", "saved_status_satisfies_requested", "runtime_ready", "category", "reason"],
+  "properties": {
+    "x": {"type": "integer"}, "z": {"type": "integer"},
+    "region": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer"}},
+    "region_present": {"type": ["boolean", "null"]}, "record_present": {"type": ["boolean", "null"]},
+    "nbt_valid": {"type": ["boolean", "null"]}, "persisted_status": {"type": ["string", "null"]},
+    "requested_status": {"type": "string"}, "saved_status_satisfies_requested": {"type": ["boolean", "null"]},
+    "runtime_ready": {"const": "unknown"}, "category": {"type": "string"}, "reason": {"type": "string"},
+    "data_version": {"type": ["integer", "null"]}, "interpreted_status": {"type": ["string", "null"]}
+  }
+}
