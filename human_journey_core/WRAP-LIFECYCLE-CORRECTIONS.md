@@ -22,7 +22,7 @@ SYNCING is not CROSSED. While the transaction is staged, native server group mov
 
 If confirmation times out, the complete group is rolled back to the retained, revalidated source, then source confirmation is required before leases are released. ROLLING_BACK and FAILED/rolled_back diagnostics distinguish this from CROSSED. If the source became obstructed or a mod prevents complete rollback, the group is retained at a canonical server position and recipients are disconnected, or the server fails closed after an unrecoverable position-write failure. Never partially teleport or recreate one passenger. These exceptional paths are not normal gameplay acceptance.
 
-A bounded post-crossing riding-state watch observes the same group for 60 seconds, at most 64 groups, once per 40 ticks. Legitimate server-side dismount/topology changes stop that watch. Repeated unexplained client/server mismatch fails closed with a reconnect message; it does not reset game mode or survival state. Report any such message during acceptance testing.
+A bounded post-crossing riding-state watch observes the same group for 60 seconds, at most 64 groups, once per 40 ticks. Legitimate server-side dismount/topology changes stop that watch. Repeated unexplained client/server mismatch, missing client terrain or a client position outside canonical Earth fails closed with a reconnect message; it does not reset game mode or survival state. Report any such message during acceptance testing.
 
 ## Diagnostics and manual acceptance
 
@@ -36,3 +36,5 @@ A bounded post-crossing riding-state watch observes the same group for 60 second
 6. Verify ordinary loading, outside protection, native advancements, geography/discovery, NPC/economy and survival remain unchanged.
 
 Automated server fixtures and packet replicas are not a real Minecraft client. No visual/gameplay acceptance or production deployment is claimed. Full mod-stack interference, latency and actual imported coverage remain manual acceptance requirements. Xaero visual wrapping and fake ocean rendering are not implemented.
+
+Native test capacities: one rider in a chest boat with cargo; two riders in a normal boat. The fixture uses normal mounting rules, never forced over-capacity chest boats.
