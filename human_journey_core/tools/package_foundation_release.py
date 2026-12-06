@@ -3,7 +3,7 @@ from pathlib import Path
 import hashlib,json,os,zipfile,xml.etree.ElementTree as ET
 root=Path.cwd()
 out=root/'build/release';out.mkdir(parents=True,exist_ok=True)
-version='0.19.1'
+version='0.20.0'
 def archive(path,entries):
     with zipfile.ZipFile(path,'x',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
         for name,data in sorted(entries):
@@ -23,7 +23,11 @@ integration={}
 for name in ('EARTH_SAFETY_SERVER_OK.json','FIRST_REPAIR_OK.json','WRAP_TRANSFER_OK.json','FIRST_WRAP_TRANSFER_OK.json','WRAP_ACTIVATION_OK.json','WRAP_ACTIVATION_RESTART_OK.json'):
     p=root/'build/safety-server'/name
     if p.exists(): integration[name]=json.loads(p.read_text())
-release=dict(version=version,commit=os.environ['GITHUB_SHA'],unit=counts,integration=integration,seamless_gameplay=False,production_world_modified=False,integration_status='executed' if integration else 'not requested for focused activation patch')
+preview_server=json.loads((root/'build/safety-server/PREVIEW_SERVER_OK.json').read_text())
+preview_client=json.loads((root/'build/preview-client-smoke/PREVIEW_CLIENT_STARTUP_OK.json').read_text())
+assert preview_server['terrain_generation_steps']==0 and preview_server['owned_tickets_after_cleanup']==0
+assert preview_client['client_mixin_targets']==5 and preview_client['world_started']==False
+release=dict(preview_server=preview_server,preview_client_startup=preview_client,version=version,commit=os.environ['GITHUB_SHA'],unit=counts,integration=integration,seamless_gameplay=False,production_world_modified=False,integration_status='executed' if integration else 'not requested for focused activation patch')
 (out/'verification.json').write_text(json.dumps(release,indent=2),encoding='utf-8')
 source=out/f'HumanJourneyCore-{version}-source.zip'
 exclude={'build','releases','.gradle','.gradle-user-home','.gradle-project-cache','.tmp','.java-user-home','.hj','logs','__pycache__'}
@@ -33,10 +37,13 @@ archive(source,files)
 example=root/'example-world-wrap-datapack'
 pack=out/f'HumanJourneyCore-{version}-world-wrap-example.zip'
 archive(pack,[(str(p.relative_to(example)).replace('\\','/'),p.read_bytes()) for p in example.rglob('*') if p.is_file()])
+preview=root/'example-seam-preview-datapack'
+previewPack=out/f'HumanJourneyCore-{version}-preview-example.zip'
+archive(previewPack,[(str(p.relative_to(preview)).replace(chr(92),'/'),p.read_bytes()) for p in preview.rglob('*') if p.is_file()])
 bundle=out/f'HumanJourneyCore-{version}-build.zip'
-bundleFiles=[(runtime.name,runtime.read_bytes()),(source.name,source.read_bytes()),(pack.name,pack.read_bytes()),('verification.json',(out/'verification.json').read_bytes()),('WORLD-WRAP-FOUNDATION.md',(root/'docs/WORLD-WRAP-FOUNDATION.md').read_bytes())]
+bundleFiles=[(runtime.name,runtime.read_bytes()),(previewPack.name,previewPack.read_bytes()),('SEAM-VIEW-PREVIEW.md',(root/'docs/SEAM-VIEW-PREVIEW.md').read_bytes()),(source.name,source.read_bytes()),(pack.name,pack.read_bytes()),('verification.json',(out/'verification.json').read_bytes()),('WORLD-WRAP-FOUNDATION.md',(root/'docs/WORLD-WRAP-FOUNDATION.md').read_bytes())]
 internal=''.join(f'{hashlib.sha256(data).hexdigest()}  {name}\n' for name,data in bundleFiles)
 archive(bundle,bundleFiles+[('SHA256SUMS.txt',internal.encode())])
-checks=''.join(f'{digest(p)}  {p.name}\n' for p in (runtime,source,pack,bundle,out/'verification.json'))
+checks=''.join(f'{digest(p)}  {p.name}\n' for p in (runtime,source,pack,previewPack,bundle,out/'verification.json'))
 (out/'SHA256SUMS.txt').write_text(checks,encoding='utf-8')
 print(json.dumps({'commit':release['commit'],'unit':counts,'artifacts':checks}))

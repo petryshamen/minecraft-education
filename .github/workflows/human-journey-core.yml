@@ -97,7 +97,6 @@ jobs:
           timeout 480s xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 ALSOFT_DRIVERS=null ./gradlew --no-daemon runClient
           test -f build/preview-client-smoke/PREVIEW_CLIENT_STARTUP_OK.json
       - name: Package validated 0.20.0 release
-        if: false
         run: python3 tools/package_foundation_release.py
       - uses: actions/upload-artifact@v4
         with:

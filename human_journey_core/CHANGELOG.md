@@ -1,3 +1,8 @@
+# 0.20.0
+- Add an original, opt-in native-renderer terrain/water seam preview with canonical existing-FULL proofs, deduplicated loading-only leases, bounded acknowledged snapshots and isolated client aliases.
+- Hold the canonical boundary and pause physical crossing during preview; retain schema 2 production activation and protected gameplay systems.
+- Add focused packet/cache/lifecycle tests and isolated native server/client-startup checks. No terrain preparation, entity traversal, Xaero wrapping or automatic deployment.
+
 # 0.19.1
 - Make the datapack the sole World Wrap opt-in; remove mandatory local trust, terrain fingerprints, directory hashes and import provenance checks.
 - Simplify the manifest to schema 2 (remove id/identity); preserve physical transfer, Earth Protection, reload safety and unavailable seamless mode. Update the example and focused activation tests.

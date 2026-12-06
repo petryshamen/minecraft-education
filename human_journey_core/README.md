@@ -1,3 +1,7 @@
+# Human Journey Core 0.20.0 — experimental seam terrain preview
+
+Native terrain/water aliases beyond either Earth X edge, isolated from gameplay and normal client storage. Disabled by default; requires a separate test-world preview pack and JVM opt-in on server/client. **No seamless movement, alias interactions, entity mirroring or Xaero map repetition.** Read [activation, limits and manual tests](docs/SEAM-VIEW-PREVIEW.md). Existing schema 2 PHYSICAL operation is preserved when preview is off.
+
 # Human Journey Core 0.19.1
 
 Small activation patch: the schema 2 datapack manifest is the sole opt-in; local world trust, fingerprint and provenance checks are removed. Physical transfer, Earth Protection/reload safety and the inactive seamless foundation are preserved. See [the updated manifest and installation guide](docs/WORLD-WRAP-FOUNDATION.md). No automatic installation.

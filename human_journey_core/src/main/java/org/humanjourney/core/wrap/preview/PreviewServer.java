@@ -57,7 +57,7 @@ public final class PreviewServer{
   pool.reconcile(owners,tick);pool.tick(tick);
   int slices=0;
   for(var s:sessions.values()){
-   if(s.failed||!s.acknowledged)continue;
+   if(s.failed||!s.frame.acknowledged())continue;
    if(s.stream!=null&&!s.cells.contains(s.stream.cell))s.stream=null;
    if(s.stream==null){
     var live=s.cells.stream().filter(c->{var entry=pool.get(new PreviewPool.Key(c.canonicalX(),c.z()));return entry==null||entry.failure.isEmpty();}).collect(java.util.stream.Collectors.toUnmodifiableSet());

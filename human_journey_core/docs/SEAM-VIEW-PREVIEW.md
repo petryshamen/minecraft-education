@@ -1,0 +1,73 @@
+# Opposite-side terrain preview — Core 0.20.0
+
+This is an original HJ **terrain/water visual prototype**, not seamless traversal. Matching Minecraft 1.21.8 / Forge 58.1.18 clients and server are required. Physical transfers remain available when preview is off. No Xaero implementation was changed, no terrain preparation/repair is performed, and no production pack or world is installed automatically.
+
+## Enable only in a separate Earth world copy
+1. Manually install Core 0.20.0 on the test client and test server.
+2. Set both client render distance and server view-distance to **2–8 chunks**; start with **6** or **4**. Higher effective distances are explicitly rejected rather than silently truncated.
+3. Add this JVM argument to BOTH test processes: `-Dhumanjourney.wrapVisualPreview=true`. In singleplayer the integrated server shares the client process, so one test launch argument is enough. Restart is required so the client-only native renderer Mixins can apply. Do not add this argument to production.
+4. Install the separate `HumanJourneyCore-0.20.0-preview-example.zip` in the copied world's datapacks. It provides the unchanged schema 2 PHYSICAL world_wrap.json plus the following development-only resource:
+```json
+{
+  "schema_version": 1,
+  "enabled": true,
+  "development_test_world": true
+}
+```
+Path: `data/human_journey/core/wrap_preview.json`. The extra file is at most 2 KiB, rejects unknown fields and never requests SEAMLESS. The normal schema 2 manifest still supplies the canonical world bounds. There are no world identity/trust files.
+5. Restart the copied world. `/hj wrap status` should show physical wrapping inactive; `/hj wrap diagnostics` should show `exclusive=true`, `VISUAL_ONLY_BOUNDARY_HELD` and the preview counters. The selected schema 2 mode remains PHYSICAL, but the transfer handler is paused by preview ownership.
+6. Approach X=12288 or X=-12288 at a known complete destination strip, same Z. Pause to allow bounded preparation, acknowledgement and native mesh compilation. Missing/incomplete records are reported, never completed. The boundary remains a barrier.
+
+The JVM flag alone, or the preview resource alone, is insufficient. No flag/resource means ordinary 0.19.1-style PHYSICAL behavior. If a preview resource is malformed while the test JVM flag is active, the boundary is held and diagnostics report rejection, rather than falling through into a physical crossing. A client without the opt-in or native hooks receives no alias data; the test world still holds its boundary.
+
+## Coordinate, transport and render isolation
+Canonical server chunks stay at X [-768,768), Z [-384,384). Alias cells use X +/-1536 chunks (24576 blocks), with identical Z. The existing CoordinateSpace math and CoordinateFrame session/epoch/ACK contract are used. Player positions and camera coordinates remain canonical; there is no player-frame rebase or movement translation.
+
+Approach footprints use the effective native server/requested view distance plus one renderer-neighbor ring. Only cells beyond the approaching X edge are mirrored; protected Z is clipped, never wrapped. At the seam, radius 4 needs 55 columns; radius 8 needs 171. Both directions use identical rules.
+
+A shared pool deduplicates canonical target leases across viewers. Every stored target must satisfy FULL, and every native LOADING_PYRAMID dependency must satisfy its exact minimum status before a **loading-only** ticket is added. No simulation ticket is requested, no missing chunk is generated and no CARVERS completion is requested. Failed entries remain rejected until the viewer retreats/reconnects/restarts the preview; this prototype does not continuously retry a bad import.
+
+Native ClientboundLevelChunkWithLightPacket STREAM_CODEC carries sections, biomes, heightmaps and sky/block light. Byte payloads are fragmented and acknowledged. One full snapshot may be outstanding per viewer; malformed bounds, wrong session/epoch, unavailable client capability and stalled delivery fail safely. Reports are observations, not authority to select chunks or move players.
+
+The client creates detached LevelChunks at alias positions in a separate cache. It never installs aliases into ClientChunkCache.Storage, never calls ClientLevel.onChunkLoaded and never posts Forge chunk-load events for aliases. General world reads, ray casts and interaction targets therefore do not see the preview blocks. Earth Protection also rejects authoritative outside writes/positions.
+
+Only the native RenderRegionCache section-copy path, render-neighbor readiness, renderer empty-section view, light-source lookup, and native biome tint path can use aliases. Lighting uses the native client applyLightData/enableChunkLight path at alias positions. Native outside void-padding packets are suppressed only for owned preview columns after main-thread dispatch, so they cannot erase alias lighting. Removal performs the native light/dirty-section cleanup. Mesh installation and renderer-copy counters are observable; they are not proof that a particular pixel was visible.
+
+Terrain changes are sent as budgeted replacement snapshots, not per-block alias delta packets. A source failure removes the corresponding allowed alias once any outstanding snapshot has drained. Retreat, disconnect, dimension change, resource disable, timeout and server stop clear views and owned leases. Configuration changes wait for existing physical transfers/observation watches; preview and physical crossing never own movement simultaneously.
+
+## Supported visuals and limits
+| Element | Prototype |
+|---|---|
+| Native terrain block meshes, water/fluid meshes | Supported through native section copies |
+| Biome palettes, native water/grass/foliage colors | Copied palettes; direct native biome tint, no additional seam blending |
+| Sky/block light | Native packet masks/data at alias coordinates |
+| Entities, NPCs, players, vehicles | Not mirrored |
+| Block entities / their special renderers, signs and inventories | Not instantiated or mirrored |
+| Alias interactions/collision/gameplay | Intentionally unavailable |
+| Xaero world map/minimap repetition | Not implemented; aliases are not supplied to ordinary world/chunk-load consumers |
+| Sodium/Embeddium/Rubidium, Oculus/Iris/OptiFine | Explicitly unsupported; preview hooks skip and capability diagnostics reject |
+| Other renderer modifications | Unverified; use native rendering for acceptance |
+
+No coast reconstruction, water leveling or fake ocean is used. A real imported seam discontinuity remains visible. Unavailable columns remain absent with an action-bar count and coordinate/status failures in diagnostics; the renderer does not substitute synthetic terrain.
+
+Hard limits: two nearby preview viewers, 256 shared canonical leases, eight concurrent storage proofs, 200-tick preparation deadline; two canonical snapshot serializations per server tick; 64 MiB serialized server cache. Each viewer has at most 256 detached columns, 32 MiB encoded-size accounting, one <=1 MiB packet/reassembly in flight, 24000-byte fragments, four fragments per viewer/eight globally per tick, and a 120-tick client/chunk ACK deadline. World height above 32 sections is rejected.
+
+These counters are not OS RSS or GPU-memory guarantees. Detached palette/light objects and native compiled meshes have additional overhead. Native render sections remain limited by the configured native view area; no second unbounded mesh scene is allocated. Snapshot refresh is at least 40 ticks and budgeted fairly; at the full 256-target pool, a complete serialization pass takes about 128 ticks (6.4 seconds at 20 TPS), plus delivery/client work. Initial availability and FPS must be measured manually on the actual Earth copy. CI verification.json records measured synthetic preparation latency and actual packet bytes.
+
+## Diagnostics and manual acceptance
+`/hj wrap diagnostics` reports preview state/exclusivity, canonical X/Z, epoch, radius/footprint, ready/rejected counts, failure coordinates/status requirements, maximum preparation latency, shared lease/ticket/cache counts, client decoded-cache size, renderer copy lookups and installed mesh count. Action-bar messages give a concise ready/rejected summary. There is no per-tick log spam.
+
+Test:
+1. With preview off, confirm existing PHYSICAL behavior and schema 2 activation still work.
+2. Enable only in the copy. Approach the east seam at a complete western destination. Confirm actual opposite terrain/water appears beyond +12288, cache counts rise and renderer/mesh counters advance. Walk/fly toward it: the server must hold you inside.
+3. Repeat westward: eastern terrain appears below -12288, at the same Z.
+4. Try to target/place/break/drink from preview-only blocks: they must not become authoritative targets. No player, boat or passenger may cross.
+5. Alter a canonical opposite-side test block using an ordinary authorised canonical action, then watch its alias refresh after the budgeted snapshot cycle. No alias-side editing is supported.
+6. Retreat, change dimension, disconnect/reconnect and disable the preview pack: aliases and owned tickets/cache should clean up. Check late native updates cannot resurrect old session views.
+7. Visit a missing/CARVERS/corrupt destination: diagnostics must identify rejection, with no terrain completion or fake replacement.
+8. Check native water/biome colors, lighting at day/night, mesh rebuilds and both seams at several GUI/render settings. Entity/block-entity/Xaero visuals are outside this test's supported elements.
+
+Automated native server checks use disposable CI terrain only. The client startup smoke verifies real Forge client classes and Mixin application without entering a gameplay world. Neither is a claim of visual gameplay acceptance. That acceptance belongs to the user.
+
+## Next phase
+After manual visual acceptance on a known FULL strip, design a separately negotiated presentation-frame movement/interaction protocol with canonical reach/collision validation, acknowledged coordinate rebasing, native entity/vehicle replication and rollback. Keep the physical fallback mutually exclusive. This release does not authorise terrain completion or seamless gameplay.
