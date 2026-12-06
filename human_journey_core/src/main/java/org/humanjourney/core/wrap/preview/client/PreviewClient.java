@@ -79,5 +79,6 @@ public final class PreviewClient{
  private static void report(long transfer,boolean supported,String error){if(session!=null&&Minecraft.getInstance().getConnection()!=null)PreviewNetwork.report(new PreviewNetwork.Report(session,epoch,supported,transfer,CACHE.size(),bytes,LOOKUPS.get(),MESHES.get(),error));}
  private static void fail(String reason){UUID id=session;long frame=epoch;for(var key:List.copyOf(CACHE.keySet()))remove(key);assembly.clear();allowed=Set.of();permitted=Set.of();failure=reason;bytes=0;if(id!=null)PreviewNetwork.report(new PreviewNetwork.Report(id,frame,false,0,0,0,LOOKUPS.get(),MESHES.get(),reason));com.mojang.logging.LogUtils.getLogger().warn("[HJ seam preview] {}",reason);}
  public static void clear(){for(var key:List.copyOf(CACHE.keySet()))remove(key);assembly.clear();allowed=Set.of();permitted=Set.of();owner=null;session=null;frame=null;epoch=bytes=lastAck=0;failure="";LOOKUPS.set(0);MESHES.set(0);}
+ public static java.util.Map<String,Long> observations(){return java.util.Map.of("cached",(long)CACHE.size(),"encoded_size_accounting",bytes,"renderer_lookups",LOOKUPS.get(),"meshes_installed",MESHES.get());}
  private PreviewClient(){}
 }

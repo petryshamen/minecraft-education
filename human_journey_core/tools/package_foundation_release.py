@@ -26,7 +26,7 @@ for name in ('EARTH_SAFETY_SERVER_OK.json','FIRST_REPAIR_OK.json','WRAP_TRANSFER
 preview_server=json.loads((root/'build/safety-server/PREVIEW_SERVER_OK.json').read_text())
 preview_client=json.loads((root/'build/preview-client-smoke/PREVIEW_CLIENT_STARTUP_OK.json').read_text())
 assert preview_server['terrain_generation_steps']==0 and preview_server['owned_tickets_after_cleanup']==0
-assert preview_client['client_mixin_targets']==5 and preview_client['world_started']==False
+assert preview_client['client_mixin_targets']==5 and preview_client['world_started']==True and preview_client['connected_native_mesh_check']==True
 release=dict(preview_server=preview_server,preview_client_startup=preview_client,version=version,commit=os.environ['GITHUB_SHA'],unit=counts,integration=integration,seamless_gameplay=False,production_world_modified=False,integration_status='executed' if integration else 'not requested for focused activation patch')
 (out/'verification.json').write_text(json.dumps(release,indent=2),encoding='utf-8')
 source=out/f'HumanJourneyCore-{version}-source.zip'
