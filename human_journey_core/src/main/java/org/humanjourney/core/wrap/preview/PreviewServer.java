@@ -27,7 +27,7 @@ public final class PreviewServer{
  public static void report(ServerPlayer player,PreviewNetwork.Report report){var s=sessions.get(player.getUUID());if(s==null||!s.id.equals(report.session())||s.epoch!=report.epoch())return;s.report=report;s.ackAt=tick;if(!report.supported()||!report.error().isEmpty()){s.failed=true;s.failure=report.error().isEmpty()?"CLIENT_PREVIEW_UNSUPPORTED":report.error();s.stream=null;return;}s.frame=s.frame.acknowledge(report.session(),report.epoch());if(s.stream!=null&&report.acknowledgedTransfer()==s.stream.id&&s.stream.index==(s.stream.data.length+PreviewPolicy.SLICE-1)/PreviewPolicy.SLICE){s.sent.put(s.stream.cell,s.stream.revision);s.stream=null;}}
  private static void plan(Session s,String reason,boolean enabled){if(!PreviewNetwork.available(s.player))return;Set<PreviewPolicy.Cell> available=s.stream==null?s.cells.stream().filter(c->{var entry=pool==null?null:pool.get(new PreviewPool.Key(c.canonicalX(),c.z()));return entry==null||entry.failure.isEmpty();}).collect(java.util.stream.Collectors.toUnmodifiableSet()):s.advertised;
   if(enabled)s.advertised=available;
-  var cells=available.stream().sorted(Comparator.comparingInt(PreviewPolicy.Cell::aliasX).thenComparingInt(PreviewPolicy.Cell::z)).toList();try{PreviewNetwork.plan(s.player,new PreviewNetwork.Plan(s.id,s.epoch,enabled,s.radius,cells,reason));}catch(RuntimeException error){s.failed=true;s.failure="NETWORK_SEND_FAILED";}s.planAt=tick;}
+  var cells=available.stream().sorted(Comparator.comparingInt((PreviewPolicy.Cell c)->Math.abs(c.aliasX()-s.player.chunkPosition().x)+Math.abs(c.z()-s.player.chunkPosition().z)).thenComparingInt(PreviewPolicy.Cell::aliasX).thenComparingInt(PreviewPolicy.Cell::z)).toList();try{PreviewNetwork.plan(s.player,new PreviewNetwork.Plan(s.id,s.epoch,enabled,s.radius,cells,reason));}catch(RuntimeException error){s.failed=true;s.failure="NETWORK_SEND_FAILED";}s.planAt=tick;}
  private static void remove(UUID player){var s=sessions.remove(player);if(s!=null&&s.player.connection!=null&&PreviewNetwork.available(s.player))plan(s,"PREVIEW_STOPPED",false);}
  public static void tick(MinecraftServer current){
   if(server!=current)return;tick++;
@@ -62,7 +62,7 @@ public final class PreviewServer{
    if(s.stream==null){
     var live=s.cells.stream().filter(c->{var entry=pool.get(new PreviewPool.Key(c.canonicalX(),c.z()));return entry==null||entry.failure.isEmpty();}).collect(java.util.stream.Collectors.toUnmodifiableSet());
     if(!live.equals(s.advertised))plan(s,"UNAVAILABLE_COLUMNS_REMOVED_SEE_DIAGNOSTICS",true);
-    for(var c:s.cells.stream().sorted(Comparator.comparingInt(PreviewPolicy.Cell::aliasX).thenComparingInt(PreviewPolicy.Cell::z)).toList()){
+    for(var c:s.cells.stream().sorted(Comparator.comparingInt((PreviewPolicy.Cell c)->Math.abs(c.aliasX()-s.player.chunkPosition().x)+Math.abs(c.z()-s.player.chunkPosition().z)).thenComparingInt(PreviewPolicy.Cell::aliasX).thenComparingInt(PreviewPolicy.Cell::z)).toList()){
      var entry=pool.get(new PreviewPool.Key(c.canonicalX(),c.z()));if(s.advertised.contains(c)&&entry!=null&&entry.ready()&&s.sent.getOrDefault(c,0L)<entry.revision){s.stream=new Stream(c,entry,tick);break;}
     }
    }

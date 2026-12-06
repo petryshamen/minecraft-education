@@ -37,7 +37,7 @@ public final class PreviewClient{
   report(lastAck,true,"");
  }
  private static void part(PreviewNetwork.Part p){
-  if(owner==null||session==null||!session.equals(p.session())||epoch!=p.epoch()||!failure.isEmpty())return;
+  if(owner==null||owner!=Minecraft.getInstance().level||session==null||!session.equals(p.session())||epoch!=p.epoch()||!failure.isEmpty())return;
   try{
    frame.requirePacket(p.session(),p.epoch());
    var cell=new PreviewPolicy.Cell(p.canonicalX(),p.z(),p.aliasX());if(!allowed.contains(cell))throw new IllegalArgumentException("unrequested alias");
@@ -54,20 +54,20 @@ public final class PreviewClient{
    var entry=new Entry(chunk,data.length,p.revision());bytes=next;CACHE.put(key,entry);
    ClientLevel level=owner;
    level.queueLightUpdate(()->{
-    if(owner!=level||CACHE.get(key)!=entry)return;
+    if(owner!=level||Minecraft.getInstance().level!=level||CACHE.get(key)!=entry)return;
     try{var mc=Minecraft.getInstance();var listener=mc.getConnection();if(!(listener instanceof PreviewLightAccess access))throw new IllegalStateException("light bridge missing");
      access.hjPreview$light(cell.aliasX(),cell.z(),nativePacket.getLightData(),true);access.hjPreview$enable(chunk,cell.aliasX(),cell.z());entry.lit=true;mc.levelRenderer.onChunkReadyToRender(chunk.getPos());lastAck=p.transfer();report(lastAck,true,"");
     }catch(Exception error){fail("ALIAS_LIGHT_INSTALL_FAILED");}
    });
   }catch(Exception error){fail("ALIAS_DECODE_OR_CACHE_REJECTED:"+error.getClass().getSimpleName());}
  }
- public static LevelChunk renderChunk(int x,int z){var e=CACHE.get(ChunkPos.asLong(x,z));if(e==null||!e.lit)return null;LOOKUPS.incrementAndGet();return e.chunk;}
- public static LevelChunk lightChunk(int x,int z){var e=CACHE.get(ChunkPos.asLong(x,z));return e==null?null:e.chunk;}
- public static boolean owns(int x,int z){return owner!=null&&permitted.contains(ChunkPos.asLong(x,z));}
+ public static LevelChunk renderChunk(int x,int z){if(owner==null||owner!=Minecraft.getInstance().level)return null;var e=CACHE.get(ChunkPos.asLong(x,z));if(e==null||!e.lit)return null;LOOKUPS.incrementAndGet();return e.chunk;}
+ public static LevelChunk lightChunk(int x,int z){if(owner==null||owner!=Minecraft.getInstance().level)return null;var e=CACHE.get(ChunkPos.asLong(x,z));return e==null?null:e.chunk;}
+ public static boolean owns(int x,int z){return owner!=null&&owner==Minecraft.getInstance().level&&permitted.contains(ChunkPos.asLong(x,z));}
  public static boolean ready(int x,int z){var e=CACHE.get(ChunkPos.asLong(x,z));return e!=null&&e.lit;}
  public static void mesh(long section){if(ready(SectionPos.x(section),SectionPos.z(section)))MESHES.incrementAndGet();}
  public static it.unimi.dsi.fastutil.longs.LongOpenHashSet emptySections(it.unimi.dsi.fastutil.longs.LongOpenHashSet original){
-  if(CACHE.isEmpty())return original;var result=new it.unimi.dsi.fastutil.longs.LongOpenHashSet(original);
+  if(CACHE.isEmpty()||owner==null||owner!=Minecraft.getInstance().level)return original;var result=new it.unimi.dsi.fastutil.longs.LongOpenHashSet(original);
   for(var e:CACHE.values())if(e.lit){var p=e.chunk.getPos();var sections=e.chunk.getSections();for(int i=0;i<sections.length;i++){long section=SectionPos.asLong(p.x,e.chunk.getSectionYFromSectionIndex(i),p.z);if(sections[i].hasOnlyAir())result.add(section);else result.remove(section);}}
   return result;
  }

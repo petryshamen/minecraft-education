@@ -35,7 +35,7 @@ public final class WrapActivation {
   }catch(Exception error){String reason=error instanceof IllegalArgumentException?error.getMessage():"invalid JSON syntax or resource read";return new Loaded(null,"MANIFEST_REJECTED: "+(reason==null?"invalid data":reason.substring(0,Math.min(180,reason.length()))),true);}
  }
  private static boolean fixture(){
-  if(Boolean.getBoolean("humanjourney.wrapActivation"))return false;
+  if(Boolean.getBoolean("humanjourney.wrapActivation")||Boolean.getBoolean("humanjourney.previewServerSmoke"))return false;
   if(!Boolean.getBoolean("humanjourney.safetyServer"))return false;
   try{Class.forName("org.humanjourney.core.wrap.safety.SafetyServerValidation",false,WrapActivation.class.getClassLoader());return true;}catch(ClassNotFoundException e){return false;}
  }
