@@ -18,12 +18,12 @@ minecraft {
             workingDir = layout.buildDirectory.dir('safety-server')
             systemProperty 'humanjourney.safetyServer', 'true'
             systemProperty 'humanjourney.safetyPhase', providers.gradleProperty('safetyPhase').getOrElse('verify')
-            args '--nogui', '--mixin', 'human_journey_core.water.mixins.json', '--mixin', 'human_journey_core.fishing.mixins.json', '--mixin', 'human_journey_core.economy.mixins.json', '--mixin', 'human_journey_core.juice.mixins.json', '--mixin', 'human_journey_core.xaero.mixins.json', '--mixin', 'human_journey_core.advancements.mixins.json', '--mixin', 'human_journey_core.wrap.mixins.json'
+            args '--nogui', '--mixin', 'human_journey_core.water.mixins.json', '--mixin', 'human_journey_core.fishing.mixins.json', '--mixin', 'human_journey_core.economy.mixins.json', '--mixin', 'human_journey_core.juice.mixins.json', '--mixin', 'human_journey_core.xaero.mixins.json', '--mixin', 'human_journey_core.advancements.mixins.json', '--mixin', 'human_journey_core.wrap.mixins.json', '--mixin', 'human_journey_core.preview.mixins.json'
         }
         register('data') {
             workingDir = layout.buildDirectory.dir('datagen-smoke')
             systemProperty 'humanjourney.waterSmoke', 'true'
-            args '--mixin', 'human_journey_core.water.mixins.json', '--mixin', 'human_journey_core.fishing.mixins.json', '--mixin', 'human_journey_core.economy.mixins.json', '--mixin', 'human_journey_core.juice.mixins.json', '--mixin', 'human_journey_core.xaero.mixins.json', '--mixin', 'human_journey_core.advancements.mixins.json', '--mixin', 'human_journey_core.advancements-smoke.mixins.json', '--mixin', 'human_journey_core.wrap.mixins.json', '--mod', 'human_journey_core', '--all', '--output', layout.buildDirectory.dir('datagen-smoke-output').get().asFile.absolutePath
+            args '--mixin', 'human_journey_core.water.mixins.json', '--mixin', 'human_journey_core.fishing.mixins.json', '--mixin', 'human_journey_core.economy.mixins.json', '--mixin', 'human_journey_core.juice.mixins.json', '--mixin', 'human_journey_core.xaero.mixins.json', '--mixin', 'human_journey_core.advancements.mixins.json', '--mixin', 'human_journey_core.advancements-smoke.mixins.json', '--mixin', 'human_journey_core.wrap.mixins.json', '--mixin', 'human_journey_core.preview.mixins.json', '--mod', 'human_journey_core', '--all', '--output', layout.buildDirectory.dir('datagen-smoke-output').get().asFile.absolutePath
         }
     }
 }
@@ -86,7 +86,7 @@ tasks.withType(Jar).configureEach {
     reproducibleFileOrder = true
     manifest.attributes('Implementation-Version': project.version)
 }
-tasks.named('jar') { manifest.attributes('MixinConfigs': 'human_journey_core.water.mixins.json,human_journey_core.fishing.mixins.json,human_journey_core.economy.mixins.json,human_journey_core.juice.mixins.json,human_journey_core.xaero.mixins.json,human_journey_core.advancements.mixins.json,human_journey_core.wrap.mixins.json') }
+tasks.named('jar') { manifest.attributes('MixinConfigs': 'human_journey_core.water.mixins.json,human_journey_core.fishing.mixins.json,human_journey_core.economy.mixins.json,human_journey_core.juice.mixins.json,human_journey_core.xaero.mixins.json,human_journey_core.advancements.mixins.json,human_journey_core.wrap.mixins.json,human_journey_core.preview.mixins.json') }
 tasks.named('processResources') {
     inputs.property 'mod_version', mod_version
     filesMatching('META-INF/mods.toml') { expand mod_version: mod_version }
@@ -157,3 +157,13 @@ tasks.register('configureWrapFixture') {
         new File(folder,'human_journey_core-world-wrap.toml').text='[world_wrap]\nenabled='+active+'\nlog_crossings=true\narrival_inset_blocks=32\n[earth_protection]\nenabled='+active+'\n'
     }
 }
+
+minecraft.runs {
+ register('client') {
+  workingDir = layout.buildDirectory.dir('preview-client-smoke')
+  systemProperty 'humanjourney.previewClientSmoke', 'true'
+  systemProperty 'humanjourney.wrapVisualPreview', 'true'
+  args '--mixin', 'human_journey_core.water.mixins.json', '--mixin', 'human_journey_core.fishing.mixins.json', '--mixin', 'human_journey_core.economy.mixins.json', '--mixin', 'human_journey_core.juice.mixins.json', '--mixin', 'human_journey_core.xaero.mixins.json', '--mixin', 'human_journey_core.advancements.mixins.json', '--mixin', 'human_journey_core.wrap.mixins.json', '--mixin', 'human_journey_core.preview.mixins.json'
+ }
+}
+tasks.named('jar') { exclude 'org/humanjourney/core/wrap/preview/client/PreviewClientSmoke*' }

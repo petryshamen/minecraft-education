@@ -1,0 +1,18 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "org.humanjourney.core.wrap.preview.mixin",
+  "plugin": "org.humanjourney.core.wrap.preview.PreviewMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "PreviewRegionMixin",
+    "PreviewSectionMixin",
+    "PreviewEmptyMixin",
+    "PreviewLightMixin",
+    "PreviewTintMixin",
+    "PreviewLightSourceMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

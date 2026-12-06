@@ -53,7 +53,8 @@ public final class WrapActivation {
   return new ActivationState.Request(value.manifest,value.error);
  }
  public static boolean protectionRequested(){return fixture()?WrapConfig.PROTECTION.get():MACHINE.state().protection();}
- public static boolean physicalActive(){return MACHINE.state().mode()==WrapManifest.Mode.PHYSICAL&&EarthProtection.ready()&&pending==null;}
+ public static boolean physicalSelected(){return MACHINE.state().mode()==WrapManifest.Mode.PHYSICAL;}
+ public static boolean physicalActive(){return MACHINE.state().mode()==WrapManifest.Mode.PHYSICAL&&EarthProtection.ready()&&pending==null&&!org.humanjourney.core.wrap.preview.PreviewServer.blocksPhysical();}
  public static int arrivalInset(){return current.manifest==null?0:current.manifest.arrivalInset();}
  public static void tick(){
   if(server==null||pending==null||SafetyRuntime.busy())return;

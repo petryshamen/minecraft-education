@@ -1,0 +1,33 @@
+package org.humanjourney.core.wrap.preview;
+import java.util.*;import java.util.concurrent.*;
+import net.minecraft.server.level.*;import net.minecraft.world.level.ChunkPos;import net.minecraft.world.level.chunk.status.*;import net.minecraft.world.level.chunk.LevelChunk;import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
+import org.humanjourney.core.wrap.safety.*;
+/** Loading-only tickets. Every native dependency is proven before any ticket is added. */
+public final class PreviewBackend implements PreviewPool.Backend{
+ private static final net.minecraftforge.registries.DeferredRegister<TicketType> TYPES=net.minecraftforge.registries.DeferredRegister.create(net.minecraft.core.registries.Registries.TICKET_TYPE,"human_journey_core");
+ private static final net.minecraftforge.registries.RegistryObject<TicketType> TYPE=TYPES.register("seam_preview",()->new TicketType(0,false,TicketType.TicketUse.LOADING));
+ public static void register(net.minecraftforge.eventbus.api.bus.BusGroup group){TYPES.register(group);}
+ private final ServerLevel level;private final Set<PreviewPool.Key> held=new HashSet<>();
+ public PreviewBackend(ServerLevel level){this.level=level;}
+ public static Map<ChunkPos,ChunkStatus> requirements(ChunkPos target){
+  var result=new LinkedHashMap<ChunkPos,ChunkStatus>();var deps=ChunkPyramid.LOADING_PYRAMID.getStepTo(ChunkStatus.FULL).accumulatedDependencies();
+  if(!SafetyPolicy.chunkInside(target.x,target.z))throw new IllegalArgumentException("noncanonical preview target");
+  result.put(target,ChunkStatus.FULL);
+  for(int x=target.x-deps.getRadius();x<=target.x+deps.getRadius();x++)for(int z=target.z-deps.getRadius();z<=target.z+deps.getRadius();z++)if(SafetyPolicy.chunkInside(x,z)){var need=deps.get(Math.max(Math.abs(x-target.x),Math.abs(z-target.z)));result.merge(new ChunkPos(x,z),need,(a,b)->a.isAfter(b)?a:b);}
+  return result;
+ }
+ public CompletableFuture<String> prove(PreviewPool.Key key){
+  if(!EarthProtection.active(level)||!EarthProtection.ready())return CompletableFuture.completedFuture("PROTECTION_NOT_READY");
+  if(!(level.getChunkSource().chunkMap instanceof EarthAccess access))return CompletableFuture.completedFuture("NATIVE_STORAGE_BRIDGE_MISSING");
+  CompletableFuture<String> chain=CompletableFuture.completedFuture("");
+  for(var r:requirements(new ChunkPos(key.x(),key.z())).entrySet())chain=chain.thenCompose(error->{
+   if(!error.isEmpty())return CompletableFuture.completedFuture(error);
+   return EarthProtection.inspect(access,r.getKey(),r.getValue()).thenApply(p->p.valid()?"":r.getKey()+" "+p.reason()+" stored="+p.stored()+" required="+p.required());
+  });
+  return chain;
+ }
+ public void acquire(PreviewPool.Key key){if(held.add(key))level.getChunkSource().addTicketWithRadius(TYPE.get(),new ChunkPos(key.x(),key.z()),0);}
+ public boolean ready(PreviewPool.Key key){var chunk=level.getChunkSource().getChunkNow(key.x(),key.z());return chunk!=null&&chunk.getPersistedStatus()==ChunkStatus.FULL&&chunk.isLightCorrect();}
+ public byte[] snapshot(PreviewPool.Key key){LevelChunk chunk=level.getChunkSource().getChunkNow(key.x(),key.z());if(chunk==null||chunk.getPersistedStatus()!=ChunkStatus.FULL)throw new IllegalStateException("native FULL residency lost");return PreviewPackets.encode(new ClientboundLevelChunkWithLightPacket(chunk,level.getChunkSource().getLightEngine(),null,null),level.registryAccess());}
+ public void release(PreviewPool.Key key){if(held.remove(key))level.getChunkSource().removeTicketWithRadius(TYPE.get(),new ChunkPos(key.x(),key.z()),0);}
+}
