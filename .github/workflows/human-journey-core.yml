@@ -83,6 +83,19 @@ jobs:
           test -f build/safety-server/WRAP_ACTIVATION_OK.json
           JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.wrapActivation=true -Dhumanjourney.safetyPhase=removed_activation' timeout 240s ./gradlew --no-daemon runServer -PsafetyPhase=removed_activation
           test -f build/safety-server/WRAP_ACTIVATION_RESTART_OK.json
+      - name: Native preview storage and loading-only lease checks
+        timeout-minutes: 9
+        run: |
+          JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.previewServerSmoke=true -Dhumanjourney.safetyPhase=prepare_preview' timeout 240s ./gradlew --no-daemon runServer -PsafetyPhase=prepare_preview
+          test -f build/safety-server/PREVIEW_PREPARED.txt
+          python3 tools/setup_preview_fixture.py build/safety-server
+          JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.previewServerSmoke=true -Dhumanjourney.wrapVisualPreview=true -Dhumanjourney.safetyPhase=verify_preview' timeout 240s ./gradlew --no-daemon runServer -PsafetyPhase=verify_preview
+          test -f build/safety-server/PREVIEW_SERVER_OK.json
+      - name: Native Forge client renderer-hook startup
+        timeout-minutes: 10
+        run: |
+          timeout 480s xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 ALSOFT_DRIVERS=null ./gradlew --no-daemon runClient
+          test -f build/preview-client-smoke/PREVIEW_CLIENT_STARTUP_OK.json
       - name: Package validated 0.20.0 release
         if: false
         run: python3 tools/package_foundation_release.py
@@ -109,6 +122,9 @@ jobs:
             human_journey_core/build/safety-server/WRAP_ACTIVATION_OK.json
             human_journey_core/build/safety-server/WRAP_ACTIVATION_RESTART_OK.json
             human_journey_core/build/release/*
+            human_journey_core/build/safety-server/PREVIEW_SERVER_OK.json
+            human_journey_core/build/preview-client-smoke/PREVIEW_CLIENT_STARTUP_OK.json
+            human_journey_core/build/preview-client-smoke/logs/latest.log
 
   archive:
     needs: build

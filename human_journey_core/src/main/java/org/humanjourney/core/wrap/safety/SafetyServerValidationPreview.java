@@ -1,0 +1,44 @@
+package org.humanjourney.core.wrap.safety;
+import java.util.*;import java.nio.*;import java.nio.file.*;import net.minecraft.server.MinecraftServer;import net.minecraft.world.level.ChunkPos;import net.minecraft.core.BlockPos;import net.minecraft.world.level.block.Blocks;import net.minecraft.world.level.chunk.LevelChunk;import net.minecraftforge.event.server.*;import net.minecraftforge.event.TickEvent;
+import org.humanjourney.core.wrap.preview.*;import org.humanjourney.core.wrap.activation.WrapActivation;
+/** DEV ONLY. Disposable CI flat world, native storage/tickets/codec; no graphical gameplay. */
+public final class SafetyServerValidationPreview{
+ private static MinecraftServer server;private static PreviewPool pool;private static int ticks,phase,acquires,releases;private static long generation;private static Set<String> before;private static final List<String> checks=new ArrayList<>();
+ private static final PreviewPool.Key WEST=new PreviewPool.Key(-768,6),EAST=new PreviewPool.Key(767,6),PARTIAL=new PreviewPool.Key(600,200),MISSING=new PreviewPool.Key(-500,200),CORRUPT=new PreviewPool.Key(-600,200);
+ private static void check(boolean value,String name){if(!value)throw new IllegalStateException(name);checks.add(name);}
+ public static void register(){if(!Path.of("").toAbsolutePath().normalize().endsWith(Path.of("build","safety-server")))throw new IllegalStateException("isolated preview fixture only");
+  ServerStartedEvent.BUS.addListener(e->server=e.getServer());
+  TickEvent.ServerTickEvent.Post.BUS.addListener(e->{if(server==null)return;try{run();}catch(Throwable error){com.mojang.logging.LogUtils.getLogger().error("PREVIEW_SERVER_FAILED",error);if(pool!=null)pool.close();server.halt(false);server=null;}});
+ }
+ private static void run()throws Exception{
+  ticks++;if(ticks>700)throw new IllegalStateException("preview fixture timeout");var level=server.overworld();
+  if(System.getProperty("humanjourney.safetyPhase","").equals("prepare_preview")){
+   if(phase==0){check(!EarthProtection.ready(),"preparation world is ordinary isolated synthetic flat fixture");for(var key:List.of(WEST,EAST)){for(var p:PreviewBackend.requirements(new ChunkPos(key.x(),key.z())).keySet())level.getChunk(p.x,p.z);level.setBlock(new BlockPos(key.x()*16+1,64,key.z()*16+1),Blocks.GOLD_BLOCK.defaultBlockState(),2);level.setBlock(new BlockPos(key.x()*16+2,64,key.z()*16+1),Blocks.WATER.defaultBlockState(),2);}phase=1;return;}
+   if(ticks<30)return;server.saveAllChunks(false,true,true);Files.writeString(Path.of("PREVIEW_PREPARED.txt"),"isolated synthetic fixture");server.halt(false);server=null;return;
+  }
+  if(phase==0){
+   check(EarthProtection.ready(),"preview requires verified native Earth protection");check(WrapActivation.physicalSelected(),"schema 2 PHYSICAL selection preserved");check(PreviewServer.blocksPhysical(),"test resource/JVM opt-in enters exclusive visual mode");check(!WrapActivation.physicalActive(),"physical handler unavailable during preview");
+   before=outsideRecords();generation=ExtentDiagnostics.terrainGenerationSteps();var nativeBackend=new PreviewBackend(level);
+   pool=new PreviewPool(new PreviewPool.Backend(){public java.util.concurrent.CompletableFuture<String> prove(PreviewPool.Key k){return nativeBackend.prove(k);}public void acquire(PreviewPool.Key k){acquires++;nativeBackend.acquire(k);}public boolean ready(PreviewPool.Key k){return nativeBackend.ready(k);}public byte[] snapshot(PreviewPool.Key k){return nativeBackend.snapshot(k);}public void release(PreviewPool.Key k){releases++;nativeBackend.release(k);}});
+   pool.reconcile(List.of(Set.of(WEST,EAST,PARTIAL,MISSING,CORRUPT),Set.of(WEST)),0);phase=1;return;
+  }
+  pool.tick(ticks);
+  if(phase==1){
+   if(!pool.get(WEST).ready()||!pool.get(EAST).ready()||pool.get(PARTIAL).failure.isEmpty()||pool.get(MISSING).failure.isEmpty()||pool.get(CORRUPT).failure.isEmpty())return;
+   check(pool.get(WEST).references==2,"two viewers deduplicate one canonical target lease");check(pool.tickets()==2&&acquires==2,"only two FULL targets acquire loading tickets");check(pool.get(PARTIAL).failure.contains("INCOMPLETE"),"stored CARVERS rejected before loading");check(pool.get(MISSING).failure.contains("DISK_MISSING"),"absent destination rejected before loading");check(pool.get(CORRUPT).failure.contains("READ_FAILED"),"corrupt destination rejected before loading");
+   for(var key:List.of(WEST,EAST)){
+    var entry=pool.get(key);int aliasX=key.x()<0?key.x()+1536:key.x()-1536;var source=level.getChunkSource().getChunkNow(key.x(),key.z());var packet=PreviewPackets.decode(entry.data,level.registryAccess());check(packet.getX()==key.x()&&packet.getZ()==key.z(),"native wire retains canonical X and Z");check(java.util.Arrays.equals(entry.data,PreviewPackets.encode(packet,level.registryAccess())),"native sections/biome/heightmap/light codec round trip");
+    var alias=new LevelChunk(level,new ChunkPos(aliasX,key.z()));var read=packet.getChunkData().getReadBuffer();try{alias.replaceWithPacketData(read,packet.getChunkData().getHeightmaps(),consumer->{});}finally{read.release();}
+    check(alias.getBlockState(new BlockPos(aliasX*16+1,64,key.z()*16+1)).is(Blocks.GOLD_BLOCK),"detached native alias contains original terrain marker");check(alias.getBlockState(new BlockPos(aliasX*16+2,64,key.z()*16+1)).is(Blocks.WATER),"detached native alias contains original water");
+    check(level.getChunkSource().getChunkNow(key.x(),key.z())==source&&source.getPos().x==key.x(),"canonical chunk identity remains unchanged");check(level.getChunkSource().getChunkNow(aliasX,key.z())!=alias,"alias never installed in authoritative chunk source");check(alias.getBlockEntities().isEmpty(),"preview block-entity replicas excluded");check(!level.isPositionEntityTicking(new BlockPos(key.x()*16+1,64,key.z()*16+1)),"loading-only preview does not start distant entity simulation");
+   }
+   check(ExtentDiagnostics.terrainGenerationSteps()==generation,"preview loading performs zero terrain generation");
+   long bytes=pool.bytes(),latency=Math.max(pool.get(WEST).readyMillis,pool.get(EAST).readyMillis);pool.reconcile(List.of(Set.of(WEST)),ticks);check(pool.size()==1&&pool.get(WEST).references==1,"retreat/disconnect releases unwanted/shared references");pool.close();check(acquires==releases&&pool.tickets()==0&&pool.bytes()==0,"all preview-owned tickets and snapshot bytes cleaned");
+   server.saveAllChunks(false,true,true);check(outsideRecords().equals(before),"no new outside chunk records or alias saves");
+   var result=Map.of("count",checks.size(),"checks",checks,"canonical_packet_bytes",bytes,"max_prepare_ms",latency,"terrain_generation_steps",ExtentDiagnostics.terrainGenerationSteps()-generation,"owned_tickets_after_cleanup",pool.tickets(),"client_visual_acceptance",false);
+   Files.writeString(Path.of("PREVIEW_SERVER_OK.json"),new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(result));com.mojang.logging.LogUtils.getLogger().info("PREVIEW_SERVER_OK {} checks",checks.size());server.halt(false);server=null;
+  }
+ }
+ private static Set<String> outsideRecords()throws Exception{var out=new TreeSet<String>();try(var files=Files.list(server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).resolve("region"))){for(var p:files.filter(p->p.toString().endsWith(".mca")).toList()){String[] name=p.getFileName().toString().split("\\.");int rx=Integer.parseInt(name[1]),rz=Integer.parseInt(name[2]);byte[] header;try(var input=Files.newInputStream(p)){header=input.readNBytes(4096);}if(header.length==0)continue;if(header.length!=4096)throw new IllegalStateException("fixture header");for(int i=0;i<1024;i++)if(!SafetyPolicy.chunkInside(rx*32+i%32,rz*32+i/32)&&ByteBuffer.wrap(header,i*4,4).getInt()!=0)out.add(p.getFileName()+":"+i);}}return out;}
+ private SafetyServerValidationPreview(){}
+}
