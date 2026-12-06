@@ -6,6 +6,7 @@ import org.humanjourney.core.wrap.preview.*;
 public final class PreviewClient{
  private static final class Entry{final LevelChunk chunk;final int bytes;final long revision;volatile boolean lit;Entry(LevelChunk c,int b,long r){chunk=c;bytes=b;revision=r;}}
  private static final Map<Long,Entry> CACHE=new ConcurrentHashMap<>();private static Set<PreviewPolicy.Cell> allowed=Set.of();private static volatile Set<Long> permitted=Set.of();private static final PreviewAssembly assembly=new PreviewAssembly();
+ private static org.humanjourney.core.wrap.virtual.CoordinateFrame frame;
  private static UUID session;private static long epoch,ticks,lastPlan,lastAck,bytes;private static volatile ClientLevel owner;private static int radius;private static String failure="";
  private static final AtomicLong LOOKUPS=new AtomicLong(),MESHES=new AtomicLong();
  public static void register(){
@@ -30,6 +31,7 @@ public final class PreviewClient{
   if(!error.isEmpty()){fail(error);return;}
   if(radius<2||radius>PreviewPolicy.MAX_VIEW){fail("VIEW_DISTANCE_BUDGET");return;}
   if(!failure.isEmpty()){report(0,false,failure);return;}
+  frame=new org.humanjourney.core.wrap.virtual.CoordinateFrame(session,epoch,0,false).acknowledge(session,epoch);
   allowed=Set.copyOf(p.cells());var keep=new HashSet<Long>();for(var c:allowed)keep.add(ChunkPos.asLong(c.aliasX(),c.z()));permitted=Set.copyOf(keep);
   for(var key:List.copyOf(CACHE.keySet()))if(!keep.contains(key))remove(key);
   report(lastAck,true,"");
@@ -37,6 +39,7 @@ public final class PreviewClient{
  private static void part(PreviewNetwork.Part p){
   if(owner==null||session==null||!session.equals(p.session())||epoch!=p.epoch()||!failure.isEmpty())return;
   try{
+   frame.requirePacket(p.session(),p.epoch());
    var cell=new PreviewPolicy.Cell(p.canonicalX(),p.z(),p.aliasX());if(!allowed.contains(cell))throw new IllegalArgumentException("unrequested alias");
    byte[] data=assembly.accept(p.transfer(),p.index(),p.count(),p.length(),p.data());if(data==null)return;
    var nativePacket=PreviewPackets.decode(data,owner.registryAccess());
@@ -75,6 +78,6 @@ public final class PreviewClient{
  }
  private static void report(long transfer,boolean supported,String error){if(session!=null&&Minecraft.getInstance().getConnection()!=null)PreviewNetwork.report(new PreviewNetwork.Report(session,epoch,supported,transfer,CACHE.size(),bytes,LOOKUPS.get(),MESHES.get(),error));}
  private static void fail(String reason){UUID id=session;long frame=epoch;for(var key:List.copyOf(CACHE.keySet()))remove(key);assembly.clear();allowed=Set.of();permitted=Set.of();failure=reason;bytes=0;if(id!=null)PreviewNetwork.report(new PreviewNetwork.Report(id,frame,false,0,0,0,LOOKUPS.get(),MESHES.get(),reason));com.mojang.logging.LogUtils.getLogger().warn("[HJ seam preview] {}",reason);}
- public static void clear(){for(var key:List.copyOf(CACHE.keySet()))remove(key);assembly.clear();allowed=Set.of();permitted=Set.of();owner=null;session=null;epoch=bytes=lastAck=0;failure="";LOOKUPS.set(0);MESHES.set(0);}
+ public static void clear(){for(var key:List.copyOf(CACHE.keySet()))remove(key);assembly.clear();allowed=Set.of();permitted=Set.of();owner=null;session=null;frame=null;epoch=bytes=lastAck=0;failure="";LOOKUPS.set(0);MESHES.set(0);}
  private PreviewClient(){}
 }
