@@ -92,6 +92,7 @@ jobs:
           JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.previewServerSmoke=true -Dhumanjourney.wrapVisualPreview=true -Dhumanjourney.safetyPhase=verify_preview' timeout 240s ./gradlew --no-daemon runServer -PsafetyPhase=verify_preview
           test -f build/safety-server/PREVIEW_SERVER_OK.json
       - name: Native Forge client renderer-hook startup
+        if: always() && steps.core_build.outcome == 'success'
         timeout-minutes: 10
         run: |
           timeout 480s xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 ALSOFT_DRIVERS=null ./gradlew --no-daemon runClient
