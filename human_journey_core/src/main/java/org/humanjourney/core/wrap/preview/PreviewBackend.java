@@ -7,6 +7,7 @@ public final class PreviewBackend implements PreviewPool.Backend{
  private static final net.minecraftforge.registries.DeferredRegister<TicketType> TYPES=net.minecraftforge.registries.DeferredRegister.create(net.minecraft.core.registries.Registries.TICKET_TYPE,"human_journey_core");
  private static final net.minecraftforge.registries.RegistryObject<TicketType> TYPE=TYPES.register("seam_preview",()->new TicketType(0,false,TicketType.TicketUse.LOADING));
  public static void register(net.minecraftforge.eventbus.api.bus.BusGroup group){TYPES.register(group);}
+ private static final class EmptySourceColumn extends IllegalStateException{}
  private final ServerLevel level;private final Set<PreviewPool.Key> held=new HashSet<>();
  public PreviewBackend(ServerLevel level){this.level=level;}
  public static Map<ChunkPos,ChunkStatus> requirements(ChunkPos target){
@@ -28,6 +29,6 @@ public final class PreviewBackend implements PreviewPool.Backend{
  }
  public void acquire(PreviewPool.Key key){if(held.add(key))level.getChunkSource().addTicketWithRadius(TYPE.get(),new ChunkPos(key.x(),key.z()),0);}
  public boolean ready(PreviewPool.Key key){var chunk=level.getChunkSource().getChunkNow(key.x(),key.z());return chunk!=null&&chunk.getPersistedStatus()==ChunkStatus.FULL&&chunk.isLightCorrect();}
- public byte[] snapshot(PreviewPool.Key key){LevelChunk chunk=level.getChunkSource().getChunkNow(key.x(),key.z());if(chunk==null||chunk.getPersistedStatus()!=ChunkStatus.FULL)throw new IllegalStateException("native FULL residency lost");return PreviewPackets.encode(new ClientboundLevelChunkWithLightPacket(chunk,level.getChunkSource().getLightEngine(),null,null),level.registryAccess());}
+ public byte[] snapshot(PreviewPool.Key key){LevelChunk chunk=level.getChunkSource().getChunkNow(key.x(),key.z());if(chunk==null||chunk.getPersistedStatus()!=ChunkStatus.FULL)throw new IllegalStateException("native FULL residency lost");if(!ExistingDestination.hasTerrain(chunk))throw new EmptySourceColumn();return PreviewPackets.encode(new ClientboundLevelChunkWithLightPacket(chunk,level.getChunkSource().getLightEngine(),null,null),level.registryAccess());}
  public void release(PreviewPool.Key key){if(held.remove(key))level.getChunkSource().removeTicketWithRadius(TYPE.get(),new ChunkPos(key.x(),key.z()),0);}
 }

@@ -9,7 +9,7 @@ public final class PreviewClientSmoke{
    if(!Path.of("").toAbsolutePath().normalize().endsWith(Path.of("build","preview-client-smoke")))throw new IllegalStateException("isolated client smoke only");
    if(++ticks>3600)throw new IllegalStateException("connected client preview timeout: "+PreviewClient.observations()+" | "+PreviewServer.diagnostics());
    if(!checked){
-    var names=Map.of("net.minecraft.client.renderer.chunk.RenderRegionCache",PreviewHooks.Regions.class,"net.minecraft.client.renderer.chunk.SectionRenderDispatcher$RenderSection",PreviewHooks.Sections.class,"net.minecraft.client.multiplayer.ClientChunkCache",PreviewHooks.EmptySections.class,"net.minecraft.client.multiplayer.ClientPacketListener",PreviewHooks.Listener.class,"net.minecraft.client.renderer.chunk.RenderSectionRegion",PreviewHooks.Tint.class);
+    var names=Map.of("net.minecraft.client.renderer.chunk.RenderRegionCache",PreviewHooks.Regions.class,"net.minecraft.client.renderer.chunk.SectionRenderDispatcher$RenderSection",PreviewHooks.Sections.class,"net.minecraft.client.multiplayer.ClientChunkCache",PreviewHooks.EmptySections.class,"net.minecraft.client.multiplayer.ClientPacketListener",PreviewHooks.Listener.class,"net.minecraft.client.renderer.chunk.RenderSectionRegion",PreviewHooks.Tint.class,"net.minecraft.world.level.chunk.ChunkSource",PreviewHooks.LightSource.class);
     for(var pair:names.entrySet())if(!pair.getValue().isAssignableFrom(Class.forName(pair.getKey())))throw new IllegalStateException("preview Mixin missing: "+pair.getKey());checked=true;
    }
    var server=mc.getSingleplayerServer();if(mc.level==null||mc.player==null||server==null)return;
@@ -22,7 +22,7 @@ public final class PreviewClientSmoke{
    if(!placed)return;var observations=PreviewClient.observations();
    if(observations.get("cached")==0||observations.get("renderer_lookups")==0||observations.get("meshes_installed")==0)return;
    if(mc.player.getX()>=12288||mc.player.getX()< -12288)throw new IllegalStateException("client left canonical extent");
-   var result=Map.of("client_mixin_targets",5,"window_width",mc.getWindow().getWidth(),"world_started",true,"visual_gameplay_verified",false,"connected_native_mesh_check",true,"observations",observations,"elapsed_ms",(System.nanoTime()-began)/1000000);
+   var result=Map.of("client_mixin_targets",6,"window_width",mc.getWindow().getWidth(),"world_started",true,"visual_gameplay_verified",false,"connected_native_mesh_check",true,"observations",observations,"elapsed_ms",(System.nanoTime()-began)/1000000);
    Files.writeString(Path.of("PREVIEW_CLIENT_STARTUP_OK.json"),new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(result));
    com.mojang.logging.LogUtils.getLogger().info("PREVIEW_CLIENT_CONNECTED_OK: integrated server -> actual client alias cache -> native section copies -> installed native meshes; pixel/manual acceptance remains false");
    done=true;mc.stop();
