@@ -1,11 +1,10 @@
 package org.humanjourney.core.wrap.preview;
 import com.google.gson.*;import java.util.*;import org.humanjourney.core.wrap.activation.WrapManifest;
-/** Separate test-world resource plus JVM opt-in; never changes schema 2 or enables SEAMLESS. */
+/** Separate test-world resource opt-in; never changes schema 2 or enables SEAMLESS. */
 public record PreviewPolicy(boolean enabled){
  public static final int MAX_VIEW=8,MAX_CHUNKS=256,MAX_PLAYERS=2,MAX_POOL=256,MAX_PROOFS=8,MAX_PACKET=1048576,SLICE=24000;
  public static final long CLIENT_BYTES=32L*1048576,SERVER_BYTES=64L*1048576;
  public static PreviewPolicy parse(JsonElement json){var o=WrapManifest.object(json,Set.of("schema_version","enabled","development_test_world"));if(WrapManifest.integer(o,"schema_version")!=1||!WrapManifest.bool(o,"development_test_world"))throw new IllegalArgumentException("preview requires schema 1 development_test_world=true");return new PreviewPolicy(WrapManifest.bool(o,"enabled"));}
- public static boolean jvmOptIn(){return Boolean.getBoolean("humanjourney.wrapVisualPreview");}
  public static boolean alias(int x,int z){return (x< -768||x>=768)&&x>=-777&&x<=776&&z>=-384&&z<384;}
  private static final org.humanjourney.core.wrap.virtual.CoordinateSpace SPACE=org.humanjourney.core.wrap.virtual.CoordinateSpace.EARTH;
  public static int canonical(int alias){return Math.toIntExact(SPACE.chunk(alias));}

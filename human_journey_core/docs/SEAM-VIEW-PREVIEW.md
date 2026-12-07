@@ -1,12 +1,11 @@
-# Opposite-side terrain preview — Core 0.20.0
+# Opposite-side terrain preview — Core 0.20.1
 
 This is an original HJ **terrain/water visual prototype**, not seamless traversal. Matching Minecraft 1.21.8 / Forge 58.1.18 clients and server are required. Physical transfers remain available when preview is off. No Xaero implementation was changed, no terrain preparation/repair is performed, and no production pack or world is installed automatically.
 
 ## Enable only in a separate Earth world copy
-1. Manually install Core 0.20.0 on the test client and test server.
+1. Manually install Core 0.20.1 on the test client and test server.
 2. Set both client render distance and server view-distance to **2–8 chunks**; start with **6** or **4**. Higher effective distances are explicitly rejected rather than silently truncated.
-3. Add this JVM argument to BOTH test processes: `-Dhumanjourney.wrapVisualPreview=true`. In singleplayer the integrated server shares the client process, so one test launch argument is enough. Restart is required so the client-only native renderer Mixins can apply. Do not add this argument to production.
-4. Install the separate `HumanJourneyCore-0.20.0-preview-example.zip` in the copied world's datapacks. It provides the unchanged schema 2 PHYSICAL world_wrap.json plus the following development-only resource:
+3. Install the separate `HumanJourneyCore-0.20.1-preview-example.zip` in the copied world's datapacks. It provides the unchanged schema 2 PHYSICAL world_wrap.json plus the following development-only resource:
 ```json
 {
   "schema_version": 1,
@@ -15,10 +14,10 @@ This is an original HJ **terrain/water visual prototype**, not seamless traversa
 }
 ```
 Path: `data/human_journey/core/wrap_preview.json`. The extra file is at most 2 KiB, rejects unknown fields and never requests SEAMLESS. The normal schema 2 manifest still supplies the canonical world bounds. There are no world identity/trust files.
-5. Restart the copied world. `/hj wrap status` should show physical wrapping inactive; `/hj wrap diagnostics` should show `exclusive=true`, `VISUAL_ONLY_BOUNDARY_HELD` and the preview counters. The selected schema 2 mode remains PHYSICAL, but the transfer handler is paused by preview ownership.
-6. Approach X=12288 or X=-12288 at a known complete destination strip, same Z. Pause to allow bounded preparation, acknowledgement and native mesh compilation. Missing/incomplete records are reported, never completed. The boundary remains a barrier.
+4. Restart Minecraft and enter the copied world. No custom JVM argument is needed. `/hj wrap status` should show physical wrapping inactive; `/hj wrap diagnostics` should show `exclusive=true`, `VISUAL_ONLY_BOUNDARY_HELD` and the preview counters. The selected schema 2 mode remains PHYSICAL, but the transfer handler is paused by preview ownership.
+5. Approach X=12288 or X=-12288 at a known complete destination strip, same Z. Pause to allow bounded preparation, acknowledgement and native mesh compilation. Missing/incomplete records are reported, never completed. The boundary remains a barrier.
 
-The JVM flag alone, or the preview resource alone, is insufficient. No flag/resource means ordinary 0.19.1-style PHYSICAL behavior. If a preview resource is malformed while the test JVM flag is active, the boundary is held and diagnostics report rejection, rather than falling through into a physical crossing. A client without the opt-in or native hooks receives no alias data; the test world still holds its boundary.
+The preview resource and the valid schema 2 PHYSICAL manifest are both required. Without an enabled preview resource, normal World Wrap behavior is preserved; ordinary worlds without the manifests remain unaffected. A malformed preview resource in an active PHYSICAL world holds the boundary and reports rejection rather than falling through into a physical crossing. Client rendering hooks are installed at startup on supported native renderers but fall through to vanilla behavior until the server supplies an active preview session. Old `humanjourney.wrapVisualPreview` JVM settings are unnecessary and ignored. A client without compatible native hooks receives no alias data; the test world still holds its boundary.
 
 ## Coordinate, transport and render isolation
 Canonical server chunks stay at X [-768,768), Z [-384,384). Alias cells use X +/-1536 chunks (24576 blocks), with identical Z. The existing CoordinateSpace math and CoordinateFrame session/epoch/ACK contract are used. Player positions and camera coordinates remain canonical; there is no player-frame rebase or movement translation.
@@ -67,7 +66,7 @@ Test:
 7. Visit a missing/CARVERS/corrupt destination: diagnostics must identify rejection, with no terrain completion or fake replacement.
 8. Check native water/biome colors, lighting at day/night, mesh rebuilds and both seams at several GUI/render settings. Entity/block-entity/Xaero visuals are outside this test's supported elements.
 
-Automated native server checks use disposable CI terrain only. The connected client check opens a copied disposable CI world, uses the real integrated server and preview channel, and waits for decoded aliases, renderer section-copy lookups and installed native meshes at BOTH seams after the loading screen closes. It verifies six transformed native targets. It does not assess pixels or claim manual visual/gameplay acceptance; that acceptance belongs to the user.
+Automated native server checks use disposable CI terrain only. The connected client check opens a copied disposable CI world, uses the real integrated server and preview channel, and waits for decoded aliases, renderer section-copy lookups and installed native meshes at BOTH seams after the loading screen closes. It verifies six transformed native targets without a preview launch flag, dormant vanilla fallback before activation, and alias/ticket cleanup after disabling the fixture preview resource and reloading. It does not assess pixels or claim manual visual/gameplay acceptance; that acceptance belongs to the user.
 
 ## Next phase
 After manual visual acceptance on a known FULL strip, design a separately negotiated presentation-frame movement/interaction protocol with canonical reach/collision validation, acknowledged coordinate rebasing, native entity/vehicle replication and rollback. Keep the physical fallback mutually exclusive. This release does not authorise terrain completion or seamless gameplay.

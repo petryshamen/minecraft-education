@@ -10,13 +10,12 @@ public final class PreviewClient{
  private static UUID session;private static long epoch,ticks,lastPlan,lastAck,bytes;private static volatile ClientLevel owner;private static int radius;private static String failure="";
  private static final AtomicLong LOOKUPS=new AtomicLong(),MESHES=new AtomicLong();
  public static void register(){
-  if(Boolean.getBoolean("humanjourney.previewClientSmoke"))com.mojang.logging.LogUtils.getLogger().info("PREVIEW_CLIENT_REGISTERED jvm_opt_in={}",PreviewPolicy.jvmOptIn());
+  if(Boolean.getBoolean("humanjourney.previewClientSmoke"))com.mojang.logging.LogUtils.getLogger().info("PREVIEW_CLIENT_REGISTERED activation=datapack-only");
   PreviewNetwork.receiver(PreviewClient::plan,PreviewClient::part);
   if(Boolean.getBoolean("humanjourney.previewClientSmoke"))TickEvent.RenderTickEvent.Post.BUS.addListener(e->PreviewClientSmoke.tick());
   TickEvent.ClientTickEvent.Post.BUS.addListener(e->{ticks++;var mc=Minecraft.getInstance();if(owner!=null&&(owner!=mc.level||mc.player==null||ticks-lastPlan>120))clear();if(owner!=null&&ticks%40==0)report(lastAck,true,"");});
  }
  private static String support(){
-  if(!PreviewPolicy.jvmOptIn())return "CLIENT_JVM_OPT_IN_REQUIRED";
   for(String mod:List.of("sodium","embeddium","rubidium","oculus","iris","optifine"))if(net.minecraftforge.fml.ModList.get().isLoaded(mod))return "UNSUPPORTED_RENDERER_"+mod;
   try{
    if(!PreviewHooks.Regions.class.isAssignableFrom(Class.forName("net.minecraft.client.renderer.chunk.RenderRegionCache"))||!PreviewHooks.Sections.class.isAssignableFrom(Class.forName("net.minecraft.client.renderer.chunk.SectionRenderDispatcher$RenderSection"))||!PreviewHooks.EmptySections.class.isAssignableFrom(Class.forName("net.minecraft.client.multiplayer.ClientChunkCache"))||!PreviewHooks.Listener.class.isAssignableFrom(Class.forName("net.minecraft.client.multiplayer.ClientPacketListener"))||!PreviewHooks.LightSource.class.isAssignableFrom(Class.forName("net.minecraft.world.level.chunk.ChunkSource"))||!PreviewHooks.Tint.class.isAssignableFrom(Class.forName("net.minecraft.client.renderer.chunk.RenderSectionRegion")))return "NATIVE_PREVIEW_HOOKS_MISSING";
@@ -66,7 +65,7 @@ public final class PreviewClient{
  public static LevelChunk renderChunk(int x,int z){if(owner==null||owner!=Minecraft.getInstance().level)return null;var e=CACHE.get(ChunkPos.asLong(x,z));if(e==null||!e.lit)return null;LOOKUPS.incrementAndGet();return e.chunk;}
  public static LevelChunk lightChunk(int x,int z){if(owner==null||owner!=Minecraft.getInstance().level)return null;var e=CACHE.get(ChunkPos.asLong(x,z));return e==null?null:e.chunk;}
  public static boolean owns(int x,int z){return owner!=null&&owner==Minecraft.getInstance().level&&permitted.contains(ChunkPos.asLong(x,z));}
- public static boolean ready(int x,int z){var e=CACHE.get(ChunkPos.asLong(x,z));return e!=null&&e.lit;}
+ public static boolean ready(int x,int z){if(owner==null||owner!=Minecraft.getInstance().level)return false;var e=CACHE.get(ChunkPos.asLong(x,z));return e!=null&&e.lit;}
  public static void mesh(long section){if(ready(SectionPos.x(section),SectionPos.z(section)))MESHES.incrementAndGet();}
  public static it.unimi.dsi.fastutil.longs.LongOpenHashSet emptySections(it.unimi.dsi.fastutil.longs.LongOpenHashSet original){
   if(CACHE.isEmpty()||owner==null||owner!=Minecraft.getInstance().level)return original;var result=new it.unimi.dsi.fastutil.longs.LongOpenHashSet(original);

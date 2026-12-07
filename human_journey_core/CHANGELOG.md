@@ -1,3 +1,8 @@
+# 0.20.1
+- Activate the experimental terrain preview through the existing datapack resources alone; remove the client/server JVM opt-in.
+- Keep compatible native rendering hooks dormant until an active server-owned preview, preserving physical-transfer exclusion, Earth Protection and cleanup.
+- Verify no-flag startup, ordinary rendering fallback, both seam meshes and datapack-disable cleanup. No schema or gameplay changes.
+
 # 0.20.0
 - Add an original, opt-in native-renderer terrain/water seam preview with canonical existing-FULL proofs, deduplicated loading-only leases, bounded acknowledged snapshots and isolated client aliases.
 - Hold the canonical boundary and pause physical crossing during preview; retain schema 2 production activation and protected gameplay systems.

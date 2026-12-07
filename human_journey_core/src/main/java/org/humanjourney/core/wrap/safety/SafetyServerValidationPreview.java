@@ -17,7 +17,7 @@ public final class SafetyServerValidationPreview{
    if(ticks<30)return;server.saveAllChunks(false,true,true);Files.writeString(Path.of("PREVIEW_PREPARED.txt"),"isolated synthetic fixture");server.halt(false);server=null;return;
   }
   if(phase==0){
-   check(EarthProtection.ready(),"preview requires verified native Earth protection");check(WrapActivation.physicalSelected(),"schema 2 PHYSICAL selection preserved");check(PreviewServer.blocksPhysical(),"test resource/JVM opt-in enters exclusive visual mode");check(!WrapActivation.physicalActive(),"physical handler unavailable during preview");
+   check(System.getProperty("humanjourney.wrapVisualPreview")==null,"preview activates without JVM launch flag");check(EarthProtection.ready(),"preview requires verified native Earth protection");check(WrapActivation.physicalSelected(),"schema 2 PHYSICAL selection preserved");check(PreviewServer.blocksPhysical(),"test resource alone enters exclusive visual mode");check(!WrapActivation.physicalActive(),"physical handler unavailable during preview");
    before=outsideRecords();generation=ExtentDiagnostics.terrainGenerationSteps();var nativeBackend=new PreviewBackend(level);
    pool=new PreviewPool(new PreviewPool.Backend(){public java.util.concurrent.CompletableFuture<String> prove(PreviewPool.Key k){return nativeBackend.prove(k);}public void acquire(PreviewPool.Key k){acquires++;nativeBackend.acquire(k);}public boolean ready(PreviewPool.Key k){return nativeBackend.ready(k);}public byte[] snapshot(PreviewPool.Key k){return nativeBackend.snapshot(k);}public void release(PreviewPool.Key k){releases++;nativeBackend.release(k);}});
    pool.reconcile(List.of(Set.of(WEST,EAST,PARTIAL,MISSING,CORRUPT),Set.of(WEST)),0);phase=1;return;

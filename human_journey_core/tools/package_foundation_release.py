@@ -3,7 +3,7 @@ from pathlib import Path
 import hashlib,json,os,zipfile,xml.etree.ElementTree as ET
 root=Path.cwd()
 out=root/'build/release';out.mkdir(parents=True,exist_ok=True)
-version='0.20.0'
+version='0.20.1'
 def archive(path,entries):
     with zipfile.ZipFile(path,'x',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
         for name,data in sorted(entries):
@@ -26,8 +26,8 @@ for name in ('EARTH_SAFETY_SERVER_OK.json','FIRST_REPAIR_OK.json','WRAP_TRANSFER
 preview_server=json.loads((root/'build/safety-server/PREVIEW_SERVER_OK.json').read_text())
 preview_client=json.loads((root/'build/preview-client-smoke/PREVIEW_CLIENT_STARTUP_OK.json').read_text())
 assert preview_server['terrain_generation_steps']==0 and preview_server['owned_tickets_after_cleanup']==0
-assert preview_client['client_mixin_targets']==6 and preview_client['world_started']==True and preview_client['connected_native_mesh_check']==True and preview_client['tested_directions']==2
-release=dict(preview_server=preview_server,preview_client_startup=preview_client,version=version,commit=os.environ['GITHUB_SHA'],unit=counts,integration=integration,seamless_gameplay=False,production_world_modified=False,integration_status='executed' if integration else 'not requested for focused activation patch')
+assert preview_client['client_mixin_targets']==6 and preview_client['world_started']==True and preview_client['connected_native_mesh_check']==True and preview_client['tested_directions']==2 and preview_client['datapack_only']==True and preview_client['datapack_disable_cleanup']==True
+release=dict(preview_server=preview_server,preview_client_startup=preview_client,version=version,commit=os.environ['GITHUB_SHA'],unit=counts,integration=integration,seamless_gameplay=False,production_world_modified=False,integration_status='executed' if integration else 'legacy extended integration not requested; focused preview server/client checks executed')
 (out/'verification.json').write_text(json.dumps(release,indent=2),encoding='utf-8')
 source=out/f'HumanJourneyCore-{version}-source.zip'
 exclude={'build','releases','.gradle','.gradle-user-home','.gradle-project-cache','.tmp','.java-user-home','.hj','logs','__pycache__'}

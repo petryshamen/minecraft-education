@@ -22,8 +22,8 @@ public final class PreviewServer{
   public CompletableFuture<Void> reload(PreparationBarrier barrier,ResourceManager manager,Executor background,Executor game){MinecraftServer owner=server;return CompletableFuture.supplyAsync(()->read(manager),background).thenCompose(barrier::wait).thenAcceptAsync(p->{if(owner!=null&&server==owner)pending=p;},game);}
  }
  public static void start(MinecraftServer value){close();server=value;policy=read(value.getResourceManager());exclusive=eligible(policy);last=exclusive?(policy.error.isEmpty()?"PREVIEW_HELD_VISUAL_ONLY":"HELD "+policy.error):"OFF";}
- private static boolean eligible(Policy p){return PreviewPolicy.jvmOptIn()&&(p.enabled||!p.error.isEmpty())&&WrapActivation.physicalSelected()&&EarthProtection.ready();}
- public static boolean blocksPhysical(){return exclusive||(server!=null&&pending!=null&&PreviewPolicy.jvmOptIn()&&(pending.enabled||!pending.error.isEmpty()));}
+ private static boolean eligible(Policy p){return (p.enabled||!p.error.isEmpty())&&WrapActivation.physicalSelected()&&EarthProtection.ready();}
+ public static boolean blocksPhysical(){return exclusive||(server!=null&&pending!=null&&(pending.enabled||!pending.error.isEmpty()));}
  public static void report(ServerPlayer player,PreviewNetwork.Report report){var s=sessions.get(player.getUUID());if(s==null||!s.id.equals(report.session())||s.epoch!=report.epoch())return;s.report=report;s.ackAt=tick;if(!report.supported()||!report.error().isEmpty()){s.failed=true;s.failure=report.error().isEmpty()?"CLIENT_PREVIEW_UNSUPPORTED":report.error();s.stream=null;return;}s.frame=s.frame.acknowledge(report.session(),report.epoch());if(s.stream!=null&&report.acknowledgedTransfer()==s.stream.id&&s.stream.index==(s.stream.data.length+PreviewPolicy.SLICE-1)/PreviewPolicy.SLICE){s.sent.put(s.stream.cell,s.stream.revision);s.stream=null;}}
  private static void plan(Session s,String reason,boolean enabled){if(!PreviewNetwork.available(s.player))return;Set<PreviewPolicy.Cell> available=s.stream==null?s.cells.stream().filter(c->{var entry=pool==null?null:pool.get(new PreviewPool.Key(c.canonicalX(),c.z()));return entry==null||entry.failure.isEmpty();}).collect(java.util.stream.Collectors.toUnmodifiableSet()):s.advertised;
   if(enabled)s.advertised=available;
@@ -80,7 +80,7 @@ public final class PreviewServer{
  public static String diagnostics(){
   var details=new ArrayList<String>();
   for(var s:sessions.values()){long ready=0,bad=0,latency=0;var problems=new ArrayList<String>();for(var c:s.cells){var e=pool==null?null:pool.get(new PreviewPool.Key(c.canonicalX(),c.z()));if(e==null){bad++;continue;}if(e.ready())ready++;if(!e.failure.isEmpty()){bad++;if(problems.size()<4)problems.add(e.key+":"+e.failure);}latency=Math.max(latency,e.readyMillis);}details.add("canonicalXZ="+s.player.getX()+","+s.player.getZ()+" epoch="+s.epoch+" footprint="+s.cells.size()+" radius="+s.radius+" ready="+ready+" rejected="+bad+" max_prepare_ms="+latency+" failure="+s.failure+" client="+s.report+" problems="+problems);}
-  return "visual_elements=terrain+water entities=unsupported block_entities=unsupported snapshots=budgeted-full-refresh preview="+last+" exclusive="+exclusive+" jvm_opt_in="+PreviewPolicy.jvmOptIn()+" sessions="+sessions.size()+" canonical_leases="+(pool==null?0:pool.size())+" storage_reads="+PreviewBackend.activeReads()+" loading_only_tickets="+(pool==null?0:pool.tickets())+" serialized_cache_bytes="+(pool==null?0:pool.bytes())+" "+details;
+  return "visual_elements=terrain+water entities=unsupported block_entities=unsupported snapshots=budgeted-full-refresh preview="+last+" exclusive="+exclusive+" activation=datapack-only sessions="+sessions.size()+" canonical_leases="+(pool==null?0:pool.size())+" storage_reads="+PreviewBackend.activeReads()+" loading_only_tickets="+(pool==null?0:pool.tickets())+" serialized_cache_bytes="+(pool==null?0:pool.bytes())+" "+details;
  }
  private PreviewServer(){}
 }

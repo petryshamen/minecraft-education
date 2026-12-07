@@ -162,7 +162,6 @@ minecraft.runs {
  register('client') {
   workingDir = layout.buildDirectory.dir('preview-client-smoke')
   systemProperty 'humanjourney.previewClientSmoke', 'true'
-  systemProperty 'humanjourney.wrapVisualPreview', 'true'
   args '--quickPlaySingleplayer', 'preview-fixture', '--mixin', 'human_journey_core.water.mixins.json', '--mixin', 'human_journey_core.fishing.mixins.json', '--mixin', 'human_journey_core.economy.mixins.json', '--mixin', 'human_journey_core.juice.mixins.json', '--mixin', 'human_journey_core.xaero.mixins.json', '--mixin', 'human_journey_core.advancements.mixins.json', '--mixin', 'human_journey_core.wrap.mixins.json', '--mixin', 'human_journey_core.preview.mixins.json'
  }
 }
