@@ -9,5 +9,5 @@ if not (root/'safety-server/PREVIEW_SERVER_OK.json').is_file(): raise SystemExit
 if destination.exists(): raise SystemExit('refusing to replace client fixture')
 destination.parent.mkdir(parents=True,exist_ok=True)
 shutil.copytree(source,destination)
-(client/'options.txt').write_text('renderDistance:4\nsimulationDistance:2\nmaxFps:30\nenableVsync:false\nonboardAccessibility:false\n',encoding='utf-8')
+(client/'options.txt').write_text('renderDistance:4\nsimulationDistance:5\nmaxFps:30\nenableVsync:false\nonboardAccessibility:false\npauseOnLostFocus:false\n',encoding='utf-8')
 print('Disposable connected-client fixture ready; no real world accessed')

@@ -11,7 +11,8 @@ public final class PreviewClient{
  private static final AtomicLong LOOKUPS=new AtomicLong(),MESHES=new AtomicLong();
  public static void register(){
   PreviewNetwork.receiver(PreviewClient::plan,PreviewClient::part);
-  TickEvent.ClientTickEvent.Post.BUS.addListener(e->{ticks++;var mc=Minecraft.getInstance();if(owner!=null&&(owner!=mc.level||mc.player==null||ticks-lastPlan>120))clear();if(owner!=null&&ticks%40==0)report(lastAck,true,"");if(Boolean.getBoolean("humanjourney.previewClientSmoke"))PreviewClientSmoke.tick();});
+  if(Boolean.getBoolean("humanjourney.previewClientSmoke"))TickEvent.RenderTickEvent.Post.BUS.addListener(e->PreviewClientSmoke.tick());
+  TickEvent.ClientTickEvent.Post.BUS.addListener(e->{ticks++;var mc=Minecraft.getInstance();if(owner!=null&&(owner!=mc.level||mc.player==null||ticks-lastPlan>120))clear();if(owner!=null&&ticks%40==0)report(lastAck,true,"");});
  }
  private static String support(){
   if(!PreviewPolicy.jvmOptIn())return "CLIENT_JVM_OPT_IN_REQUIRED";

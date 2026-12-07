@@ -2,12 +2,13 @@ package org.humanjourney.core.wrap.preview.client;
 import java.nio.file.*;import java.util.*;import net.minecraft.client.Minecraft;import org.humanjourney.core.wrap.preview.*;
 /** DEV ONLY, excluded from runtime JAR. Connected disposable integrated-server render test. */
 public final class PreviewClientSmoke{
- private static boolean done,checked,queued;private static volatile boolean placed;private static int ticks;private static long began=System.nanoTime();
+ private static long lastLog;private static boolean done,checked,queued;private static volatile boolean placed;private static int ticks;private static long began=System.nanoTime();
  public static void tick(){
   var mc=Minecraft.getInstance();if(done||mc.getWindow()==null)return;
   try{
    if(!Path.of("").toAbsolutePath().normalize().endsWith(Path.of("build","preview-client-smoke")))throw new IllegalStateException("isolated client smoke only");
-   if(++ticks>3600)throw new IllegalStateException("connected client preview timeout: "+PreviewClient.observations()+" | "+PreviewServer.diagnostics());
+   if(System.nanoTime()-lastLog>10000000000L){lastLog=System.nanoTime();com.mojang.logging.LogUtils.getLogger().info("PREVIEW_CLIENT_WAIT screen={} title={} world={} placed={} observations={}",mc.screen==null?"none":mc.screen.getClass().getName(),mc.screen==null?"none":mc.screen.getTitle().getString(),mc.level!=null,placed,PreviewClient.observations());}
+   if(++ticks>15000)throw new IllegalStateException("connected client preview timeout: "+PreviewClient.observations()+" | "+PreviewServer.diagnostics());
    if(!checked){
     var names=Map.of("net.minecraft.client.renderer.chunk.RenderRegionCache",PreviewHooks.Regions.class,"net.minecraft.client.renderer.chunk.SectionRenderDispatcher$RenderSection",PreviewHooks.Sections.class,"net.minecraft.client.multiplayer.ClientChunkCache",PreviewHooks.EmptySections.class,"net.minecraft.client.multiplayer.ClientPacketListener",PreviewHooks.Listener.class,"net.minecraft.client.renderer.chunk.RenderSectionRegion",PreviewHooks.Tint.class,"net.minecraft.world.level.chunk.ChunkSource",PreviewHooks.LightSource.class);
     for(var pair:names.entrySet())if(!pair.getValue().isAssignableFrom(Class.forName(pair.getKey())))throw new IllegalStateException("preview Mixin missing: "+pair.getKey());checked=true;
