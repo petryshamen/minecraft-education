@@ -7,11 +7,15 @@ public final class PreviewClientSmoke{
   var mc=Minecraft.getInstance();if(done||mc.getWindow()==null)return;
   try{
    if(!Path.of("").toAbsolutePath().normalize().endsWith(Path.of("build","preview-client-smoke")))throw new IllegalStateException("isolated client smoke only");
-   if(System.nanoTime()-lastLog>10000000000L){lastLog=System.nanoTime();com.mojang.logging.LogUtils.getLogger().info("PREVIEW_CLIENT_WAIT screen={} title={} world={} placed={} observations={}",mc.screen==null?"none":mc.screen.getClass().getName(),mc.screen==null?"none":mc.screen.getTitle().getString(),mc.level!=null,placed,PreviewClient.observations());}
-   if(++ticks>15000)throw new IllegalStateException("connected client preview timeout: "+PreviewClient.observations()+" | "+PreviewServer.diagnostics());
+   if(System.nanoTime()-lastLog>10000000000L){lastLog=System.nanoTime();com.mojang.logging.LogUtils.getLogger().info("PREVIEW_CLIENT_WAIT screen={} title={} world={} placed={} observations={}",mc.screen==null?"none":mc.screen.getClass().getName(),mc.screen==null?"none":mc.screen.getTitle().getString(),mc.level!=null,placed,PreviewClient.observations());if(mc.level!=null)com.mojang.logging.LogUtils.getLogger().info("PREVIEW_CLIENT_SERVER {}",PreviewServer.diagnostics());}
+   if(System.nanoTime()-began>180000000000L)throw new IllegalStateException("connected client preview timeout: "+PreviewClient.observations()+" | "+PreviewServer.diagnostics());
    if(!checked){
     var names=Map.of("net.minecraft.client.renderer.chunk.RenderRegionCache",PreviewHooks.Regions.class,"net.minecraft.client.renderer.chunk.SectionRenderDispatcher$RenderSection",PreviewHooks.Sections.class,"net.minecraft.client.multiplayer.ClientChunkCache",PreviewHooks.EmptySections.class,"net.minecraft.client.multiplayer.ClientPacketListener",PreviewHooks.Listener.class,"net.minecraft.client.renderer.chunk.RenderSectionRegion",PreviewHooks.Tint.class,"net.minecraft.world.level.chunk.ChunkSource",PreviewHooks.LightSource.class);
     for(var pair:names.entrySet())if(!pair.getValue().isAssignableFrom(Class.forName(pair.getKey())))throw new IllegalStateException("preview Mixin missing: "+pair.getKey());checked=true;
+   }
+   if(mc.screen instanceof net.minecraft.client.gui.screens.BackupConfirmScreen backup && backup.getTitle().getString().equals(net.minecraft.network.chat.Component.translatable("selectWorld.backupQuestion.experimental").getString())){
+    if(!Files.isRegularFile(Path.of("saves","preview-fixture","level.dat")))throw new IllegalStateException("disposable fixture missing");
+    for(var widget:backup.children())if(widget instanceof net.minecraft.client.gui.components.Button button && button.getMessage().getString().equals(net.minecraft.network.chat.Component.translatable("selectWorld.backupJoinSkipButton").getString())){button.onPress();return;}
    }
    var server=mc.getSingleplayerServer();if(mc.level==null||mc.player==null||server==null)return;
    if(!queued){queued=true;UUID player=mc.player.getUUID();server.execute(()->{
