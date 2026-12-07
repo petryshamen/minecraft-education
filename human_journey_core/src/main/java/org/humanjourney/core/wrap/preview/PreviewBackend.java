@@ -7,6 +7,7 @@ public final class PreviewBackend implements PreviewPool.Backend{
  private static final net.minecraftforge.registries.DeferredRegister<TicketType> TYPES=net.minecraftforge.registries.DeferredRegister.create(net.minecraft.core.registries.Registries.TICKET_TYPE,"human_journey_core");
  private static final net.minecraftforge.registries.RegistryObject<TicketType> TYPE=TYPES.register("seam_preview",()->new TicketType(0,false,TicketType.TicketUse.LOADING));
  public static void register(net.minecraftforge.eventbus.api.bus.BusGroup group){TYPES.register(group);}
+ private static final java.util.concurrent.Semaphore READS=new java.util.concurrent.Semaphore(PreviewPolicy.MAX_PROOFS);
  private static final class EmptySourceColumn extends IllegalStateException{}
  private final ServerLevel level;private final Set<PreviewPool.Key> held=new HashSet<>();
  public PreviewBackend(ServerLevel level){this.level=level;}
@@ -20,13 +21,19 @@ public final class PreviewBackend implements PreviewPool.Backend{
  public CompletableFuture<String> prove(PreviewPool.Key key){
   if(!EarthProtection.active(level)||!EarthProtection.ready())return CompletableFuture.completedFuture("PROTECTION_NOT_READY");
   if(!(level.getChunkSource().chunkMap instanceof EarthAccess access))return CompletableFuture.completedFuture("NATIVE_STORAGE_BRIDGE_MISSING");
+  CompletableFuture<String> result=new CompletableFuture<>();
   CompletableFuture<String> chain=CompletableFuture.completedFuture("");
   for(var r:requirements(new ChunkPos(key.x(),key.z())).entrySet())chain=chain.thenCompose(error->{
+   if(result.isDone())return CompletableFuture.completedFuture("PROOF_CANCELLED");
    if(!error.isEmpty())return CompletableFuture.completedFuture(error);
-   return EarthProtection.inspect(access,r.getKey(),r.getValue()).thenApply(p->p.valid()?"":r.getKey()+" "+p.reason()+" stored="+p.stored()+" required="+p.required());
+   if(!READS.tryAcquire())return CompletableFuture.completedFuture("GLOBAL_STORAGE_READ_BUDGET");
+   try{return EarthProtection.inspect(access,r.getKey(),r.getValue()).whenComplete((proof,failure)->READS.release()).thenApply(p->p.valid()?"":r.getKey()+" "+p.reason()+" stored="+p.stored()+" required="+p.required());}
+   catch(Throwable failure){READS.release();return CompletableFuture.failedFuture(failure);}
   });
-  return chain;
+  chain.whenComplete((answer,failure)->{if(failure!=null)result.completeExceptionally(failure);else result.complete(answer);});
+  return result;
  }
+ public static int activeReads(){return PreviewPolicy.MAX_PROOFS-READS.availablePermits();}
  public void acquire(PreviewPool.Key key){if(held.add(key))level.getChunkSource().addTicketWithRadius(TYPE.get(),new ChunkPos(key.x(),key.z()),0);}
  public boolean ready(PreviewPool.Key key){var chunk=level.getChunkSource().getChunkNow(key.x(),key.z());return chunk!=null&&chunk.getPersistedStatus()==ChunkStatus.FULL&&chunk.isLightCorrect();}
  public byte[] snapshot(PreviewPool.Key key){LevelChunk chunk=level.getChunkSource().getChunkNow(key.x(),key.z());if(chunk==null||chunk.getPersistedStatus()!=ChunkStatus.FULL)throw new IllegalStateException("native FULL residency lost");if(!ExistingDestination.hasTerrain(chunk))throw new EmptySourceColumn();return PreviewPackets.encode(new ClientboundLevelChunkWithLightPacket(chunk,level.getChunkSource().getLightEngine(),null,null),level.registryAccess());}

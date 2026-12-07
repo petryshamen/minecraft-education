@@ -80,7 +80,7 @@ public final class PreviewServer{
  public static String diagnostics(){
   var details=new ArrayList<String>();
   for(var s:sessions.values()){long ready=0,bad=0,latency=0;var problems=new ArrayList<String>();for(var c:s.cells){var e=pool==null?null:pool.get(new PreviewPool.Key(c.canonicalX(),c.z()));if(e==null){bad++;continue;}if(e.ready())ready++;if(!e.failure.isEmpty()){bad++;if(problems.size()<4)problems.add(e.key+":"+e.failure);}latency=Math.max(latency,e.readyMillis);}details.add("canonicalXZ="+s.player.getX()+","+s.player.getZ()+" epoch="+s.epoch+" footprint="+s.cells.size()+" radius="+s.radius+" ready="+ready+" rejected="+bad+" max_prepare_ms="+latency+" failure="+s.failure+" client="+s.report+" problems="+problems);}
-  return "visual_elements=terrain+water entities=unsupported block_entities=unsupported snapshots=budgeted-full-refresh preview="+last+" exclusive="+exclusive+" jvm_opt_in="+PreviewPolicy.jvmOptIn()+" sessions="+sessions.size()+" canonical_leases="+(pool==null?0:pool.size())+" loading_only_tickets="+(pool==null?0:pool.tickets())+" serialized_cache_bytes="+(pool==null?0:pool.bytes())+" "+details;
+  return "visual_elements=terrain+water entities=unsupported block_entities=unsupported snapshots=budgeted-full-refresh preview="+last+" exclusive="+exclusive+" jvm_opt_in="+PreviewPolicy.jvmOptIn()+" sessions="+sessions.size()+" canonical_leases="+(pool==null?0:pool.size())+" storage_reads="+PreviewBackend.activeReads()+" loading_only_tickets="+(pool==null?0:pool.tickets())+" serialized_cache_bytes="+(pool==null?0:pool.bytes())+" "+details;
  }
  private PreviewServer(){}
 }
