@@ -10,6 +10,7 @@ public final class PreviewClient{
  private static UUID session;private static long epoch,ticks,lastPlan,lastAck,bytes;private static volatile ClientLevel owner;private static int radius;private static String failure="";
  private static final AtomicLong LOOKUPS=new AtomicLong(),MESHES=new AtomicLong();
  public static void register(){
+  if(Boolean.getBoolean("humanjourney.previewClientSmoke"))com.mojang.logging.LogUtils.getLogger().info("PREVIEW_CLIENT_REGISTERED jvm_opt_in={}",PreviewPolicy.jvmOptIn());
   PreviewNetwork.receiver(PreviewClient::plan,PreviewClient::part);
   if(Boolean.getBoolean("humanjourney.previewClientSmoke"))TickEvent.RenderTickEvent.Post.BUS.addListener(e->PreviewClientSmoke.tick());
   TickEvent.ClientTickEvent.Post.BUS.addListener(e->{ticks++;var mc=Minecraft.getInstance();if(owner!=null&&(owner!=mc.level||mc.player==null||ticks-lastPlan>120))clear();if(owner!=null&&ticks%40==0)report(lastAck,true,"");});
