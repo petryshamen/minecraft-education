@@ -70,7 +70,9 @@ public final class PreviewClientSmoke{
   var exists=type.getDeclaredMethod("doesChunkExistAt",long.class);exists.setAccessible(true);long neighbor=net.minecraft.core.SectionPos.asLong(-769,4,6);
   // Native padding must already be light-ready. No alias readiness is used as the baseline.
   if(!mc.level.getLightEngine().lightOnInColumn(net.minecraft.core.SectionPos.getZeroNode(neighbor)))return false;
-  var region=new net.minecraft.client.renderer.chunk.RenderSectionRegion(mc.level,0,0,0,new net.minecraft.client.renderer.chunk.SectionCopy[27]);
+  Object copies=java.lang.reflect.Array.newInstance(Class.forName("net.minecraft.client.renderer.chunk.SectionCopy"),27);
+  var regionConstructor=net.minecraft.client.renderer.chunk.RenderSectionRegion.class.getDeclaredConstructor(net.minecraft.world.level.Level.class,int.class,int.class,int.class,copies.getClass());regionConstructor.setAccessible(true);
+  var region=(net.minecraft.world.level.BlockAndTintGetter)regionConstructor.newInstance(mc.level,0,0,0,copies);
   var aliasPos=new net.minecraft.core.BlockPos(-12303,80,97);
   if(region.getBrightness(net.minecraft.world.level.LightLayer.SKY,aliasPos)!=PreviewClient.brightness(net.minecraft.world.level.LightLayer.SKY,aliasPos))throw new IllegalStateException("renderer-only alias light path missing");
   canonicalReference=canonical;canonicalLight=lightDigest(mc,-768,6);paddingLight=lightDigest(mc,-769,6);

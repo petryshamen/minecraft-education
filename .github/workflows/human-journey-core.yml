@@ -28,7 +28,7 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon test build runData
-          HJ_NATIVE_PREVIEW_REQUIREMENTS=build/test-results/preview-route-native.json python3 -B -m unittest discover -s ../tools/earth_border_audit/tests -p test_preview_route.py -v
+          HJ_NATIVE_PREVIEW_REQUIREMENTS=build/test-results/preview-route-native.json python3 -B -m unittest discover -s tools -p test_preview_route.py -v
           grep -R 'WATER_MIXIN_SMOKE_OK' build/datagen-smoke/logs/latest.log
           grep -R 'WATER_STATE_SMOKE_OK' build/datagen-smoke/logs/latest.log
           grep -R 'SALT_PURIFIER_SMOKE_OK' build/datagen-smoke/logs/latest.log

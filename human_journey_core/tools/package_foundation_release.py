@@ -32,9 +32,6 @@ release=dict(preview_server=preview_server,preview_client_startup=preview_client
 source=out/f'HumanJourneyCore-{version}-source.zip'
 exclude={'build','releases','.gradle','.gradle-user-home','.gradle-project-cache','.tmp','.java-user-home','.hj','logs','__pycache__'}
 files=[(str(Path('human_journey_core')/p.relative_to(root)).replace('\\','/'),p.read_bytes()) for p in root.rglob('*') if p.is_file() and not any(part in exclude for part in p.relative_to(root).parts)]
-for relative in ('preview_route.py','tests/test_preview_route.py'):
-    p=root.parent/'tools/earth_border_audit'/relative
-    files.append(('tools/earth_border_audit/'+relative,p.read_bytes()))
 files.append(('.github/workflows/human-journey-core.yml',(root.parent/'.github/workflows/human-journey-core.yml').read_bytes()))
 archive(source,files)
 example=root/'example-world-wrap-datapack'
@@ -44,7 +41,7 @@ preview=root/'example-seam-preview-datapack'
 previewPack=out/f'HumanJourneyCore-{version}-preview-example.zip'
 archive(previewPack,[(str(p.relative_to(preview)).replace(chr(92),'/'),p.read_bytes()) for p in preview.rglob('*') if p.is_file()])
 bundle=out/f'HumanJourneyCore-{version}-build.zip'
-bundleFiles=[('preview_route.py',(root.parent/'tools/earth_border_audit/preview_route.py').read_bytes()),('SEAM-VIEW-TEST-ROUTE.json',(root/'docs/SEAM-VIEW-TEST-ROUTE.json').read_bytes()),(runtime.name,runtime.read_bytes()),(previewPack.name,previewPack.read_bytes()),('SEAM-VIEW-PREVIEW.md',(root/'docs/SEAM-VIEW-PREVIEW.md').read_bytes()),(source.name,source.read_bytes()),(pack.name,pack.read_bytes()),('verification.json',(out/'verification.json').read_bytes()),('WORLD-WRAP-FOUNDATION.md',(root/'docs/WORLD-WRAP-FOUNDATION.md').read_bytes())]
+bundleFiles=[('preview_route.py',(root/'tools/preview_route.py').read_bytes()),('SEAM-VIEW-TEST-ROUTE.json',(root/'docs/SEAM-VIEW-TEST-ROUTE.json').read_bytes()),(runtime.name,runtime.read_bytes()),(previewPack.name,previewPack.read_bytes()),('SEAM-VIEW-PREVIEW.md',(root/'docs/SEAM-VIEW-PREVIEW.md').read_bytes()),(source.name,source.read_bytes()),(pack.name,pack.read_bytes()),('verification.json',(out/'verification.json').read_bytes()),('WORLD-WRAP-FOUNDATION.md',(root/'docs/WORLD-WRAP-FOUNDATION.md').read_bytes())]
 internal=''.join(f'{hashlib.sha256(data).hexdigest()}  {name}\n' for name,data in bundleFiles)
 archive(bundle,bundleFiles+[('SHA256SUMS.txt',internal.encode())])
 checks=''.join(f'{digest(p)}  {p.name}\n' for p in (runtime,source,pack,previewPack,bundle,out/'verification.json'))

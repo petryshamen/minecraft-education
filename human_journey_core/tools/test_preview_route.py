@@ -1,6 +1,6 @@
 import importlib.util,json,os,tempfile,unittest
 from pathlib import Path
-spec=importlib.util.spec_from_file_location("preview_route",Path(__file__).resolve().parents[1]/"preview_route.py");m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+spec=importlib.util.spec_from_file_location("preview_route",Path(__file__).resolve().parent/"preview_route.py");m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 class PreviewRouteTest(unittest.TestCase):
  def fixture(self,path):
   (path/"summary.json").write_text(json.dumps({"read_only":{"verification_complete":True,"changed_files":[]},"world":{"snapshot_fingerprint":"synthetic"}}))
