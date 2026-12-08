@@ -18,6 +18,26 @@ class PreviewNativeTest{
   byte[] light=new byte[2048];Arrays.fill(light,(byte)0xff);when(sky.getDataLayerData(any(SectionPos.class))).thenReturn(new DataLayer(light));when(block.getDataLayerData(any(SectionPos.class))).thenReturn(new DataLayer());
   return new ClientboundLevelChunkWithLightPacket(source,engine,null,null);
  }
+ @Test void rendererLightSnapshotIsDetachedAndImmutable(){
+  var data=mock(ClientboundLightUpdatePacketData.class);var sky=new BitSet();sky.set(1);var empty=new BitSet();empty.set(0);
+  byte[] values=new byte[2048];Arrays.fill(values,(byte)0xab);
+  when(data.getSkyYMask()).thenReturn(sky);when(data.getEmptySkyYMask()).thenReturn(empty);when(data.getSkyUpdates()).thenReturn(List.of(values));when(data.getBlockYMask()).thenReturn(new BitSet());when(data.getEmptyBlockYMask()).thenReturn(new BitSet());when(data.getBlockUpdates()).thenReturn(List.of());
+  var snapshot=PreviewLightSnapshot.decode(data,-1,3);Arrays.fill(values,(byte)0);
+  assertEquals(11,snapshot.value(LightLayer.SKY,0,0,0));assertEquals(10,snapshot.value(LightLayer.SKY,1,0,0));assertEquals(0,snapshot.value(LightLayer.SKY,0,-1,0));assertEquals(15,snapshot.value(LightLayer.SKY,0,32,0));assertEquals(0,snapshot.value(LightLayer.BLOCK,0,0,0));
+ }
+ @Test void lightSnapshotRejectsMalformedMasks(){
+  var data=mock(ClientboundLightUpdatePacketData.class);var bad=new BitSet();bad.set(34);when(data.getSkyYMask()).thenReturn(bad);when(data.getEmptySkyYMask()).thenReturn(new BitSet());when(data.getSkyUpdates()).thenReturn(List.of());
+  assertThrows(IllegalArgumentException.class,()->PreviewLightSnapshot.decode(data,-5,26));assertThrows(IllegalArgumentException.class,()->PreviewLightSnapshot.decode(data,-5,35));
+ }
+ @Test void exportExactNativePreviewRouteContract()throws Exception{
+  var result=new LinkedHashMap<String,Object>();
+  for(var side:List.of("east","west")){
+   var merged=new HashMap<ChunkPos,ChunkStatus>();for(var cell:PreviewPolicy.footprint(side.equals("east")?767:-768,-124,4))for(var r:PreviewBackend.requirements(new ChunkPos(cell.canonicalX(),cell.z())).entrySet())merged.merge(r.getKey(),r.getValue(),(a,b)->a.isAfter(b)?a:b);
+   assertEquals(78,merged.size());assertEquals(55,merged.values().stream().filter(s->s==ChunkStatus.FULL).count());assertTrue(merged.values().stream().allMatch(s->s==ChunkStatus.FULL||s==ChunkStatus.INITIALIZE_LIGHT));
+   result.put(side,merged.entrySet().stream().sorted(java.util.Comparator.comparingInt((Map.Entry<ChunkPos,ChunkStatus> e)->e.getKey().x).thenComparingInt(e->e.getKey().z)).map(e->Map.of("x",e.getKey().x,"z",e.getKey().z,"required",e.getValue().toString())).toList());
+  }
+  var output=java.nio.file.Path.of(System.getProperty("humanjourney.projectDir"),"build","test-results","preview-route-native.json");java.nio.file.Files.createDirectories(output.getParent());java.nio.file.Files.writeString(output,new com.google.gson.Gson().toJson(result));
+ }
  @Test void nativeChunkLightCodecAndDetachedAliasCopy(){
   var l=level();var canonical=new LevelChunk(l,new ChunkPos(-768,6));canonical.getSections()[8].setBlockState(1,1,1,Blocks.GOLD_BLOCK.defaultBlockState());canonical.getSections()[8].setBlockState(2,1,1,Blocks.WATER.defaultBlockState());
   var original=packet(canonical);byte[] data=PreviewPackets.encode(original,registries);var decoded=PreviewPackets.decode(data,registries);assertEquals(-768,decoded.getX());assertEquals(6,decoded.getZ());assertEquals(original.getLightData().getSkyYMask(),decoded.getLightData().getSkyYMask());assertArrayEquals(original.getLightData().getSkyUpdates().getFirst(),decoded.getLightData().getSkyUpdates().getFirst());

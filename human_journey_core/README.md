@@ -1,6 +1,6 @@
-# Human Journey Core 0.20.1 — experimental seam terrain preview
+# Human Journey Core 0.20.2 — experimental seam terrain preview
 
-Native terrain/water aliases beyond either Earth X edge, isolated from gameplay and normal client storage. Disabled by default; requires only a separate enabled test-world preview pack alongside the valid World Wrap manifest. No custom JVM launch arguments are needed. Rendering hooks are installed at startup but remain dormant outside an active preview. **No seamless movement, alias interactions, entity mirroring or Xaero map repetition.** Read [activation, limits and manual tests](docs/SEAM-VIEW-PREVIEW.md). Existing schema 2 PHYSICAL operation is preserved when preview is off.
+0.20.2 fixes native-neighbour gating and isolates alias lighting from native chunks/padding; includes a saved-FULL test route and audit-report checker. Native terrain/water aliases beyond either Earth X edge, isolated from gameplay and normal client storage. Disabled by default; requires only a separate enabled test-world preview pack alongside the valid World Wrap manifest. No custom JVM launch arguments are needed. Rendering hooks are installed at startup but remain dormant outside an active preview. **No seamless movement, alias interactions, entity mirroring or Xaero map repetition.** Read [activation, limits and manual tests](docs/SEAM-VIEW-PREVIEW.md). Existing schema 2 PHYSICAL operation is preserved when preview is off.
 
 # Human Journey Core 0.19.1
 

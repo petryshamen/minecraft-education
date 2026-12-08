@@ -1,3 +1,7 @@
+# 0.20.2
+- Keep native neighbour readiness and chunk/light/unload handling intact when alias requests fail; move alias light into renderer-only snapshots, with native-light cleanup regression checks.
+- Document a saved-FULL route at Z=-1976, view distance 4, verified from the existing offline audit; add a bounded report postprocessor and exact native footprint cross-check. No world scan, terrain completion or gameplay changes.
+
 # 0.20.1
 - Activate the experimental terrain preview through the existing datapack resources alone; remove the client/server JVM opt-in.
 - Keep compatible native rendering hooks dormant until an active server-owned preview, preserving physical-transfer exclusion, Earth Protection and cleanup.

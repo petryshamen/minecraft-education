@@ -5,7 +5,7 @@ import org.spongepowered.asm.mixin.*;import org.spongepowered.asm.mixin.injectio
 public abstract class PreviewSectionMixin implements PreviewHooks.Sections{
  @Shadow private long sectionNode;
  @Inject(method="doesChunkExistAt",at=@At("HEAD"),cancellable=true)
- private void hjPreview$neighbors(long section,CallbackInfoReturnable<Boolean> ci){int x=SectionPos.x(section),z=SectionPos.z(section);if(PreviewClient.owns(x,z))ci.setReturnValue(PreviewClient.ready(x,z));}
+ private void hjPreview$neighbors(long section,CallbackInfoReturnable<Boolean> ci){int x=SectionPos.x(section),z=SectionPos.z(section);if(PreviewClient.ready(x,z))ci.setReturnValue(true);}
  @Inject(method="setSectionMesh",at=@At("RETURN"))
  private void hjPreview$mesh(CallbackInfo ci){PreviewClient.mesh(sectionNode);}
 }

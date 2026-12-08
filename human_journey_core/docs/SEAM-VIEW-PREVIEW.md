@@ -1,11 +1,11 @@
-# Opposite-side terrain preview — Core 0.20.1
+# Opposite-side terrain preview — Core 0.20.2
 
 This is an original HJ **terrain/water visual prototype**, not seamless traversal. Matching Minecraft 1.21.8 / Forge 58.1.18 clients and server are required. Physical transfers remain available when preview is off. No Xaero implementation was changed, no terrain preparation/repair is performed, and no production pack or world is installed automatically.
 
 ## Enable only in a separate Earth world copy
-1. Manually install Core 0.20.1 on the test client and test server.
+1. Manually install Core 0.20.2 on the test client and test server.
 2. Set both client render distance and server view-distance to **2–8 chunks**; start with **6** or **4**. Higher effective distances are explicitly rejected rather than silently truncated.
-3. Install the separate `HumanJourneyCore-0.20.1-preview-example.zip` in the copied world's datapacks. It provides the unchanged schema 2 PHYSICAL world_wrap.json plus the following development-only resource:
+3. Install the separate `HumanJourneyCore-0.20.2-preview-example.zip` in the copied world's datapacks. It provides the unchanged schema 2 PHYSICAL world_wrap.json plus the following development-only resource:
 ```json
 {
   "schema_version": 1,
@@ -30,7 +30,7 @@ Native ClientboundLevelChunkWithLightPacket STREAM_CODEC carries sections, biome
 
 The client creates detached LevelChunks at alias positions in a separate cache. It never installs aliases into ClientChunkCache.Storage, never calls ClientLevel.onChunkLoaded and never posts Forge chunk-load events for aliases. General world reads, ray casts and interaction targets therefore do not see the preview blocks. Earth Protection also rejects authoritative outside writes/positions.
 
-Only the native RenderRegionCache section-copy path, render-neighbor readiness, renderer empty-section view, light-source lookup, and native biome tint path can use aliases. Lighting uses the native client applyLightData/enableChunkLight path at alias positions. Native outside void-padding packets are suppressed only for owned preview columns after main-thread dispatch, so they cannot erase alias lighting. Removal performs the native light/dirty-section cleanup. Mesh installation and renderer-copy counters are observable; they are not proof that a particular pixel was visible.
+Only the native RenderRegionCache section-copy path, render-neighbor readiness, renderer empty-section view, renderer-only brightness lookup, and native biome tint path can use aliases. Light masks/arrays are copied into immutable renderer-only snapshots. RenderSectionRegion brightness methods consult those snapshots for alias cells and use native lighting for everything else. The preview never queues, enables, clears or updates sections in the world's native light engine. Native chunk, light and unload packets always run normally, including outside void padding. Removal invalidates render meshes but does not clear native light. Mesh installation and renderer-copy counters are observable; they are not proof that a particular pixel was visible.
 
 Terrain changes are sent as budgeted replacement snapshots, not per-block alias delta packets. A source failure removes the corresponding allowed alias once any outstanding snapshot has drained. Retreat, disconnect, dimension change, resource disable, timeout and server stop clear views and owned leases. Cancelled proofs stop scheduling further dependency reads; already-issued reads retain a global permit until completion. Configuration changes wait for existing physical transfers/observation watches; preview and physical crossing never own movement simultaneously.
 
@@ -66,7 +66,30 @@ Test:
 7. Visit a missing/CARVERS/corrupt destination: diagnostics must identify rejection, with no terrain completion or fake replacement.
 8. Check native water/biome colors, lighting at day/night, mesh rebuilds and both seams at several GUI/render settings. Entity/block-entity/Xaero visuals are outside this test's supported elements.
 
-Automated native server checks use disposable CI terrain only. The connected client check opens a copied disposable CI world, uses the real integrated server and preview channel, and waits for decoded aliases, renderer section-copy lookups and installed native meshes at BOTH seams after the loading screen closes. It verifies six transformed native targets without a preview launch flag, dormant vanilla fallback before activation, and alias/ticket cleanup after disabling the fixture preview resource and reloading. It does not assess pixels or claim manual visual/gameplay acceptance; that acceptance belongs to the user.
+Automated native server checks use disposable CI terrain only. The connected client check opens a copied disposable CI world, uses the real integrated server and preview channel, and waits for decoded aliases, renderer section-copy lookups and installed native meshes at BOTH seams after the loading screen closes. It verifies four transformed native targets without a preview launch flag, dormant vanilla fallback before activation, and alias/ticket cleanup after disabling the fixture preview resource and reloading. It does not assess pixels or claim manual visual/gameplay acceptance; that acceptance belongs to the user.
 
 ## Next phase
 After manual visual acceptance on a known FULL strip, design a separately negotiated presentation-frame movement/interaction protocol with canonical reach/collision validation, acknowledged coordinate rebasing, native entity/vehicle replication and rollback. Keep the physical fallback mutually exclusive. This release does not authorise terrain completion or seamless gameplay.
+
+## 0.20.2 visibility correction and verified saved-data route
+The old neighbour hook returned false for a planned but unready alias. Minecraft 1.21.8 calls that method for all eight horizontal neighbours of a canonical render section. That could prevent canonical meshes from compiling. The old packet hooks could discard void-padding packets before any alias arrived; alias cleanup also disabled that padding column's native light, which the same native neighbour gate requires. These are verified code-level failure mechanisms, not proof that every invisible chunk in the user's session had this cause.
+
+The new neighbour hook is additive: a ready alias may satisfy a renderer neighbour, but a missing/rejected alias never forces false. Native packet handlers are no longer intercepted. Alias light is isolated in render snapshots, so rejected requests and cache cleanup cannot remove native chunks/light. The disposable connected-client test exercises native canonical/padding light digests, neighbour readiness with a controlled no-data/rejected plan, native unload/chunk handler passthrough and cleanup. It also still checks both alias seam meshes. No claim of visual gameplay acceptance is made.
+
+Use the saved-data route from [SEAM-VIEW-TEST-ROUTE.json](SEAM-VIEW-TEST-ROUTE.json):
+- Client render distance AND server view-distance: **4**.
+- Eastern viewing point: **X=12280, Z=-1976** (chunk 767,-124), look east.
+- Western viewing point: **X=-12280, Z=-1976** (chunk -768,-124), look west.
+- Choose a safe flight height manually; the metadata audit does not certify Y, support or collision.
+- Each direction has 55 alias targets and 23 loading-halo cells. All 78 are saved FULL in the audited snapshot. Eastern view sources X chunks [-768,-763]; western view sources [762,767]; both require Z chunks [-130,-118], inclusive.
+- Evidence: audit snapshot dated **2026-12-05**, fingerprint `d020cfef5b8a2d09`, metadata SHA-256 `7c4ab81625c2f35e3c509354b01b6866e7ca17beeafdb9e27500269544a51164`. This is a proof about that saved snapshot, not certification of a different/current copy or runtime light readiness.
+- At the viewing point, expect the requested footprint to be 55; a different player chunk/view distance changes the footprint. Wait for native loading and diagnostics. FULL alone still does not certify `isLightCorrect`, nonempty imported terrain, client receipt or pixels.
+
+If the tested save differs, use the existing auditor on a **stopped offline copy** for this small strip only (replace the example paths):
+```powershell
+python -X utf8 -B earth_border_audit.py --world "D:\\Earth-offline-copy" --offline-copy --output "D:\\HJ-preview-route-audit" --z-min-chunk -130 --z-max-chunk -117 --strip-chunks 8 --require-status full
+python -X utf8 -B preview_route.py --audit-dir "D:\\HJ-preview-route-audit" --centre-chunk-z -124 --radius 4
+```
+The auditor may return 1 because extra sampled cells are incomplete; the postprocessor checks the exact preview footprint and reports specific failures. It reads existing audit JSONL only, retains only the necessary cells, and never reads/modifies a world. A successful result means `saved_requirements_satisfied=true` for both sides. Its dependency union is tested against an export from the exact native Forge loading pyramid; it is not the old physical-arrival route profile. No full-world audit, chunk completion or repair is required.
+
+Manual retest: first revisit the original all-rejected location and confirm canonical ground remains rendered; then try the verified snapshot route above in both directions. Retreat/disable preview and verify canonical ground and lighting remain. Report any remaining invisible terrain with canonical X/Z, diagnostics and renderer/mod details. Seamless movement remains disabled.

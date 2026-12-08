@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "core_reference": "0.20.2",
+  "centre_chunk_z": -124,
+  "player_z": -1976,
+  "view_distance_chunks": 4,
+  "test_x": {
+    "east": 12280,
+    "west": -12280
+  },
+  "saved_requirements_satisfied": true,
+  "sides": {
+    "east": {
+      "saved_requirements_satisfied": true,
+      "target_columns": 55,
+      "dependency_union_columns": 78,
+      "required_counts": {
+        "full": 55,
+        "initialize_light": 23
+      },
+      "persisted_counts": {
+        "minecraft:full": 78
+      },
+      "x_range_inclusive": [
+        -768,
+        -763
+      ],
+      "z_range_inclusive": [
+        -130,
+        -118
+      ],
+      "failures": []
+    },
+    "west": {
+      "saved_requirements_satisfied": true,
+      "target_columns": 55,
+      "dependency_union_columns": 78,
+      "required_counts": {
+        "full": 55,
+        "initialize_light": 23
+      },
+      "persisted_counts": {
+        "minecraft:full": 78
+      },
+      "x_range_inclusive": [
+        762,
+        767
+      ],
+      "z_range_inclusive": [
+        -130,
+        -118
+      ],
+      "failures": []
+    }
+  },
+  "evidence": {
+    "audit_timestamp_utc": "2026-12-05T21:01:33.675531+00:00",
+    "snapshot_fingerprint": "d020cfef5b8a2d09",
+    "chunk_metadata_sha256": "7c4ab81625c2f35e3c509354b01b6866e7ca17beeafdb9e27500269544a51164",
+    "source": "existing offline audit metadata; no world read or modified",
+    "retained_chunk_records": 156
+  },
+  "runtime_readiness": "unknown: native loading, isLightCorrect, nonempty terrain, server delivery and actual pixels still require runtime/manual checks"
+}
