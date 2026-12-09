@@ -1,0 +1,6 @@
+30daa1420e725ed8c5b3a17248e8ce8605098dc10c194c2f46f2868078a22321  human_journey_core-0.20.3.jar
+cbf1336d455ab3b2cbebd501128ba6be334e726c6abcb76c36abc707cc64dfad  HumanJourneyCore-0.20.3-source.zip
+b045aa01945de4524e3d286acf06ce8ecc5ba693e84dfb433fb92a6d24604192  HumanJourneyCore-0.20.3-world-wrap-example.zip
+738f15dcf39f29b63da3957d2db4c12ff9ca44e22a9ddd5649143983defc6ce9  HumanJourneyCore-0.20.3-preview-example.zip
+478f9e29832c6fc1a69058c257274e3500a50bce8ed6307eba683d549533d03f  HumanJourneyCore-0.20.3-build.zip
+72d4031e11a65b997d5f8dc60bfc6a2ffe263a0977fe100d347bfa583c83e97b  verification.json
