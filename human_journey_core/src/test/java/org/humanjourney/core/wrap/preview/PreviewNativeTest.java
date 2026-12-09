@@ -38,6 +38,12 @@ class PreviewNativeTest{
   }
   var output=java.nio.file.Path.of(System.getProperty("humanjourney.projectDir"),"build","test-results","preview-route-native.json");java.nio.file.Files.createDirectories(output.getParent());java.nio.file.Files.writeString(output,new com.google.gson.Gson().toJson(result));
  }
+ @Test void equivalentNativeVisualPacketDoesNotRerollRevision(){
+  var packet=packet(new LevelChunk(level(),new ChunkPos(-768,6)));byte[] a=PreviewPackets.encode(packet,registries);var decoded=PreviewPackets.decode(a,registries);byte[] b=PreviewPackets.encode(decoded,registries);assertTrue(PreviewPackets.visualEquivalent(a,b,registries));
+ }
+ @Test void progressReportRoundTrips(){
+  var b=new RegistryFriendlyByteBuf(Unpooled.buffer(),registries);try{var r=new PreviewNetwork.Report(UUID.randomUUID(),4,true,7,2,200,4,8,"",3,7,2,1,1,3,0,"retained",120);PreviewNetwork.REPORT.encode(b,r);assertEquals(r,PreviewNetwork.REPORT.decode(b));}finally{b.release();}
+ }
  @Test void nativeChunkLightCodecAndDetachedAliasCopy(){
   var l=level();var canonical=new LevelChunk(l,new ChunkPos(-768,6));canonical.getSections()[8].setBlockState(1,1,1,Blocks.GOLD_BLOCK.defaultBlockState());canonical.getSections()[8].setBlockState(2,1,1,Blocks.WATER.defaultBlockState());
   var original=packet(canonical);byte[] data=PreviewPackets.encode(original,registries);var decoded=PreviewPackets.decode(data,registries);assertEquals(-768,decoded.getX());assertEquals(6,decoded.getZ());assertEquals(original.getLightData().getSkyYMask(),decoded.getLightData().getSkyYMask());assertArrayEquals(original.getLightData().getSkyUpdates().getFirst(),decoded.getLightData().getSkyUpdates().getFirst());

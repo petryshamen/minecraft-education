@@ -2,6 +2,38 @@ package org.humanjourney.core.wrap.preview.client;
 import java.nio.file.*;import java.util.*;import net.minecraft.client.Minecraft;import org.humanjourney.core.wrap.preview.*;
 /** DEV ONLY, excluded from runtime JAR. Connected disposable integrated-server render test. */
 public final class PreviewClientSmoke{
+ private static net.minecraft.world.level.BlockAndTintGetter heldRegion;private static int heldLight;private static long ackTarget,stableTick,stableGeneration,refreshBefore,meshBefore,dirtyBefore;private static volatile boolean retryObserved,taskDone;private static volatile Throwable taskError;private static int stabilityStep;private static boolean stationaryOk,refreshOk,retreatOk,reapproachOk,idleOk,reloadOk;
+ public static boolean suppressAck(long id){if(id<=0)return false;if(ackTarget==0)ackTarget=id;return id==ackTarget&&!retryObserved;}
+ public static void observePart(PreviewNetwork.Part p){if(p.transfer()==ackTarget&&p.index()==0)retryObserved=true;}
+ private static long clientTicks()throws Exception{var f=PreviewClient.class.getDeclaredField("ticks");f.setAccessible(true);return f.getLong(null);}
+ private static void move(Minecraft mc,double x){var server=mc.getSingleplayerServer();UUID id=mc.player.getUUID();server.execute(()->{var p=server.getPlayerList().getPlayer(id);var pose=new net.minecraft.world.entity.PositionMoveRotation(new net.minecraft.world.phys.Vec3(x,p.getY(),100),net.minecraft.world.phys.Vec3.ZERO,-90,20);p.teleportSetPosition(pose,Set.of());p.connection.teleport(pose,Set.of());p.connection.resetPosition();});}
+ private static boolean stability(Minecraft mc,Map<String,Long> observations)throws Exception{
+  if(taskError!=null)throw new IllegalStateException("stability fixture task failed",taskError);
+  if(stabilityStep==0){
+   if(!PreviewClient.ready(768,6)||observations.get("meshes_installed")==0)return false;
+   stableTick=clientTicks();stableGeneration=observations.get("cache_generation");dirtyBefore=observations.get("invalidations");
+   var last=PreviewClient.class.getDeclaredField("lastPlan");last.setAccessible(true);last.setLong(null,stableTick-200);
+   var maintenance=PreviewClient.class.getDeclaredMethod("maintenance");maintenance.setAccessible(true);maintenance.invoke(null);
+   if(!PreviewClient.ready(768,6)||PreviewClient.observations().get("cache_generation")!=stableGeneration)throw new IllegalStateException("late heartbeat cleared warm alias");idleOk=true;
+   taskDone=false;var server=mc.getSingleplayerServer();server.execute(()->server.reloadResources(server.getPackRepository().getSelectedIds()).whenComplete((v,e)->{taskError=e;taskDone=true;}));stabilityStep=1;return false;
+  }
+  if(stabilityStep==1||stabilityStep==2)if(!PreviewClient.ready(768,6)||observations.get("cache_generation")!=stableGeneration)throw new IllegalStateException("stationary/refresh view reset");
+  if(stabilityStep==1){
+   if(!taskDone||!retryObserved||clientTicks()-stableTick<160)return false;stationaryOk=reloadOk=true;refreshBefore=observations.get("refresh_installs");meshBefore=observations.get("meshes_installed");stabilityStep=2;
+   heldRegion=region(mc,767,5);heldLight=heldRegion.getBrightness(net.minecraft.world.level.LightLayer.BLOCK,new net.minecraft.core.BlockPos(12291,64,97));
+   mc.getSingleplayerServer().execute(()->{try{mc.getSingleplayerServer().overworld().setBlock(new net.minecraft.core.BlockPos(-12285,64,97),net.minecraft.world.level.block.Blocks.GLOWSTONE.defaultBlockState(),2);}catch(Throwable e){taskError=e;}});return false;
+  }
+  if(stabilityStep==2){
+   var c=PreviewClient.renderChunk(768,6);if(!c.getBlockState(new net.minecraft.core.BlockPos(12291,64,97)).is(net.minecraft.world.level.block.Blocks.GLOWSTONE)||observations.get("refresh_installs")<=refreshBefore||observations.get("meshes_installed")<=meshBefore||observations.get("invalidations")<=dirtyBefore)return false;
+   if(PreviewClient.brightness(net.minecraft.world.level.LightLayer.BLOCK,new net.minecraft.core.BlockPos(12291,64,97))<=heldLight)return false;
+   if(heldRegion.getBrightness(net.minecraft.world.level.LightLayer.BLOCK,new net.minecraft.core.BlockPos(12291,64,97))!=heldLight)throw new IllegalStateException("in-flight renderer light snapshot changed");
+   refreshOk=true;stabilityStep=3;move(mc,12000);return false;
+  }
+  if(stabilityStep==3){if(observations.get("cached")!=0||!PreviewServer.diagnostics().contains("sessions=0")||!PreviewServer.diagnostics().contains("loading_only_tickets=0"))return false;retreatOk=true;stabilityStep=4;move(mc,12284);return false;}
+  if(stabilityStep==4){if(!PreviewClient.ready(768,6)||!PreviewClient.renderChunk(768,6).getBlockState(new net.minecraft.core.BlockPos(12291,64,97)).is(net.minecraft.world.level.block.Blocks.GLOWSTONE))return false;reapproachOk=true;stabilityStep=5;}
+  return true;
+ }
+ private static net.minecraft.world.level.BlockAndTintGetter region(Minecraft mc,int x,int z)throws Exception{Object copies=java.lang.reflect.Array.newInstance(Class.forName("net.minecraft.client.renderer.chunk.SectionCopy"),27);var constructor=net.minecraft.client.renderer.chunk.RenderSectionRegion.class.getDeclaredConstructor(net.minecraft.world.level.Level.class,int.class,int.class,int.class,copies.getClass());constructor.setAccessible(true);return (net.minecraft.world.level.BlockAndTintGetter)constructor.newInstance(mc.level,x,3,z,copies);}
  private static Object canonicalReference;private static String canonicalLight,paddingLight;private static boolean regressionChecked;private static long lastLog;private static boolean done,checked,queued;private static volatile boolean placed,reloaded;private static volatile Throwable reloadError;private static Map<String,Long> west;private static int stage;private static Map<String,Long> east;private static long began=System.nanoTime();
  public static void tick(){
   var mc=Minecraft.getInstance();if(done||mc.getWindow()==null)return;
@@ -28,7 +60,7 @@ public final class PreviewClientSmoke{
     if(!PreviewServer.diagnostics().contains("canonical_leases=0")||!PreviewServer.diagnostics().contains("loading_only_tickets=0"))throw new IllegalStateException("disabled preview leaked leases");
     if(!lightDigest(mc,-768,6).equals(canonicalLight)||!lightDigest(mc,-769,6).equals(paddingLight))return;
     if(mc.level.getChunkSource().getChunk(-768,6,net.minecraft.world.level.chunk.status.ChunkStatus.FULL,false)!=canonicalReference)throw new IllegalStateException("canonical native chunk replaced by alias cleanup");
-    var result=new LinkedHashMap<String,Object>();result.put("tested_directions",2);result.put("east_observations",east);result.put("observations",west);result.put("client_mixin_targets",4);result.put("window_width",mc.getWindow().getWidth());result.put("world_started",true);result.put("visual_gameplay_verified",false);result.put("connected_native_mesh_check",true);result.put("canonical_render_readiness",regressionChecked);result.put("failed_alias_native_packets",regressionChecked);result.put("native_light_unchanged_after_cleanup",true);result.put("datapack_only",true);result.put("dormant_hooks_checked",true);result.put("datapack_disable_cleanup",true);result.put("elapsed_ms",(System.nanoTime()-began)/1000000);
+    var result=new LinkedHashMap<String,Object>();result.put("stationary_stability",stationaryOk);result.put("ack_recovery",retryObserved);result.put("atomic_refresh",refreshOk);result.put("retreat_reapproach",retreatOk&&reapproachOk);result.put("heartbeat_late_retained",idleOk);result.put("unchanged_reload_retained",reloadOk);result.put("tested_directions",2);result.put("east_observations",east);result.put("observations",west);result.put("client_mixin_targets",4);result.put("window_width",mc.getWindow().getWidth());result.put("world_started",true);result.put("visual_gameplay_verified",false);result.put("connected_native_mesh_check",true);result.put("canonical_render_readiness",regressionChecked);result.put("failed_alias_native_packets",regressionChecked);result.put("native_light_unchanged_after_cleanup",true);result.put("datapack_only",true);result.put("dormant_hooks_checked",true);result.put("datapack_disable_cleanup",true);result.put("elapsed_ms",(System.nanoTime()-began)/1000000);
     Files.writeString(Path.of("PREVIEW_CLIENT_STARTUP_OK.json"),new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(result));
     com.mojang.logging.LogUtils.getLogger().info("PREVIEW_CLIENT_CONNECTED_OK: no preview launch flag; dormant hooks; both seam meshes; datapack-disable cleanup; pixel/manual acceptance remains false");done=true;mc.stop();return;
    }
@@ -39,6 +71,7 @@ public final class PreviewClientSmoke{
     p.teleportSetPosition(pose,Set.of());p.connection.teleport(pose,Set.of());p.connection.resetPosition();placed=true;
    });return;}
    if(!placed||mc.screen!=null)return;var observations=PreviewClient.observations();
+   if(stage==0&&!stability(mc,observations))return;
    if(observations.get("cached")==0||observations.get("renderer_lookups")==0||observations.get("meshes_installed")==0)return;
    if(!PreviewClient.ready(stage==0?768:-769,6))return;
    if(stage==0){east=Map.copyOf(observations);stage=1;placed=false;queued=false;return;}
@@ -70,9 +103,7 @@ public final class PreviewClientSmoke{
   var exists=type.getDeclaredMethod("doesChunkExistAt",long.class);exists.setAccessible(true);long neighbor=net.minecraft.core.SectionPos.asLong(-769,4,6);
   // Native padding must already be light-ready. No alias readiness is used as the baseline.
   if(!mc.level.getLightEngine().lightOnInColumn(net.minecraft.core.SectionPos.getZeroNode(neighbor)))return false;
-  Object copies=java.lang.reflect.Array.newInstance(Class.forName("net.minecraft.client.renderer.chunk.SectionCopy"),27);
-  var regionConstructor=net.minecraft.client.renderer.chunk.RenderSectionRegion.class.getDeclaredConstructor(net.minecraft.world.level.Level.class,int.class,int.class,int.class,copies.getClass());regionConstructor.setAccessible(true);
-  var region=(net.minecraft.world.level.BlockAndTintGetter)regionConstructor.newInstance(mc.level,0,0,0,copies);
+  var region=region(mc,-770,5);
   var aliasPos=new net.minecraft.core.BlockPos(-12303,80,97);
   if(region.getBrightness(net.minecraft.world.level.LightLayer.SKY,aliasPos)!=PreviewClient.brightness(net.minecraft.world.level.LightLayer.SKY,aliasPos))throw new IllegalStateException("renderer-only alias light path missing");
   canonicalReference=canonical;canonicalLight=lightDigest(mc,-768,6);paddingLight=lightDigest(mc,-769,6);

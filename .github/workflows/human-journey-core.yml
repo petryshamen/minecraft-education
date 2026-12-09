@@ -93,19 +93,19 @@ jobs:
           python3 tools/setup_preview_fixture.py build/safety-server
           JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.previewServerSmoke=true -Dhumanjourney.safetyPhase=verify_preview' timeout 240s ./gradlew --no-daemon runServer -PsafetyPhase=verify_preview
           test -f build/safety-server/PREVIEW_SERVER_OK.json
-      - name: Native terrain isolation, seam meshes and cleanup
+      - name: Connected preview stability, lost-ACK recovery and cleanup
         if: always() && steps.core_build.outcome == 'success'
         timeout-minutes: 10
         run: |
           python3 tools/setup_preview_client_fixture.py
           timeout 240s xvfb-run -a env JAVA_TOOL_OPTIONS='-Dhumanjourney.previewClientSmoke=true' LIBGL_ALWAYS_SOFTWARE=1 ALSOFT_DRIVERS=null ./gradlew --no-daemon runClient
           test -f build/preview-client-smoke/PREVIEW_CLIENT_STARTUP_OK.json
-      - name: Package validated 0.20.2 release
+      - name: Package validated 0.20.3 release
         run: python3 tools/package_foundation_release.py
       - uses: actions/upload-artifact@v4
         if: always() && steps.core_build.outcome == 'success'
         with:
-          name: HumanJourneyCore-0.20.2
+          name: HumanJourneyCore-0.20.3
           if-no-files-found: error
           path: |
             human_journey_core/build/libs/*.jar
@@ -139,7 +139,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: HumanJourneyCore-0.20.2
+          name: HumanJourneyCore-0.20.3
           path: validated
       - name: Archive exact verified release without overwriting history
         uses: actions/github-script@v7
@@ -148,14 +148,14 @@ jobs:
             const fs = require('fs');
             const crypto = require('crypto');
             const root = 'validated/release/';
-            const names = ['HumanJourneyCore-0.20.2-build.zip', 'SHA256SUMS.txt', 'human_journey_core-0.20.2.jar'];
+            const names = ['HumanJourneyCore-0.20.3-build.zip', 'SHA256SUMS.txt', 'human_journey_core-0.20.3.jar'];
             const entries = [];
             for (const name of names) {
               const bytes = fs.readFileSync(name.endsWith('.jar') ? 'validated/libs/' + name : root + name);
               const result = await github.rest.git.createBlob({...context.repo, content: bytes.toString('base64'), encoding: 'base64'});
               const expected = crypto.createHash('sha1').update(Buffer.from('blob ' + bytes.length)).update(Buffer.from([0])).update(bytes).digest('hex');
               if (result.data.sha !== expected) throw Error('Archive blob verification failed');
-              entries.push({path: 'human_journey_core/releases/original/' + (name === 'SHA256SUMS.txt' ? 'HumanJourneyCore-0.20.2-SHA256SUMS.txt' : name), mode: '100644', type: 'blob', sha: result.data.sha});
+              entries.push({path: 'human_journey_core/releases/original/' + (name === 'SHA256SUMS.txt' ? 'HumanJourneyCore-0.20.3-SHA256SUMS.txt' : name), mode: '100644', type: 'blob', sha: result.data.sha});
             }
             let archived;
             for (let attempt = 0; attempt < 3; attempt++) {
@@ -170,7 +170,7 @@ jobs:
               });
               if (!todo.length) { archived = head; break; }
               const next = (await github.rest.git.createTree({...context.repo, base_tree: base, tree: todo})).data.sha;
-              const commit = (await github.rest.git.createCommit({...context.repo, tree: next, parents: [head], message: 'Archive verified Human Journey Core 0.20.2'})).data.sha;
+              const commit = (await github.rest.git.createCommit({...context.repo, tree: next, parents: [head], message: 'Archive verified Human Journey Core 0.20.3'})).data.sha;
               try { await github.rest.git.updateRef({...context.repo, ref: 'heads/main', sha: commit, force: false}); archived = commit; break; }
               catch (error) { if (attempt === 2) throw error; }
             }

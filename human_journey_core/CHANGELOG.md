@@ -1,3 +1,8 @@
+# 0.20.3
+- Retain valid aliases through late heartbeats, transient source/refresh failures, unchanged-policy reloads and overlapping epoch transitions; keep explicit cleanup for retreat/disconnect/world changes.
+- Add bounded same-ID snapshot ACK recovery, receipt/client-queue diagnostics and per-snapshot failure isolation; protocol 2 requires matching updated clients/server, with no datapack schema change.
+- Rebuild neighbouring native meshes after atomic snapshot replacement and freeze renderer light views during compilation; preserve canonical light and source terrain.
+
 # 0.20.2
 - Keep native neighbour readiness and chunk/light/unload handling intact when alias requests fail; move alias light into renderer-only snapshots, with native-light cleanup regression checks.
 - Document a saved-FULL route at Z=-1976, view distance 4, verified from the existing offline audit; add a bounded report postprocessor and exact native footprint cross-check. No world scan, terrain completion or gameplay changes.

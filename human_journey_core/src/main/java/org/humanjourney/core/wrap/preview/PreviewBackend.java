@@ -37,5 +37,6 @@ public final class PreviewBackend implements PreviewPool.Backend{
  public void acquire(PreviewPool.Key key){if(held.add(key))level.getChunkSource().addTicketWithRadius(TYPE.get(),new ChunkPos(key.x(),key.z()),0);}
  public boolean ready(PreviewPool.Key key){var chunk=level.getChunkSource().getChunkNow(key.x(),key.z());return chunk!=null&&chunk.getPersistedStatus()==ChunkStatus.FULL&&chunk.isLightCorrect();}
  public byte[] snapshot(PreviewPool.Key key){LevelChunk chunk=level.getChunkSource().getChunkNow(key.x(),key.z());if(chunk==null||chunk.getPersistedStatus()!=ChunkStatus.FULL)throw new IllegalStateException("native FULL residency lost");if(!ExistingDestination.hasTerrain(chunk))throw new EmptySourceColumn();return PreviewPackets.encode(new ClientboundLevelChunkWithLightPacket(chunk,level.getChunkSource().getLightEngine(),null,null),level.registryAccess());}
+ public boolean equivalent(byte[] a,byte[] b){return PreviewPackets.visualEquivalent(a,b,level.registryAccess());}
  public void release(PreviewPool.Key key){if(held.remove(key))level.getChunkSource().removeTicketWithRadius(TYPE.get(),new ChunkPos(key.x(),key.z()),0);}
 }
