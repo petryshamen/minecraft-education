@@ -1,0 +1,2 @@
+d0de00bbc8772c4fc27fea82503c0b7f6daed59a06faf82ad85c2d31fa5edd83  HJ-Earth-Completion-Lab-1.0.0.zip
+f8090d72d4d765750dac0933abf020018c0661156600c58485a144fda1b24c66  hj_earth_completion_lab-1.0.0.jar
