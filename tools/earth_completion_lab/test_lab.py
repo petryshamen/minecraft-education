@@ -44,7 +44,10 @@ class LabTests(unittest.TestCase):
  def test_legacy_status(self):
   self.assertEqual(lab.status("liquid_carvers"),"carvers");self.assertEqual(lab.status("minecraft:full"),"full")
  def test_palette_order_not_terrain_change(self):
-  a=base();b=base();self.assertEqual(lab.diff(a,b)["block_changes"],0)
+  a=base();b=base()
+  a["sections"][0]["block_states"]={"palette":[{"Name":"minecraft:stone"},{"Name":"minecraft:dirt"}],"data":[0]*256}
+  b["sections"][0]["block_states"]={"palette":[{"Name":"minecraft:dirt"},{"Name":"minecraft:stone"}],"data":[0x1111111111111111]*256}
+  self.assertEqual(lab.diff(a,b)["block_changes"],0)
  def test_semantic_blocks_and_positions(self):
   a=base();b=base();b["sections"][0]["block_states"]["palette"]=[{"Name":"minecraft:dirt"}]
   d=lab.diff(a,b);self.assertEqual(d["block_changes"],4096)

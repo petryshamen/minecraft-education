@@ -126,9 +126,9 @@ def diff(before,after):
         elif "biomes" in left:
             biomes+=sum(x!=z for x,z in zip(palette_values(left["biomes"],64,1),palette_values(right["biomes"],64,1)))
     meta={}
-    for name in ("block_entities","structures","entities","PostProcessing","UpgradeData","below_zero_retrogen","blending_data","block_ticks","fluid_ticks","Heightmaps","isLightOn","Status","DataVersion"):
+    for name in sorted((set(before)|set(after))-{"sections","Sections"}):
         old=canonical(before.get(name));new=canonical(after.get(name))
-        if old!=new:meta[name]={"before_sha256":hashlib.sha256(old.encode()).hexdigest(),"after_sha256":hashlib.sha256(new.encode()).hexdigest()}
+        if old!=new:meta[name]={"before_sha256":hashlib.sha256(old.encode()).hexdigest(),"after_sha256":hashlib.sha256(new.encode()).hexdigest(),"before":json.loads(old) if len(old)<=400 else "[large value: see hash]","after":json.loads(new) if len(new)<=400 else "[large value: see hash]"}
     lights={}
     for y in sorted(set(a)|set(b)):
         for k in ("SkyLight","BlockLight"):

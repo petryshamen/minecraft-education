@@ -28,15 +28,15 @@ jobs:
       python3 -B -m unittest discover -s . -p test_lab.py -v
       gradle --no-daemon build runData
       gradle --no-daemon prepareSyntheticFixture
-      timeout 180s gradle --no-daemon runServer -Pfixture=true
+      JAVA_TOOL_OPTIONS='-Dhj.fixture=true' timeout 180s gradle --no-daemon runServer -Pfixture=true
       test -f build/earth-completion-lab/fixture-run/FIXTURE_PREPARED.txt
       python3 -B lab.py prepare --world build/earth-completion-lab/fixture-run/world --targets '300,200' --dependencies build/native-evidence/NATIVE-DEPENDENCIES.json --out build/earth-completion-lab/native-ci
-      timeout 180s gradle --no-daemon runServer -PlabRun=true -PlabDir=build/earth-completion-lab/native-ci
+      JAVA_TOOL_OPTIONS='-Dhj.lab=true' timeout 180s gradle --no-daemon runServer -PlabRun=true -PlabDir=build/earth-completion-lab/native-ci
       python3 -B lab.py compare --root build/earth-completion-lab/native-ci > build/NATIVE-CI-COMPARISON.json
       python3 -c "import json; d=json.load(open('build/NATIVE-CI-COMPARISON.json'))['result']; assert d['native_result']['success']; assert d['compared_records'] > 0; assert not d['after_without_baseline']; print(d['block_changes'])"
       python3 -B lab.py prepare --world build/earth-completion-lab/fixture-run/world --targets '300,200' --dependencies build/native-evidence/NATIVE-DEPENDENCIES.json --out build/earth-completion-lab/no-decoration-ci
       python3 -c "import json,pathlib; p=pathlib.Path('build/earth-completion-lab/no-decoration-ci/LAB.json'); d=json.loads(p.read_text()); d['policy']='skip_decoration'; p.write_text(json.dumps(d))"
-      timeout 180s gradle --no-daemon runServer -PlabRun=true -PlabDir=build/earth-completion-lab/no-decoration-ci
+      JAVA_TOOL_OPTIONS='-Dhj.lab=true' timeout 180s gradle --no-daemon runServer -PlabRun=true -PlabDir=build/earth-completion-lab/no-decoration-ci
       python3 -B lab.py compare --root build/earth-completion-lab/no-decoration-ci > build/NO-DECORATION-CI-COMPARISON.json
       python3 -c "import json; d=json.load(open('build/NO-DECORATION-CI-COMPARISON.json'))['result']; assert d['native_result']['success']; assert d['native_result']['decorations_skipped'] > 0; assert not d['after_without_baseline']; print(d['block_changes'])"
    - uses: actions/upload-artifact@v4
