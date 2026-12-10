@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "tool": "1.0.0",
+  "baseline_core": "0.20.3",
+  "baseline_commit": "25a3da0a4e1b4abf52828adadff68b9205cea80a",
+  "minecraft": "1.21.8",
+  "forge": "58.1.18",
+  "targets": [
+    {
+      "chunk": [
+        -740,
+        0
+      ],
+      "kind": "ocean",
+      "status": "liquid_carvers",
+      "data_version": 2860,
+      "biomes": [
+        "minecraft:deep_lukewarm_ocean",
+        "minecraft:lush_caves"
+      ]
+    },
+    {
+      "chunk": [
+        50,
+        -250
+      ],
+      "kind": "forest land",
+      "status": "minecraft:carvers",
+      "data_version": 4440,
+      "biomes": [
+        "minecraft:forest",
+        "minecraft:lush_caves"
+      ]
+    },
+    {
+      "chunk": [
+        100,
+        -250
+      ],
+      "kind": "forest/ocean biome boundary",
+      "status": "minecraft:carvers",
+      "data_version": 4440,
+      "biomes": [
+        "minecraft:cold_ocean",
+        "minecraft:forest",
+        "minecraft:lush_caves",
+        "minecraft:ocean"
+      ]
+    },
+    {
+      "chunk": [
+        50,
+        -200
+      ],
+      "kind": "mixed newer lifecycle",
+      "status": "minecraft:initialize_light",
+      "data_version": 4440,
+      "biomes": [
+        "minecraft:dripstone_caves",
+        "minecraft:lush_caves",
+        "minecraft:windswept_forest"
+      ]
+    }
+  ],
+  "copied_records": 2116,
+  "clone_bytes": 16656767,
+  "clone_preparation_seconds": 4.407,
+  "source_files_sha256_verified": 13,
+  "all_source_files_unchanged": true,
+  "status_counts": {
+    "liquid_carvers": 923,
+    "minecraft:carvers": 745,
+    "minecraft:initialize_light": 72,
+    "minecraft:full": 376
+  },
+  "worldgen": {
+    "type": "minecraft:noise",
+    "settings": "minecraft:overworld",
+    "biome_source": "minecraft:multi_noise",
+    "preset": "minecraft:overworld",
+    "generate_features": true
+  },
+  "native_earth_completion_executed": false,
+  "before_after_earth_comparison_available": false,
+  "production_approved": false,
+  "blocker": {
+    "phase": "Forge bootstrap before world loading",
+    "exception": "java.nio.file.AccessDeniedException",
+    "operation": "jdk.zipfs / WindowsPath.toRealPath resolving a Core-local Forge library",
+    "native_boundary_probe_passed": true,
+    "filesystem_boundary_expanded": false,
+    "original_save_accessible_to_native_process": false,
+    "confirmed_win32_operation": "FindFirstFileW exact-path lookup",
+    "ancestor_lookup_error": 5,
+    "library_file_lookup_error": 0
+  },
+  "official_jdk": {
+    "version": "21.0.11",
+    "archive_sha256": "947660f83b33bcda0da3497b2959bce1523fc3a000689147e3671574c8e47eca"
+  },
+  "native_minecraft_forge_library_sha256": "b24b4bf17178f1b36b272d550cb1fb65e887f760fa74e72aa59d45eda9261db7",
+  "resource_measurements": {
+    "clone_disk_measured": true,
+    "native_earth_generation_time_measured": false,
+    "native_earth_peak_memory_measured": false,
+    "offline_clone_preparation_seconds": 4.688,
+    "offline_peak_working_set_bytes": 48144384,
+    "metric_scope": "Python exact-record clone preparation; not native Earth completion"
+  }
+}

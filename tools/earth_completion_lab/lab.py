@@ -77,7 +77,9 @@ def record(world,x,z):
         code=head[4];external=bool(code&128)
         if external:
             if length!=1:raise ValueError("invalid external marker")
-            ep=p.parent/f"c.{x}.{z}.mcc";payload=ep.read_bytes()
+            ep=p.parent/f"c.{x}.{z}.mcc"
+            if ep.stat().st_size>8*1024*1024:raise ValueError("external record bound")
+            payload=ep.read_bytes()
             if len(payload)>8*1024*1024:raise ValueError("external record bound")
             raw=head
         else:
@@ -87,7 +89,7 @@ def record(world,x,z):
     nbt=NBT(inflate(payload,code&127)).root()
     obj=nbt.get("Level",nbt)
     if obj.get("xPos")!=x or obj.get("zPos")!=z:raise ValueError("coordinate mismatch")
-    return {"file":p,"external":ep,"raw":raw,"nbt":obj,"sha256":hashlib.sha256(raw+ (payload if external else b"")).hexdigest()}
+    return {"file":p,"external":ep,"raw":raw,"compressed_bytes":len(payload),"nbt":obj,"sha256":hashlib.sha256(raw+ (payload if external else b"")).hexdigest()}
 def palette_values(container,n,minimum_bits):
     pal=container.get("palette")
     if not isinstance(pal,list) or not pal:raise ValueError("empty palette")
@@ -183,7 +185,7 @@ def prepare(world,targets,dependencies,out):
         if s not in STATUS or STATUS.index(s)<STATUS.index("carvers"):raise ValueError(f"EARLY_STATUS {k} {s}")
         stored=r.pop("nbt")["Status"]
         records[k]=r
-        if sum(len(v["raw"]) for v in records.values())>64*1024*1024:raise ValueError("compressed dataset memory cap")
+        if sum(v["compressed_bytes"] for v in records.values())>64*1024*1024:raise ValueError("compressed dataset memory cap")
         for p in (r["file"],r["external"]):
             if p and p not in sources:sources[p]=digest(p)
         ledger.append({"chunk":k,"stored":stored,"required":STATUS[req],"sha256":r["sha256"]})
@@ -202,12 +204,23 @@ def prepare(world,targets,dependencies,out):
             if r["external"]:(region/r["external"].name).write_bytes(r["external"].read_bytes())
         (region/f"r.{rx}.{rz}.mca").write_bytes(header+body)
     config={"schema":1,"tool":VERSION,"disposable":True,"generation_allowed":False,"targets":targets,"allowed":sorted(required),"source_file_hashes":{str(p.relative_to(world)):v for p,v in sources.items()},"records":ledger,"native_dependency_sha256":digest(dependencies),"production_safe":False}
-    (out/"LAB.json").write_text(json.dumps(config,indent=2))
     (out/"eula.txt").write_text("eula=true\n")
     (out/"server.properties").write_text("server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nwhite-list=true\nmax-players=0\nlevel-name=world\nview-distance=2\nsimulation-distance=2\nspawn-protection=0\nmax-tick-time=120000\n")
     for p,h in sources.items():
         if digest(p)!=h:raise ValueError("SOURCE_CHANGED_DURING_COPY")
+    (out/"LAB.json").write_text(json.dumps(config,indent=2))
     return {"targets":targets,"records":len(records),"source_files_hashed":len(sources),"clone_bytes":sum(p.stat().st_size for p in out.rglob("*") if p.is_file()),"input_unchanged":True}
+def region_positions(world):
+    found=set()
+    for p in (pathlib.Path(world)/"region").glob("r.*.*.mca"):
+        m=re.fullmatch(r"r\.(-?\d+)\.(-?\d+)\.mca",p.name)
+        if not m:raise ValueError("invalid region filename")
+        rx,rz=map(int,m.groups())
+        with p.open("rb") as stream:header=stream.read(4096)
+        if len(header)!=4096:raise ValueError("truncated region header")
+        for i in range(1024):
+            if int.from_bytes(header[i*4:i*4+4],"big"):found.add((rx*32+i%32,rz*32+i//32))
+    return found
 def compare(root):
     root=pathlib.Path(root);results={};unmatched=[]
     before=root/"normalized-before";after=root/"native-after"
@@ -216,10 +229,28 @@ def compare(root):
         if not b.exists():unmatched.append(p.name);continue
         results[p.stem]=diff(read_nbt(b),read_nbt(p))
     missing=sorted(p.name for p in before.glob("*.nbt") if not (after/p.name).exists())
-    return {"schema":1,"tool":VERSION,"native_result":json.loads((root/"RESULT.json").read_text()) if (root/"RESULT.json").exists() else None,"compared_records":len(results),"block_changes":sum(r["block_changes"] for r in results.values()),"biome_cell_changes":sum(r["biome_cell_changes"] for r in results.values()),"after_without_baseline":unmatched,"baseline_without_after":missing,"chunks":results,"production_safe":False}
+    manifest=json.loads((root/"LAB.json").read_text())
+    unexpected=sorted(region_positions(root/"world")-set(map(tuple,manifest["allowed"])))
+    return {"schema":1,"tool":VERSION,"unexpected_region_records":unexpected,"native_result":json.loads((root/"RESULT.json").read_text()) if (root/"RESULT.json").exists() else None,"compared_records":len(results),"block_changes":sum(r["block_changes"] for r in results.values()),"biome_cell_changes":sum(r["biome_cell_changes"] for r in results.values()),"after_without_baseline":unmatched,"baseline_without_after":missing,"chunks":results,"production_safe":False}
 def verify(world,root):
     config=json.loads((pathlib.Path(root)/"LAB.json").read_text())
     return {name:digest(world/name)==h for name,h in config["source_file_hashes"].items()}
+def peak_memory():
+    try:
+        if os.name!="nt":
+            import resource
+            return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss*(1 if sys.platform=="darwin" else 1024)
+        import ctypes
+        from ctypes import wintypes
+        class Counters(ctypes.Structure):
+            _fields_=[("cb",wintypes.DWORD),("faults",wintypes.DWORD)]+[(n,ctypes.c_size_t) for n in ("peak_ws","ws","peak_pool","pool","peak_nonpaged","nonpaged","pagefile","peak_pagefile")]
+        c=Counters();c.cb=ctypes.sizeof(c)
+        ctypes.windll.kernel32.GetCurrentProcess.restype=wintypes.HANDLE
+        ctypes.windll.psapi.GetProcessMemoryInfo.argtypes=[wintypes.HANDLE,ctypes.POINTER(Counters),wintypes.DWORD]
+        ctypes.windll.psapi.GetProcessMemoryInfo.restype=wintypes.BOOL
+        if ctypes.windll.psapi.GetProcessMemoryInfo(ctypes.windll.kernel32.GetCurrentProcess(),ctypes.byref(c),c.cb):return c.peak_ws
+    except Exception:pass
+    return None
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     sub=ap.add_subparsers(dest="command",required=True)
@@ -232,5 +263,5 @@ def main():
     elif a.command=="prepare":result=prepare(valid_world(a.world),points(a.targets),a.dependencies,a.out)
     elif a.command=="verify-source":result=verify(valid_world(a.world),a.root)
     else:result=compare(a.root)
-    print(json.dumps({"duration_seconds":time.monotonic()-start,"result":result},indent=2))
+    print(json.dumps({"duration_seconds":time.monotonic()-start,"peak_working_set_bytes":peak_memory(),"result":result},indent=2))
 if __name__=="__main__":main()

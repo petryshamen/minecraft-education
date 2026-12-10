@@ -83,6 +83,14 @@ class LabTests(unittest.TestCase):
  def test_early_generation_rejected(self):
   put(self.world,0,0,chunk(0,0,"minecraft:noise"));deps=self.root/"deps.json";deps.write_text('{"full":{"accumulated":["minecraft:spawn"]}}')
   with self.assertRaisesRegex(ValueError,"EARLY_STATUS"):lab.prepare(self.world,[(0,0)],deps,self.root/"earth-completion-lab"/"clone")
+ def test_region_inventory_independent_of_nbt(self):
+  put(self.world,-1,-33)
+  self.assertEqual(lab.region_positions(self.world),{(-1,-33)})
+ def test_source_change_detected(self):
+  p=put(self.world,0,0);deps=self.root/"deps.json";deps.write_text('{"full":{"accumulated":["minecraft:spawn"]}}')
+  out=self.root/"earth-completion-lab"/"clone";lab.prepare(self.world,[(0,0)],deps,out)
+  with p.open("ab") as stream:stream.write(b"changed synthetic source")
+  self.assertFalse(all(lab.verify(self.world,out).values()))
  def test_unknown_compression_rejected(self):
   with self.assertRaisesRegex(ValueError,"unsupported compression"):lab.inflate(b"x",4)
 if __name__=="__main__":unittest.main(verbosity=2)

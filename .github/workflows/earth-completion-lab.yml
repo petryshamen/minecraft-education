@@ -1,7 +1,7 @@
 name: Earth Completion Lab (isolated tooling)
 on:
  push:
-  paths: ['tools/earth_completion_lab/**', '.github/workflows/earth-completion-lab.yml']
+  paths: ['tools/earth_completion_lab/**', '!tools/earth_completion_lab/releases/**', '.github/workflows/earth-completion-lab.yml']
  workflow_dispatch:
 permissions:
  contents: read
@@ -25,7 +25,7 @@ jobs:
       gradle-version: '9.3.1'
    - name: Compile isolated lab and inspect exact native dependency graph
      run: |
-      python3 -B -m unittest discover -s . -p test_lab.py -v
+      python3 -B run_tests.py
       gradle --no-daemon build runData
       gradle --no-daemon prepareSyntheticFixture
       JAVA_TOOL_OPTIONS='-Dhj.fixture=true' timeout 180s gradle --no-daemon runServer -Pfixture=true
@@ -33,20 +33,68 @@ jobs:
       python3 -B lab.py prepare --world build/earth-completion-lab/fixture-run/world --targets '300,200' --dependencies build/native-evidence/NATIVE-DEPENDENCIES.json --out build/earth-completion-lab/native-ci
       JAVA_TOOL_OPTIONS='-Dhj.lab=true' timeout 180s gradle --no-daemon runServer -PlabRun=true -PlabDir=build/earth-completion-lab/native-ci
       python3 -B lab.py compare --root build/earth-completion-lab/native-ci > build/NATIVE-CI-COMPARISON.json
-      python3 -c "import json; d=json.load(open('build/NATIVE-CI-COMPARISON.json'))['result']; assert d['native_result']['success']; assert d['compared_records'] > 0; assert not d['after_without_baseline']; print(d['block_changes'])"
+      python3 -c "import json; d=json.load(open('build/NATIVE-CI-COMPARISON.json'))['result']; assert d['native_result']['success']; assert d['compared_records'] == 529; assert not d['after_without_baseline']; assert not d['unexpected_region_records']; assert d['block_changes'] > 0; print(d['block_changes'])"
       python3 -B lab.py prepare --world build/earth-completion-lab/fixture-run/world --targets '300,200' --dependencies build/native-evidence/NATIVE-DEPENDENCIES.json --out build/earth-completion-lab/no-decoration-ci
       python3 -c "import json,pathlib; p=pathlib.Path('build/earth-completion-lab/no-decoration-ci/LAB.json'); d=json.loads(p.read_text()); d['policy']='skip_decoration'; p.write_text(json.dumps(d))"
       JAVA_TOOL_OPTIONS='-Dhj.lab=true' timeout 180s gradle --no-daemon runServer -PlabRun=true -PlabDir=build/earth-completion-lab/no-decoration-ci
       python3 -B lab.py compare --root build/earth-completion-lab/no-decoration-ci > build/NO-DECORATION-CI-COMPARISON.json
-      python3 -c "import json; d=json.load(open('build/NO-DECORATION-CI-COMPARISON.json'))['result']; assert d['native_result']['success']; assert d['native_result']['decorations_skipped'] > 0; assert not d['after_without_baseline']; print(d['block_changes'])"
+      python3 -B lab.py verify-source --world build/earth-completion-lab/fixture-run/world --root build/earth-completion-lab/native-ci > build/SOURCE-VERIFICATION.json
+      python3 -c "import json; assert all(json.load(open('build/SOURCE-VERIFICATION.json'))['result'].values())"
+      python3 -c "import json; d=json.load(open('build/NO-DECORATION-CI-COMPARISON.json'))['result']; assert d['native_result']['success']; assert d['native_result']['decorations_skipped'] == 9; assert not d['after_without_baseline']; assert not d['unexpected_region_records']; assert d['block_changes'] == 0; print(d['block_changes'])"
+   - name: Package verified experiment tooling (not Core)
+     run: python3 -B package.py
    - uses: actions/upload-artifact@v4
      if: always()
      with:
       name: HJ-Earth-Completion-Lab-1.0.0
       path: |
        tools/earth_completion_lab/build/libs/*.jar
+       tools/earth_completion_lab/build/release/*
+       tools/earth_completion_lab/build/UNIT-TESTS.json
+       tools/earth_completion_lab/build/VALIDATION.json
        tools/earth_completion_lab/build/native-evidence/NATIVE-DEPENDENCIES.json
        tools/earth_completion_lab/build/native-evidence/logs/latest.log
        tools/earth_completion_lab/build/NATIVE-CI-COMPARISON.json
        tools/earth_completion_lab/build/NO-DECORATION-CI-COMPARISON.json
+       tools/earth_completion_lab/build/SOURCE-VERIFICATION.json
        tools/earth_completion_lab/build/earth-completion-lab/*/logs/latest.log
+
+ archive:
+  needs: lab
+  if: github.ref == 'refs/heads/main'
+  runs-on: ubuntu-latest
+  permissions:
+   contents: write
+  steps:
+   - uses: actions/download-artifact@v4
+     with:
+      name: HJ-Earth-Completion-Lab-1.0.0
+      path: validated
+   - uses: actions/github-script@v7
+     with:
+      script: |
+       const fs=require('fs'), crypto=require('crypto');
+       const files=[
+         ['validated/release/HJ-Earth-Completion-Lab-1.0.0.zip','HJ-Earth-Completion-Lab-1.0.0.zip'],
+         ['validated/release/SHA256SUMS.txt','HJ-Earth-Completion-Lab-1.0.0-SHA256SUMS.txt'],
+         ['validated/libs/hj_earth_completion_lab-1.0.0.jar','hj_earth_completion_lab-1.0.0.jar']
+       ];
+       const entries=[];
+       for(const [file,name] of files){
+         const b=fs.readFileSync(file);
+         const blob=(await github.rest.git.createBlob({...context.repo,content:b.toString('base64'),encoding:'base64'})).data;
+         const sha=crypto.createHash('sha1').update(Buffer.from('blob '+b.length+'\0')).update(b).digest('hex');
+         if(sha!==blob.sha)throw Error('Blob readback hash mismatch');
+         entries.push({path:'tools/earth_completion_lab/releases/original/'+name,mode:'100644',type:'blob',sha});
+       }
+       for(let attempt=0;attempt<3;attempt++){
+         const head=(await github.rest.git.getRef({...context.repo,ref:'heads/main'})).data.object.sha;
+         const base=(await github.rest.git.getCommit({...context.repo,commit_sha:head})).data.tree.sha;
+         const tree=(await github.rest.git.getTree({...context.repo,tree_sha:base,recursive:'1'})).data;
+         if(tree.truncated)throw Error('Incomplete tree');
+         const todo=entries.filter(e=>{const old=tree.tree.find(x=>x.path===e.path);if(old&&old.sha!==e.sha)throw Error('Immutable release differs');return !old;});
+         if(!todo.length)break;
+         const next=(await github.rest.git.createTree({...context.repo,base_tree:base,tree:todo})).data.sha;
+         const commit=(await github.rest.git.createCommit({...context.repo,tree:next,parents:[head],message:'Archive validated Earth Completion Lab 1.0.0; no Core change'})).data.sha;
+         try{await github.rest.git.updateRef({...context.repo,ref:'heads/main',sha:commit,force:false});core.notice('Archived '+commit);break;}catch(e){if(attempt===2)throw e;}
+       }
