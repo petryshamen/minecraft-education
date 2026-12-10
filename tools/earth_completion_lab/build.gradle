@@ -1,0 +1,18 @@
+plugins { id 'java'; id 'net.minecraftforge.gradle' version '7.0.3' }
+group='org.humanjourney.tools'; version='1.0.0'
+base.archivesName='hj_earth_completion_lab'
+java.toolchain.languageVersion=JavaLanguageVersion.of(21)
+minecraft {
+ mappings channel:'official',version:'1.21.8'
+ runs {
+  register('data') {
+   workingDir=layout.buildDirectory.dir('native-evidence')
+   args '--mixin','hj_completion_lab.mixins.json','--mod','hj_completion_lab','--all','--output',layout.buildDirectory.dir('generated').get().asFile.absolutePath
+  }
+ }
+}
+repositories { minecraft.mavenizer(it); maven fg.forgeMaven; maven fg.minecraftLibsMaven; mavenCentral() }
+dependencies { implementation minecraft.dependency('net.minecraftforge:forge:1.21.8-58.1.18') }
+tasks.withType(JavaCompile).configureEach { options.release=21; options.encoding='UTF-8' }
+tasks.withType(Jar).configureEach { preserveFileTimestamps=false; reproducibleFileOrder=true }
+tasks.named('jar') { manifest.attributes('MixinConfigs':'hj_completion_lab.mixins.json') }

@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "org.humanjourney.lab.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "ServerMixin",
+    "StepMixin",
+    "ParseMixin",
+    "SaveMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

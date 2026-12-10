@@ -1,0 +1,32 @@
+name: Earth Completion Lab (isolated tooling)
+on:
+ push:
+  paths: ['tools/earth_completion_lab/**', '.github/workflows/earth-completion-lab.yml']
+ workflow_dispatch:
+permissions:
+ contents: read
+jobs:
+ lab:
+  runs-on: ubuntu-latest
+  defaults:
+   run:
+    working-directory: tools/earth_completion_lab
+  steps:
+   - uses: actions/checkout@v4
+   - uses: actions/setup-java@v4
+     with:
+      distribution: temurin
+      java-version: '21'
+   - uses: gradle/actions/setup-gradle@v4
+     with:
+      gradle-version: '9.3.1'
+   - name: Compile isolated lab and inspect exact native dependency graph
+     run: gradle --no-daemon build runData
+   - uses: actions/upload-artifact@v4
+     if: always()
+     with:
+      name: HJ-Earth-Completion-Lab-1.0.0
+      path: |
+       tools/earth_completion_lab/build/libs/*.jar
+       tools/earth_completion_lab/build/native-evidence/NATIVE-DEPENDENCIES.json
+       tools/earth_completion_lab/build/native-evidence/logs/latest.log
