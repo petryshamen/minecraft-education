@@ -16,3 +16,19 @@ dependencies { implementation minecraft.dependency('net.minecraftforge:forge:1.2
 tasks.withType(JavaCompile).configureEach { options.release=21; options.encoding='UTF-8' }
 tasks.withType(Jar).configureEach { preserveFileTimestamps=false; reproducibleFileOrder=true }
 tasks.named('jar') { manifest.attributes('MixinConfigs':'hj_completion_lab.mixins.json') }
+
+minecraft.runs {
+ register('server') {
+  workingDir = file(providers.gradleProperty('labDir').getOrElse('build/earth-completion-lab/fixture-run'))
+  systemProperty 'hj.fixture',providers.gradleProperty('fixture').getOrElse('false')
+  systemProperty 'hj.lab',providers.gradleProperty('labRun').getOrElse('false')
+  args '--nogui','--safeMode','--mixin','hj_completion_lab.mixins.json'
+ }
+}
+tasks.register('prepareSyntheticFixture') {
+ doLast {
+  def d=file('build/earth-completion-lab/fixture-run');d.mkdirs()
+  new File(d,'eula.txt').text='eula=true\n'
+  new File(d,'server.properties').text='online-mode=false\nserver-ip=127.0.0.1\nserver-port=0\nview-distance=2\nsimulation-distance=2\nlevel-name=world\nlevel-type=minecraft:flat\ngenerate-structures=false\nlevel-seed=1\nspawn-protection=0\nmax-tick-time=120000\ngenerator-settings={"layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:stone","height":59},{"block":"minecraft:dirt","height":3},{"block":"minecraft:grass_block","height":1}],"biome":"minecraft:forest","features":true,"lakes":false}\n'
+ }
+}

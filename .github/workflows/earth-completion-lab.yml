@@ -27,6 +27,13 @@ jobs:
      run: |
       python3 -B -m unittest discover -s . -p test_lab.py -v
       gradle --no-daemon build runData
+      gradle --no-daemon prepareSyntheticFixture
+      timeout 180s gradle --no-daemon runServer -Pfixture=true
+      test -f build/earth-completion-lab/fixture-run/FIXTURE_PREPARED.txt
+      python3 -B lab.py prepare --world build/earth-completion-lab/fixture-run/world --targets '300,200' --dependencies build/native-evidence/NATIVE-DEPENDENCIES.json --out build/earth-completion-lab/native-ci
+      timeout 180s gradle --no-daemon runServer -PlabRun=true -PlabDir=build/earth-completion-lab/native-ci
+      python3 -B lab.py compare --root build/earth-completion-lab/native-ci > build/NATIVE-CI-COMPARISON.json
+      python3 -c "import json; d=json.load(open('build/NATIVE-CI-COMPARISON.json'))['result']; assert d['native_result']['success']; assert d['compared_records'] > 0; assert not d['after_without_baseline']; print(d['block_changes'])"
    - uses: actions/upload-artifact@v4
      if: always()
      with:
@@ -35,3 +42,5 @@ jobs:
        tools/earth_completion_lab/build/libs/*.jar
        tools/earth_completion_lab/build/native-evidence/NATIVE-DEPENDENCIES.json
        tools/earth_completion_lab/build/native-evidence/logs/latest.log
+       tools/earth_completion_lab/build/NATIVE-CI-COMPARISON.json
+       tools/earth_completion_lab/build/earth-completion-lab/*/logs/latest.log

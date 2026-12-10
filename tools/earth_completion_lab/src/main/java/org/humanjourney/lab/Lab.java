@@ -27,6 +27,7 @@ public final class Lab {
  private static boolean ran;
  public Lab(FMLJavaModLoadingContext context){
   GatherDataEvent.getBus(context.getModBusGroup()).addListener(this::data);
+  Fixture.register();
   if(Boolean.getBoolean("hj.lab")){
    try{
     root=Path.of("").toAbsolutePath().normalize();
