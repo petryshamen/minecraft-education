@@ -164,7 +164,8 @@ def prepare(world,targets,dependencies,out):
     if out.exists():raise ValueError("clone output must not exist")
     if world==out or world in out.parents or out in world.parents:raise ValueError("clone cannot overlap source")
     if "earth-completion-lab" not in str(out):raise ValueError("isolated lab output required")
-    dep=json.loads(pathlib.Path(dependencies).read_text())["full"]["accumulated"]
+    report=json.loads(pathlib.Path(dependencies).read_text())
+    dep=report.get("minecraft:full",report.get("full",{}))["accumulated"]
     if not 1<=len(dep)<=16 or any(status(s) not in STATUS for s in dep):raise ValueError("invalid native dependency report")
     required={}
     for x,z in targets:
