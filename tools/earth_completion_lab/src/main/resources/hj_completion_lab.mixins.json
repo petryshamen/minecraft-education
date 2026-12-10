@@ -9,7 +9,8 @@
     "ParseMixin",
     "SaveMixin",
     "LevelMixin",
-    "DecorationMixin"
+    "DecorationMixin",
+    "ReadMixin"
   ],
   "injectors": {
     "defaultRequire": 1

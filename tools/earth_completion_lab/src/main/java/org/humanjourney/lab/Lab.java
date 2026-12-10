@@ -76,7 +76,11 @@ public final class Lab {
   if(!active())return;
   var pos=new ChunkPos(tag.getIntOr("xPos",Integer.MIN_VALUE),tag.getIntOr("zPos",Integer.MIN_VALUE));
   if(!allowed.contains(pos.toLong()))throw new IllegalStateException("LAB_UNKNOWN_RECORD "+pos);
-  write("normalized-before",pos,tag,false);
+  for(var sectionTag:tag.getListOrEmpty("sections"))if(sectionTag instanceof CompoundTag section)for(var stateTag:section.getCompoundOrEmpty("block_states").getListOrEmpty("palette"))if(stateTag instanceof CompoundTag state){
+   var id=net.minecraft.resources.ResourceLocation.parse(state.getStringOr("Name",""));
+   if(!net.minecraft.core.registries.BuiltInRegistries.BLOCK.containsKey(id))throw new IllegalStateException("LAB_UNKNOWN_BLOCK "+id);
+  }
+  write("dfu-before",pos,tag,false);
  }
  public static void write(String group,ChunkPos p,CompoundTag tag,boolean replace){
   try{
@@ -84,6 +88,9 @@ public final class Lab {
    var out=dir.resolve(p.x+"_"+p.z+".nbt");
    if(replace||!Files.exists(out))NbtIo.writeCompressed(tag,out);
   }catch(Exception ex){throw new IllegalStateException(ex);}
+ }
+ public static void captureCanonicalBefore(ServerLevel level,ChunkAccess chunk){
+  if(active())write("normalized-before",chunk.getPos(),net.minecraft.world.level.chunk.storage.SerializableChunkData.copyOf(level,chunk).write(),false);
  }
  public static void captureSave(ServerLevel level,ChunkAccess chunk){
   if(active())write("native-after",chunk.getPos(),net.minecraft.world.level.chunk.storage.SerializableChunkData.copyOf(level,chunk).write(),true);
