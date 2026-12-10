@@ -8,7 +8,8 @@
     "StepMixin",
     "ParseMixin",
     "SaveMixin",
-    "LevelMixin"
+    "LevelMixin",
+    "DecorationMixin"
   ],
   "injectors": {
     "defaultRequire": 1

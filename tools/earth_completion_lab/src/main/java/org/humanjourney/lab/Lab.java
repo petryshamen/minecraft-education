@@ -21,6 +21,8 @@ public final class Lab {
  public static Path root; public static Set<Long> allowed=Set.of();
  public static final Map<String,Integer> stages=new ConcurrentHashMap<>();
  public static volatile String failure="";
+ public static String policy="native";
+ public static final java.util.concurrent.atomic.AtomicInteger decorationsSkipped=new java.util.concurrent.atomic.AtomicInteger();
  public static MinecraftServer server;
  private static boolean ran;
  public Lab(FMLJavaModLoadingContext context){
@@ -39,6 +41,8 @@ public final class Lab {
     }
     if(keys.isEmpty()||keys.size()>2304)throw new IllegalStateException("Dataset size cap");
     allowed=Set.copyOf(keys);
+    policy=config.has("policy")?config.get("policy").getAsString():"native";
+    if(!Set.of("native","skip_decoration").contains(policy))throw new IllegalStateException("Unknown experiment policy");
     ServerStartedEvent.BUS.addListener(e->server=e.getServer());
     TickEvent.ServerTickEvent.Post.BUS.addListener(e->run());
    }catch(Exception e){throw new IllegalStateException("Lab cannot start",e);}
@@ -96,7 +100,7 @@ public final class Lab {
     captureSave(server.overworld(),c);
    }
    server.saveAllChunks(false,true,true);
-   Files.writeString(root.resolve("RESULT.json"),JSON.toJson(Map.of("success",true,"elapsed_ms",(System.nanoTime()-start)/1000000,"stages",stages,"scope","Forge-only disposable clone; no client gameplay")));
+   Files.writeString(root.resolve("RESULT.json"),JSON.toJson(Map.of("success",true,"elapsed_ms",(System.nanoTime()-start)/1000000,"stages",stages,"scope","Forge-only disposable clone; no client gameplay","policy",policy,"decorations_skipped",decorationsSkipped.get())));
   }catch(Throwable ex){
    failure=ex.toString();LogUtils.getLogger().error("HJ_LAB_FAILED",ex);
    try{Files.writeString(root.resolve("RESULT.json"),JSON.toJson(Map.of("success",false,"failure",failure,"stages",stages)));}catch(Exception ignored){}
