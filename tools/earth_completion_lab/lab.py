@@ -180,10 +180,12 @@ def prepare(world,targets,dependencies,out):
     for k,req in sorted(required.items()):
         r=record(world,*k);s=status(r["nbt"].get("Status",""))
         if s not in STATUS or STATUS.index(s)<STATUS.index("carvers"):raise ValueError(f"EARLY_STATUS {k} {s}")
+        stored=r.pop("nbt")["Status"]
         records[k]=r
+        if sum(len(v["raw"]) for v in records.values())>64*1024*1024:raise ValueError("compressed dataset memory cap")
         for p in (r["file"],r["external"]):
             if p and p not in sources:sources[p]=digest(p)
-        ledger.append({"chunk":k,"stored":r["nbt"].get("Status"),"required":STATUS[req],"sha256":r["sha256"]})
+        ledger.append({"chunk":k,"stored":stored,"required":STATUS[req],"sha256":r["sha256"]})
     sources[world/"level.dat"]=digest(world/"level.dat")
     region=out/"world"/"region";region.mkdir(parents=True)
     (out/"world"/"level.dat").write_bytes((world/"level.dat").read_bytes())

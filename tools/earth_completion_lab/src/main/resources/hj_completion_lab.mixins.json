@@ -7,7 +7,8 @@
     "ServerMixin",
     "StepMixin",
     "ParseMixin",
-    "SaveMixin"
+    "SaveMixin",
+    "LevelMixin"
   ],
   "injectors": {
     "defaultRequire": 1
