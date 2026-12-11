@@ -13,14 +13,17 @@ public final class SafetyServerValidationCompletion{
   ServerStartedEvent.BUS.addListener(e->server=e.getServer());
   TickEvent.ServerTickEvent.Post.BUS.addListener(e->{if(server==null)return;try{run();}catch(Throwable error){com.mojang.logging.LogUtils.getLogger().error("COMPLETION_SERVER_FAILED",error);server.halt(false);server=null;}});
  }
- static String hash(ChunkAccess c)throws Exception{var h=MessageDigest.getInstance("SHA-256");for(var s:c.getSections())for(int y=0;y<16;y++)for(int z=0;z<16;z++)for(int x=0;x<16;x++){int id=Block.BLOCK_STATE_REGISTRY.getId(s.getBlockState(x,y,z));h.update((byte)id);h.update((byte)(id>>8));h.update((byte)(id>>16));h.update((byte)(id>>24));}return java.util.HexFormat.of().formatHex(h.digest());}
+ static final Map<net.minecraft.world.level.block.state.BlockState,byte[]> LABELS=new IdentityHashMap<>();
+ static String hash(ChunkAccess c)throws Exception{var h=MessageDigest.getInstance("SHA-256");for(var section:c.getSections())for(int y=0;y<16;y++)for(int z=0;z<16;z++)for(int x=0;x<16;x++){
+  var state=section.getBlockState(x,y,z);var label=LABELS.computeIfAbsent(state,k->k.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));h.update(label);h.update((byte)0);
+ }return java.util.HexFormat.of().formatHex(h.digest());}
  private static void run()throws Exception{
   if(++ticks>1600)throw new IllegalStateException("completion fixture timeout");
   var level=server.overworld();
   if(System.getProperty("humanjourney.safetyPhase","").equals("prepare_completion")){
    if(started)return;started=true;check(!CompletionServer.enabled(),"ordinary fixture is not opted in");var hashes=new TreeMap<String,String>();
    for(var p:CompletionPlan.footprint(TARGET))level.getChunk(p.x,p.z,ChunkStatus.CARVERS,true);
-   for(int x=598;x<=602;x++)for(int z=198;z<=202;z++)hashes.put(x+","+z,hash(level.getChunk(x,z,ChunkStatus.CARVERS,true)));
+   for(int x=598;x<=602;x++)for(int z=198;z<=202;z++){var c=level.getChunk(x,z,ChunkStatus.CARVERS,true);hashes.put(x+","+z,hash(c));Files.createDirectories(Path.of("completion-before"));net.minecraft.nbt.NbtIo.writeCompressed(net.minecraft.world.level.chunk.storage.SerializableChunkData.copyOf(level,c).write(),Path.of("completion-before",x+"_"+z+".nbt"));}
    server.saveAllChunks(false,true,true);Files.writeString(Path.of("COMPLETION_BEFORE.json"),new com.google.gson.Gson().toJson(hashes));Files.writeString(Path.of("COMPLETION_PREPARED.txt"),"Native CARVERS generated fixture, not a downgraded FULL chunk");
    server.halt(false);server=null;return;
   }
@@ -38,7 +41,7 @@ public final class SafetyServerValidationCompletion{
   check(seam.join().contains("SEAM_DEPENDENCY_UNSUPPORTED"),"edge dependencies reject without padding or translation");
   check(!CompletionServer.busy(),"native queue released active ownership");
   var before=new com.google.gson.Gson().fromJson(Files.readString(Path.of("COMPLETION_BEFORE.json")),com.google.gson.JsonObject.class);
-  for(var entry:before.entrySet()){String[] xy=entry.getKey().split(",");int x=Integer.parseInt(xy[0]),z=Integer.parseInt(xy[1]);ChunkAccess c=((EarthAccess)level.getChunkSource().chunkMap).hjCompletion$present(new ChunkPos(x,z),ChunkStatus.CARVERS);check(c!=null&&hash(c).equals(entry.getValue().getAsString()),"block-state preservation "+entry.getKey());}
+  for(var entry:before.entrySet()){String[] xy=entry.getKey().split(",");int x=Integer.parseInt(xy[0]),z=Integer.parseInt(xy[1]);ChunkAccess c=((EarthAccess)level.getChunkSource().chunkMap).hjCompletion$present(new ChunkPos(x,z),ChunkStatus.CARVERS);check(c!=null,"native retained neighbour "+entry.getKey());Files.createDirectories(Path.of("completion-after"));net.minecraft.nbt.NbtIo.writeCompressed(net.minecraft.world.level.chunk.storage.SerializableChunkData.copyOf(level,c).write(),Path.of("completion-after",x+"_"+z+".nbt"));check(hash(c).equals(entry.getValue().getAsString()),"semantic block-state preservation "+entry.getKey());}
   var backend=new PreviewBackend(level);var proof=backend.prove(new PreviewPool.Key(600,200));check(proof.isDone()&&proof.join().isEmpty(),"completed resident dependency proof accepted by existing preview backend");
   backend.acquire(new PreviewPool.Key(600,200));check(backend.ready(new PreviewPool.Key(600,200)),"completed FULL ready for preview");
   byte[] packet=backend.snapshot(new PreviewPool.Key(600,200));check(packet.length>0,"completed terrain encoded through native preview delivery");
