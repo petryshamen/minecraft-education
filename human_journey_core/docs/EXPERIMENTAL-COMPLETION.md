@@ -130,9 +130,9 @@ rejections and the last reason. Routine per-tick logging is not used.
 
 Native FULL conversion can still invoke Forge callbacks, block-entity/tick registration
 and later post-processing. Suppressing decoration is not a universal block-preservation
-guarantee for arbitrary mod stacks. Unexpected worldgen writes are diagnosed and the
-operation is not reported successful. Ordinary player writes in the area and later
-simulation are outside the no-decoration guarantee.
+guarantee for arbitrary mod stacks. Unexpected worldgen writes and observed actual block-state changes during the operation are diagnosed and the
+operation is not reported successful. Concurrent player writes in the approved area can also trigger that conservative rejection.
+Later simulation is outside the completion audit window.
 
 ## Focused validation and manual acceptance
 
