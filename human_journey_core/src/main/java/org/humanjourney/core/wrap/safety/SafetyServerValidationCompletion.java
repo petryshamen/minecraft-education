@@ -1,0 +1,51 @@
+package org.humanjourney.core.wrap.safety;
+import java.util.*;import java.nio.file.*;import java.security.*;import java.util.concurrent.*;
+import net.minecraft.server.MinecraftServer;import net.minecraft.world.level.ChunkPos;import net.minecraft.world.level.chunk.*;import net.minecraft.world.level.chunk.status.*;import net.minecraft.world.level.block.Block;
+import net.minecraftforge.event.server.*;import net.minecraftforge.event.TickEvent;
+import org.humanjourney.core.wrap.completion.*;import org.humanjourney.core.wrap.preview.*;
+/** Excluded from runtime. Generated CI world only; no user Earth data. */
+public final class SafetyServerValidationCompletion{
+ private static MinecraftServer server;private static boolean started;private static int ticks;private static CompletableFuture<String> job,missing,corrupt,seam;private static long start;
+ private static final ChunkPos TARGET=new ChunkPos(600,200);private static final List<String> checks=new ArrayList<>();
+ private static void check(boolean b,String m){if(!b)throw new IllegalStateException(m);checks.add(m);}
+ public static void register(){
+  if(!Path.of("").toAbsolutePath().normalize().endsWith(Path.of("build","safety-server")))throw new IllegalStateException("CI fixture only");
+  ServerStartedEvent.BUS.addListener(e->server=e.getServer());
+  TickEvent.ServerTickEvent.Post.BUS.addListener(e->{if(server==null)return;try{run();}catch(Throwable error){com.mojang.logging.LogUtils.getLogger().error("COMPLETION_SERVER_FAILED",error);server.halt(false);server=null;}});
+ }
+ static String hash(ChunkAccess c)throws Exception{var h=MessageDigest.getInstance("SHA-256");for(var s:c.getSections())for(int y=0;y<16;y++)for(int z=0;z<16;z++)for(int x=0;x<16;x++){int id=Block.BLOCK_STATE_REGISTRY.getId(s.getBlockState(x,y,z));h.update((byte)id);h.update((byte)(id>>8));h.update((byte)(id>>16));h.update((byte)(id>>24));}return java.util.HexFormat.of().formatHex(h.digest());}
+ private static void run()throws Exception{
+  if(++ticks>1600)throw new IllegalStateException("completion fixture timeout");
+  var level=server.overworld();
+  if(System.getProperty("humanjourney.safetyPhase","").equals("prepare_completion")){
+   if(started)return;started=true;check(!CompletionServer.enabled(),"ordinary fixture is not opted in");var hashes=new TreeMap<String,String>();
+   for(var p:CompletionPlan.footprint(TARGET))level.getChunk(p.x,p.z,ChunkStatus.CARVERS,true);
+   for(int x=598;x<=602;x++)for(int z=198;z<=202;z++)hashes.put(x+","+z,hash(level.getChunk(x,z,ChunkStatus.CARVERS,true)));
+   server.saveAllChunks(false,true,true);Files.writeString(Path.of("COMPLETION_BEFORE.json"),new com.google.gson.Gson().toJson(hashes));Files.writeString(Path.of("COMPLETION_PREPARED.txt"),"Native CARVERS generated fixture, not a downgraded FULL chunk");
+   server.halt(false);server=null;return;
+  }
+  if(!started){
+   started=true;start=System.nanoTime();check(CompletionServer.enabled(),"development datapack alone enables completion without launch flag");
+   check(PreviewServer.blocksPhysical()&&!org.humanjourney.core.wrap.activation.WrapActivation.physicalActive(),"preview remains exclusive and physical fallback inactive");
+   check(EarthProtection.ready(),"Earth Protection remains active");
+   check(CompletionPlan.footprint(TARGET).size()==529,"exact native dependency closure");
+   job=CompletionServer.request(level,TARGET);missing=CompletionServer.request(level,new ChunkPos(-500,200));corrupt=CompletionServer.request(level,new ChunkPos(-600,200));seam=CompletionServer.request(level,new ChunkPos(767,200));return;
+  }
+  if(!job.isDone()||!missing.isDone()||!corrupt.isDone()||!seam.isDone())return;
+  check(job.join().isEmpty(),"eligible CARVERS finishes native FULL");
+  check(missing.join().contains("DISK_MISSING"),"missing record refused before ticket");
+  check(corrupt.join().contains("READ_FAILED"),"corrupt record refused before ticket");
+  check(seam.join().contains("SEAM_DEPENDENCY_UNSUPPORTED"),"edge dependencies reject without padding or translation");
+  check(!CompletionServer.busy(),"native queue released active ownership");
+  var before=new com.google.gson.Gson().fromJson(Files.readString(Path.of("COMPLETION_BEFORE.json")),com.google.gson.JsonObject.class);
+  for(var entry:before.entrySet()){String[] xy=entry.getKey().split(",");int x=Integer.parseInt(xy[0]),z=Integer.parseInt(xy[1]);ChunkAccess c=((EarthAccess)level.getChunkSource().chunkMap).hjCompletion$present(new ChunkPos(x,z),ChunkStatus.CARVERS);check(c!=null&&hash(c).equals(entry.getValue().getAsString()),"block-state preservation "+entry.getKey());}
+  var backend=new PreviewBackend(level);var proof=backend.prove(new PreviewPool.Key(600,200));check(proof.isDone()&&proof.join().isEmpty(),"completed resident dependency proof accepted by existing preview backend");
+  backend.acquire(new PreviewPool.Key(600,200));check(backend.ready(new PreviewPool.Key(600,200)),"completed FULL ready for preview");
+  byte[] packet=backend.snapshot(new PreviewPool.Key(600,200));check(packet.length>0,"completed terrain encoded through native preview delivery");
+  backend.release(new PreviewPool.Key(600,200));server.saveAllChunks(false,true,true);
+  String diag=CompletionServer.diagnostics();check(diag.contains("owned_tickets=0"),"completion-owned ticket cleanup");check(diag.contains("decoration_calls_suppressed=9")&&diag.contains("worldgen_block_writes=0"),"native decoration suppressed; no unexpected worldgen writes");check(diag.contains("completed=1"),"one successful native job");
+  var result=Map.of("count",checks.size(),"checks",checks,"elapsed_ms",(System.nanoTime()-start)/1000000,"diagnostics",diag,"preview_packet_bytes",packet.length,"changed_block_positions",0,"compared_chunks",25,"client_gameplay_tested",false);
+  Files.writeString(Path.of("COMPLETION_SERVER_OK.json"),new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(result));com.mojang.logging.LogUtils.getLogger().info("COMPLETION_SERVER_OK {} checks",checks.size());server.halt(false);server=null;
+ }
+ private SafetyServerValidationCompletion(){}
+}

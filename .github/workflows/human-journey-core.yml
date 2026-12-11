@@ -93,6 +93,15 @@ jobs:
           python3 tools/setup_preview_fixture.py build/safety-server
           JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.previewServerSmoke=true -Dhumanjourney.safetyPhase=verify_preview' timeout 240s ./gradlew --no-daemon runServer -PsafetyPhase=verify_preview
           test -f build/safety-server/PREVIEW_SERVER_OK.json
+      - name: Native existing-only experimental completion
+        timeout-minutes: 10
+        run: |
+          JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.completionServerSmoke=true -Dhumanjourney.safetyPhase=prepare_completion' timeout 240s ./gradlew --no-daemon runServer -PcompletionFixture=true -PsafetyPhase=prepare_completion
+          test -f build/safety-server/COMPLETION_PREPARED.txt
+          python3 tools/setup_completion_fixture.py
+          JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.completionServerSmoke=true -Dhumanjourney.safetyPhase=verify_completion' timeout 240s ./gradlew --no-daemon runServer -PcompletionFixture=true -PsafetyPhase=verify_completion
+          test -f build/safety-server/COMPLETION_SERVER_OK.json
+          grep COMPLETION_SERVER_OK build/safety-server/logs/latest.log
       - name: Connected preview stability, lost-ACK recovery and cleanup
         if: always() && steps.core_build.outcome == 'success'
         timeout-minutes: 10
@@ -127,6 +136,7 @@ jobs:
             human_journey_core/build/safety-server/WRAP_ACTIVATION_RESTART_OK.json
             human_journey_core/build/release/*
             human_journey_core/build/safety-server/PREVIEW_SERVER_OK.json
+            human_journey_core/build/safety-server/COMPLETION_SERVER_OK.json
             human_journey_core/build/preview-client-smoke/PREVIEW_CLIENT_STARTUP_OK.json
             human_journey_core/build/preview-client-smoke/logs/latest.log
 

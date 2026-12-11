@@ -1,3 +1,9 @@
+# 0.21.0 — Experimental existing-only completion
+
+- Added an explicit world-data-modifying development datapack opt-in for no-decoration native completion, one shared asynchronous operation and bounded proof/queue/tickets.
+- Seamless Preview can request preparation and consume completed native chunks. Cross-seam dependency closures remain rejected; admin interior preparation is available.
+- Native dedicated-server tests cover completion, decoration suppression, block preservation, missing/corrupt records, preview handoff and cleanup. No automatic installation or Earth-world testing.
+
 # 0.20.3
 - Retain valid aliases through late heartbeats, transient source/refresh failures, unchanged-policy reloads and overlapping epoch transitions; keep explicit cleanup for retreat/disconnect/world changes.
 - Add bounded same-ID snapshot ACK recovery, receipt/client-queue diagnostics and per-snapshot failure isolation; protocol 2 requires matching updated clients/server, with no datapack schema change.

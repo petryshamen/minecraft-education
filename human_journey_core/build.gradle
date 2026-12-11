@@ -124,6 +124,10 @@ tasks.register('prepareSafetyServer') {
         runDir.mkdirs()
         new File(runDir, 'eula.txt').text = 'eula=true\n'
         new File(runDir, 'server.properties').text = 'online-mode=false\nserver-port=0\nview-distance=2\nsimulation-distance=2\nlevel-type=minecraft:flat\ngenerator-settings={"layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:dirt","height":2},{"block":"minecraft:grass_block","height":1}],"biome":"minecraft:plains","lakes":false,"features":false}\ngenerate-structures=false\nspawn-protection=0\nmax-tick-time=120000\nlevel-name=isolated-earth-fixture\nlevel-seed=1\n'
+        if(providers.gradleProperty('completionFixture').getOrElse('false').toBoolean()) {
+            def settings=new File(runDir,'server.properties')
+            settings.text=settings.text.replace('level-name=isolated-earth-fixture','level-name=isolated-completion-fixture').replace('"biome":"minecraft:plains","lakes":false,"features":false','"biome":"minecraft:forest","lakes":false,"features":true')
+        }
     }
 }
 tasks.matching { it.name == 'runServer' }.configureEach { dependsOn 'prepareSafetyServer' }

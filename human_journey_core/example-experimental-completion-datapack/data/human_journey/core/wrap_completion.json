@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "enabled": true,
+  "development_test_world": true,
+  "world_data_modifying_acknowledged": true,
+  "policy": "no_decoration_existing_only"
+}
