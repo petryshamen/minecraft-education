@@ -19,6 +19,17 @@ public final class PreviewBackend implements PreviewPool.Backend{
   return result;
  }
  public CompletableFuture<String> prove(PreviewPool.Key key){
+  var result=new CompletableFuture<String>();
+  proveExisting(key).whenComplete((error,failure)->{
+   if(result.isDone())return;if(failure!=null){result.completeExceptionally(failure);return;}
+   if(!error.contains("INCOMPLETE")||!org.humanjourney.core.wrap.completion.CompletionServer.accepts(level)){result.complete(error);return;}
+   var prep=org.humanjourney.core.wrap.completion.CompletionServer.request(level,new ChunkPos(key.x(),key.z()));
+   result.whenComplete((v,e)->{if(result.isCancelled())prep.cancel(false);});
+   prep.whenComplete((answer,e)->{if(result.isDone())return;if(e!=null){result.completeExceptionally(e);return;}if(!answer.isEmpty()){result.complete(answer);return;}proveExisting(key).whenComplete((v,x)->{if(x!=null)result.completeExceptionally(x);else result.complete(v);});});
+  });return result;
+ }
+ public boolean preparing(PreviewPool.Key key){return org.humanjourney.core.wrap.completion.CompletionServer.waiting(new ChunkPos(key.x(),key.z()));}
+ private CompletableFuture<String> proveExisting(PreviewPool.Key key){
   if(!EarthProtection.active(level)||!EarthProtection.ready())return CompletableFuture.completedFuture("PROTECTION_NOT_READY");
   if(!(level.getChunkSource().chunkMap instanceof EarthAccess access))return CompletableFuture.completedFuture("NATIVE_STORAGE_BRIDGE_MISSING");
   CompletableFuture<String> result=new CompletableFuture<>();
@@ -26,6 +37,7 @@ public final class PreviewBackend implements PreviewPool.Backend{
   for(var r:requirements(new ChunkPos(key.x(),key.z())).entrySet())chain=chain.thenCompose(error->{
    if(result.isDone())return CompletableFuture.completedFuture("PROOF_CANCELLED");
    if(!error.isEmpty())return CompletableFuture.completedFuture(error);
+   if(org.humanjourney.core.wrap.completion.CompletionServer.accepts(level)&&access.hjCompletion$present(r.getKey(),r.getValue())!=null)return CompletableFuture.completedFuture("");
    if(!READS.tryAcquire())return CompletableFuture.completedFuture("GLOBAL_STORAGE_READ_BUDGET");
    try{return EarthProtection.inspect(access,r.getKey(),r.getValue()).whenComplete((proof,failure)->READS.release()).thenApply(p->p.valid()?"":r.getKey()+" "+p.reason()+" stored="+p.stored()+" required="+p.required());}
    catch(Throwable failure){READS.release();return CompletableFuture.failedFuture(failure);}

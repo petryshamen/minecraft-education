@@ -24,6 +24,7 @@ public final class PreviewServer{
  }
  public static void start(MinecraftServer value){close();server=value;policy=read(value.getResourceManager());exclusive=eligible(policy);last=exclusive?"VISUAL_ONLY_BOUNDARY_HELD":"OFF";}
  private static boolean eligible(Policy p){return (p.enabled||!p.error.isEmpty())&&WrapActivation.physicalSelected()&&EarthProtection.ready();}
+ public static boolean enabledForCompletion(){return server!=null&&exclusive&&policy.enabled&&policy.error.isEmpty()&&pending==null;}
  public static boolean blocksPhysical(){return exclusive||(server!=null&&pending!=null&&(pending.enabled||!pending.error.isEmpty()));}
  private static void abandon(Session s,String reason){if(s.stream!=null){s.suppressed.put(s.stream.cell,tick+600);s.abandoned++;s.event=reason+" cell="+s.stream.cell;s.stream=null;}s.failure=reason;s.lastFailure=reason;event("SNAPSHOT_ABANDONED_RETAINED "+reason);}
  public static void report(ServerPlayer player,PreviewNetwork.Report q){
@@ -55,7 +56,7 @@ public final class PreviewServer{
  }
  public static void tick(MinecraftServer current){
   if(server!=current)return;tick++;
-  if(pending!=null&&!SafetyRuntime.busy()){var next=pending;pending=null;if(!next.equals(policy)){stopViews("POLICY_CHANGED");policy=next;}else event("RELOAD_UNCHANGED_RETAINED");}
+  if(pending!=null&&!SafetyRuntime.busy()&&!org.humanjourney.core.wrap.completion.CompletionServer.busy()){var next=pending;pending=null;if(!next.equals(policy)){stopViews("POLICY_CHANGED");policy=next;}else event("RELOAD_UNCHANGED_RETAINED");}
   boolean wanted=eligible(policy);if(!wanted||!policy.error.isEmpty()){if(!sessions.isEmpty()||pool!=null)stopViews(policy.error.isEmpty()?"PREVIEW_DISABLED":policy.error);exclusive=wanted;last=wanted?"HELD "+policy.error:"OFF";return;}exclusive=true;
   if(pool==null)pool=new PreviewPool(new PreviewBackend(current.overworld()));var present=new HashSet<UUID>();
   for(var p:current.getPlayerList().getPlayers()){
@@ -100,7 +101,7 @@ public final class PreviewServer{
    String transfer=s.stream==null?"none":"id="+s.stream.delivery.id+" sent="+s.stream.delivery.index+"/"+s.stream.delivery.count+" client_received="+s.stream.delivery.received+" state="+s.stream.delivery.stage()+" retries="+s.stream.delivery.retries+" ack_age="+(tick-Math.max(s.stream.delivery.sentAt,s.stream.delivery.progressAt));
    details.add("canonicalXZ="+s.player.getX()+","+s.player.getZ()+" epoch="+s.epoch+" footprint="+s.cells.size()+" radius="+s.radius+" ready="+ready+" rejected="+bad+" preparing="+preparing+" retained_stale="+stale+" max_prepare_ms="+latency+" failure="+s.failure+" last_failure="+s.lastFailure+" event="+s.event+" retry_total="+s.retries+" abandoned_snapshots="+s.abandoned+" cache_resyncs="+s.resyncs+" heartbeat_age="+(tick-s.ackAt)+" transfer={"+transfer+"} client="+s.report+" problems="+problems);
   }
-  return "visual_elements=terrain+water entities=unsupported block_entities=unsupported snapshots=atomic-retained-refresh protocol=2 preview="+last+" exclusive="+exclusive+" activation=datapack-only sessions="+sessions.size()+" canonical_leases="+(pool==null?0:pool.size())+" storage_reads="+PreviewBackend.activeReads()+" loading_only_tickets="+(pool==null?0:pool.tickets())+" serialized_cache_bytes="+(pool==null?0:pool.bytes())+" events="+events+" "+details;
+  return org.humanjourney.core.wrap.completion.CompletionServer.diagnostics()+" | visual_elements=terrain+water entities=unsupported block_entities=unsupported snapshots=atomic-retained-refresh protocol=2 preview="+last+" exclusive="+exclusive+" activation=datapack-only sessions="+sessions.size()+" canonical_leases="+(pool==null?0:pool.size())+" storage_reads="+PreviewBackend.activeReads()+" loading_only_tickets="+(pool==null?0:pool.tickets())+" serialized_cache_bytes="+(pool==null?0:pool.bytes())+" events="+events+" "+details;
  }
  private PreviewServer(){}
 }

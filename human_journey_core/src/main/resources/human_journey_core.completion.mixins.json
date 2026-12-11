@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "org.humanjourney.core.wrap.completion",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "CompletionChunkMixin",
+    "CompletionStepMixin",
+    "CompletionDecorationMixin",
+    "CompletionRegionMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "plugin": "org.humanjourney.core.wrap.WrapMixinPlugin"
+}

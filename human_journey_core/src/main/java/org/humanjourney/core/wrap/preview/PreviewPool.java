@@ -3,7 +3,7 @@ import java.util.*;import java.util.concurrent.*;
 /** Shared canonical leases, no player identity or aliases in the backend. Tick-thread owned. */
 public final class PreviewPool implements AutoCloseable{
  public record Key(int x,int z){}
- public interface Backend{CompletableFuture<String> prove(Key k);void acquire(Key k);boolean ready(Key k);byte[] snapshot(Key k);void release(Key k);default boolean equivalent(byte[] a,byte[] b){return Arrays.equals(a,b);}}
+ public interface Backend{CompletableFuture<String> prove(Key k);void acquire(Key k);boolean ready(Key k);byte[] snapshot(Key k);void release(Key k);default boolean preparing(Key key){return false;}default boolean equivalent(byte[] a,byte[] b){return Arrays.equals(a,b);}}
  public static final class Entry{
   public final Key key;public int references;public String failure="";public byte[] data;public long revision,readyMillis,refreshFailures;public String refreshError="",lastRefreshFailure="";public long staleSince;private int consecutiveFailures;private long nextSnapshot;private long began,started,lastSnapshot=-1000000;private CompletableFuture<String> proof;private boolean ticket;
   Entry(Key k,long now){key=k;began=now;started=System.nanoTime();}
@@ -25,7 +25,7 @@ public final class PreviewPool implements AutoCloseable{
     if(e.proof==null&&proving<PreviewPolicy.MAX_PROOFS){e.proof=backend.prove(e.key);proving++;}
     if(e.proof!=null&&e.proof.isDone()&&!e.ticket){String error=e.proof.join();if(!error.isEmpty()){fail(e,error);continue;}backend.acquire(e.key);e.ticket=true;}
     if(e.ticket&&backend.ready(e.key)){if(e.readyMillis==0)e.readyMillis=Math.max(1,(System.nanoTime()-e.started)/1000000);}
-    else if(e.data==null&&now-e.began>=200)fail(e,"PREPARATION_TIMEOUT");
+    else if(e.data==null&&now-e.began>=200&&!backend.preparing(e.key))fail(e,"PREPARATION_TIMEOUT");
     else if(e.data!=null&&e.refreshError.isEmpty()){e.refreshError="SOURCE_NOT_READY_RETAINED";e.lastRefreshFailure=e.refreshError;e.refreshFailures++;e.staleSince=now;}
    }catch(Exception error){refreshFailure(e,"PREPARATION_FAILED:"+error.getClass().getSimpleName(),now);}
   }

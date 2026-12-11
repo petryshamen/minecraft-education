@@ -3,7 +3,7 @@ from pathlib import Path
 import hashlib,json,os,zipfile,xml.etree.ElementTree as ET
 root=Path.cwd()
 out=root/'build/release';out.mkdir(parents=True,exist_ok=True)
-version='0.20.3'
+version='0.21.0'
 def archive(path,entries):
     with zipfile.ZipFile(path,'x',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
         for name,data in sorted(entries):

@@ -35,7 +35,7 @@ public final class WrapActivation {
   }catch(Exception error){String reason=error instanceof IllegalArgumentException?error.getMessage():"invalid JSON syntax or resource read";return new Loaded(null,"MANIFEST_REJECTED: "+(reason==null?"invalid data":reason.substring(0,Math.min(180,reason.length()))),true);}
  }
  private static boolean fixture(){
-  if(Boolean.getBoolean("humanjourney.wrapActivation")||Boolean.getBoolean("humanjourney.previewServerSmoke"))return false;
+  if(Boolean.getBoolean("humanjourney.wrapActivation")||Boolean.getBoolean("humanjourney.previewServerSmoke")||Boolean.getBoolean("humanjourney.completionServerSmoke"))return false;
   if(!Boolean.getBoolean("humanjourney.safetyServer"))return false;
   try{Class.forName("org.humanjourney.core.wrap.safety.SafetyServerValidation",false,WrapActivation.class.getClassLoader());return true;}catch(ClassNotFoundException e){return false;}
  }
@@ -57,7 +57,7 @@ public final class WrapActivation {
  public static boolean physicalActive(){return MACHINE.state().mode()==WrapManifest.Mode.PHYSICAL&&EarthProtection.ready()&&pending==null&&!org.humanjourney.core.wrap.preview.PreviewServer.blocksPhysical();}
  public static int arrivalInset(){return current.manifest==null?0:current.manifest.arrivalInset();}
  public static void tick(){
-  if(server==null||pending==null||SafetyRuntime.busy())return;
+  if(server==null||pending==null||SafetyRuntime.busy()||org.humanjourney.core.wrap.completion.CompletionServer.busy())return;
   var next=pending;pending=null;
   MACHINE.submit(request(next));MACHINE.drain(false);current=next;
   com.mojang.logging.LogUtils.getLogger().info("[HJ wrap activation] {}",status());

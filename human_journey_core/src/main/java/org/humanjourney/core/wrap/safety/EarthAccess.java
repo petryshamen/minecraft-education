@@ -5,6 +5,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.nbt.CompoundTag;
 public interface EarthAccess {
+ net.minecraft.world.level.chunk.ChunkAccess hjCompletion$present(ChunkPos p,net.minecraft.world.level.chunk.status.ChunkStatus status);
  ServerLevel hjEarth$level();
  boolean hjEarth$flush(net.minecraft.world.entity.Entity entity);
  boolean hjEarth$paired(net.minecraft.world.entity.Entity entity,net.minecraft.server.level.ServerPlayer player);
