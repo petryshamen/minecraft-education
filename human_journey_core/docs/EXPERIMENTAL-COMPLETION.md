@@ -40,6 +40,10 @@ cannot activate completion. There is no new TOML or Java launch flag.
 
 - Existing FULL preview chunks retain their original path.
 - An incomplete preview request can submit preparation through the shared queue.
+- Approaching the east seam also submits the nearest supported western interior seed
+  (chunk X=-757); the west seam submits eastern X=756, preserving Z. This is separate
+  preparatory work, never a replacement alias for a blocked edge chunk. Seeds are shared,
+  have a 60-second retry cooldown and a bounded 128-entry history; queue limits still apply.
 - Interior targets with a complete readable in-bounds native dependency halo can reach FULL.
 - Once complete, the normal preview backend accepts their native resident state and packets.
 - **Cross-boundary generation dependencies are not translated.**
@@ -56,7 +60,8 @@ This conservative proof deliberately includes the complete unmodified native clo
 nine columns from the opposite edge. Those columns do not have an in-bounds radius-11
 halo. Consequently their incomplete records remain blocked in this release.
 Do not interpret this JAR as a fix for all missing CARVERS terrain at the seam.
-The interior completion path is playable through the command below; translating seam
+Interior preparation runs automatically on approach and can also be exercised through
+ the command below. It does not make the blocked edge columns render. Translating seam
 dependencies remains the next required implementation.
 
 ## Admin test command — chunk coordinates
@@ -144,6 +149,8 @@ These are not tests on the user's Earth copy and not visual gameplay acceptance.
 
 Manual:
 1. In the disposable Earth copy, verify all three datapack resources and protection/exclusivity.
+   Approach either seam and watch diagnostics for the opposite interior seed (-757 or 756)
+   at the same chunk Z. Expect visible edge CARVERS requests to remain explicitly rejected.
 2. Request one inspected interior sample without visiting it first; watch diagnostics until success.
 3. Inspect its terrain afterward; compare to a separate untouched backup and note any block,
    vegetation, biome, structure, block-entity or later-fluid changes.

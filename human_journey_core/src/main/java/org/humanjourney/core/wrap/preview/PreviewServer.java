@@ -67,7 +67,7 @@ public final class PreviewServer{
    if(!PreviewNetwork.available(p)){s.fatal=true;s.failure="CLIENT_PREVIEW_CHANNEL_MISSING";continue;}
    int radius=Math.min(current.getPlayerList().getViewDistance(),p.requestedViewDistance());
    if(radius<2||radius>PreviewPolicy.MAX_VIEW){if(!s.fatal){s.fatal=true;s.failure="VIEW_DISTANCE_UNSUPPORTED_SET_BOTH_2_TO_8";plan(s,s.failure,false);}continue;}
-   if(s.fatal)continue;var footprint=PreviewPolicy.footprint(cx,cz,radius);
+   if(s.fatal)continue;if(s.frame.acknowledged()||s.report!=null)org.humanjourney.core.wrap.completion.CompletionServer.approach(current.overworld(),cx,cz);var footprint=PreviewPolicy.footprint(cx,cz,radius);
    if((!s.cells.equals(footprint)||s.radius!=radius)&&s.stream==null){s.cells=footprint;s.radius=radius;s.epoch++;s.frame=new org.humanjourney.core.wrap.virtual.CoordinateFrame(s.id,s.epoch,0,false);s.ackAt=tick;s.sent.keySet().retainAll(footprint);s.suppressed.keySet().retainAll(footprint);s.deliveredAt.keySet().retainAll(footprint);s.event="FOOTPRINT_EPOCH_OVERLAP_RETAINED";plan(s,"VISUAL_ONLY_BOUNDARY_HELD",true);}
    if(tick-s.planAt>=40)plan(s,tick-s.ackAt>600?"CLIENT_SILENT_RETAINED":"VISUAL_ONLY_BOUNDARY_HELD",true);
   }
