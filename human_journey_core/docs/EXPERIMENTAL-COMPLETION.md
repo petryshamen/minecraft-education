@@ -94,7 +94,8 @@ Expect an unsupported seam-dependency message and no ticket/native work.
   estimate per proof. These are input/footprint budgets, not a JVM heap partition.
 - One owned loading-only ticket; the private native scheduler may also create its normal
   short-lived UNKNOWN ticket. No simulation ticket or player teleport is requested.
-- The public native chunk-future API performs a managed wait on the server thread.
+- Completed work retains its ticket for two further ticks so the preview pool can acquire
+  its own lease without an unload gap. The public native chunk-future API performs a managed wait on the server thread.
   This feature uses an invoker of the underlying native scheduling method instead.
   Completion is polled across ticks; it never joins an unfinished native future.
 - No saved status is directly edited. Native FEATURES heightmaps/border ticks,

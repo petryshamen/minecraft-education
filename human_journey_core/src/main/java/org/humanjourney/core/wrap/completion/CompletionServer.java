@@ -15,7 +15,7 @@ public final class CompletionServer{
  private static final class Job{
   final ServerLevel level;final ChunkPos target;final List<ChunkPos> footprint;final Set<Long> approved;final List<CompletableFuture<String>> listeners=new ArrayList<>();
   final AtomicInteger decorations=new AtomicInteger(),writes=new AtomicInteger(),changes=new AtomicInteger();final Map<String,Integer> stages=new ConcurrentHashMap<>();
-  CompletableFuture<String> proof;CompletableFuture<ChunkResult<ChunkAccess>> nativeFuture;long began=System.nanoTime(),ticketAt,input,estimate;boolean ticket,stalled;volatile boolean nativeStarted;volatile String violation="";
+  CompletableFuture<String> proof;CompletableFuture<ChunkResult<ChunkAccess>> nativeFuture;long began=System.nanoTime(),ticketAt,input,estimate;boolean ticket,stalled,done;long releaseAt;String result="";volatile boolean nativeStarted;volatile String violation="";
   Job(ServerLevel l,ChunkPos p){level=l;target=p;footprint=CompletionPlan.footprint(p);approved=footprint.stream().map(ChunkPos::toLong).collect(java.util.stream.Collectors.toUnmodifiableSet());}
  }
  public static void register(net.minecraftforge.eventbus.api.bus.BusGroup group){TYPES.register(group);}
@@ -40,6 +40,7 @@ public final class CompletionServer{
    try{j=new Job(l,target);}catch(IllegalArgumentException e){rejected++;last=e.getMessage();return CompletableFuture.completedFuture(last);}
    queued.put(target,j);
   }
+  if(j.done)return CompletableFuture.completedFuture(j.result);
   var answer=new CompletableFuture<String>();Job job=j;job.listeners.add(answer);
   answer.whenComplete((v,e)->{if(answer.isCancelled())l.getServer().execute(()->{job.listeners.remove(answer);if(active!=job&&job.listeners.isEmpty())queued.remove(job.target,job);});});
   return answer;
@@ -68,6 +69,7 @@ public final class CompletionServer{
   if(!enabled()&&active==null){failQueued("EXPERIMENT_DISABLED");return;}
   if(active==null&&!queued.isEmpty()){active=queued.values().iterator().next();queued.remove(active.target);active.began=System.nanoTime();active.proof=prove(active);last="PROVING "+active.target;}
   Job j=active;if(j==null)return;
+  if(j.done){if(tick>=j.releaseAt)release(j);return;}
   try{
    if(!j.proof.isDone()){if(age(j)>30_000)finish(j,"PROOF_TIMEOUT");return;}
    String error=j.proof.join();if(!error.isEmpty()){finish(j,error);return;}
@@ -104,9 +106,10 @@ public final class CompletionServer{
   suppressedTotal+=j.decorations.get();writesTotal+=j.writes.get();changesTotal+=j.changes.get();if(!error.isEmpty())rejected++;log(last);
   // Complete observers before releasing the owned ticket, allowing preview handoff on this tick.
   for(var f:List.copyOf(j.listeners))if(!f.isDone())f.complete(error);
-  if(j.ticket){j.level.getChunkSource().removeTicketWithRadius(TYPE.get(),j.target,0);j.ticket=false;}
-  if(active==j)active=null;
+  j.done=true;j.result=error;
+  if(j.ticket)j.releaseAt=tick+2;else release(j);
  }
+ private static void release(Job j){if(j.ticket){j.level.getChunkSource().removeTicketWithRadius(TYPE.get(),j.target,0);j.ticket=false;}if(active==j)active=null;}
  private static void failQueued(String reason){for(var j:queued.values())for(var f:j.listeners)if(!f.isDone())f.complete(reason);queued.clear();}
  public static void close(){failQueued("SERVER_STOP");Job j=active;if(j!=null){for(var f:j.listeners)if(!f.isDone())f.complete("SERVER_STOP");if(j.nativeStarted&&(j.nativeFuture==null||!j.nativeFuture.isDone())){RETIRING.add(j);if(j.nativeFuture!=null)j.nativeFuture.whenComplete((v,e)->RETIRING.remove(j));}if(j.ticket)j.level.getChunkSource().removeTicketWithRadius(TYPE.get(),j.target,0);}active=null;server=null;policy=CompletionPolicy.off();pending=null;tick=completed=rejected=suppressedTotal=writesTotal=changesTotal=0;halted=false;last="OFF";}
  private static void log(String text){com.mojang.logging.LogUtils.getLogger().info("[HJ experimental completion] {}",text);}
