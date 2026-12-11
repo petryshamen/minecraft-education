@@ -102,6 +102,7 @@ jobs:
           JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.completionServerSmoke=true -Dhumanjourney.safetyPhase=verify_completion' timeout 240s ./gradlew --no-daemon runServer -PcompletionFixture=true -PsafetyPhase=verify_completion
           test -f build/safety-server/COMPLETION_SERVER_OK.json
           grep COMPLETION_SERVER_OK build/safety-server/logs/latest.log
+          python3 tools/compare_completion_fixture.py
       - name: Connected preview stability, lost-ACK recovery and cleanup
         if: always() && steps.core_build.outcome == 'success'
         timeout-minutes: 10
