@@ -55,16 +55,7 @@ public final class CompletionServer{
     if(!validation.valid())return "UNSUPPORTED_OR_INVALID "+pos+" "+validation;
     var value=tag.get();long bytes=value.sizeInBytes();job.input+=bytes;job.estimate+=bytes*4L+value.getListOrEmpty("sections").size()*12288L;
     if(job.input>CompletionPolicy.MAX_INPUT||job.estimate>CompletionPolicy.MAX_ESTIMATE)return "COMPLETION_MEMORY_ESTIMATE_BUDGET";
-    try{
-     var biomes=job.level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME);
-     for(var t:value.getListOrEmpty("sections"))if(t instanceof CompoundTag section){
-      for(var v:section.getCompoundOrEmpty("block_states").getListOrEmpty("palette"))if(v instanceof CompoundTag state){
-       var id=ResourceLocation.parse(state.getStringOr("Name",""));
-       if(!net.minecraft.core.registries.BuiltInRegistries.BLOCK.containsKey(id))return "UNKNOWN_BLOCK "+id;
-      }
-      for(var v:section.getCompoundOrEmpty("biomes").getListOrEmpty("palette"))if(v instanceof StringTag text&&!biomes.containsKey(ResourceLocation.parse(text.value())))return "UNKNOWN_BIOME";
-     }
-    }catch(Exception ex){return "INVALID_PALETTE "+pos;}
+    try{CompletionRecords.validate(job.level,value);}catch(Exception ex){return "INVALID_PALETTE_OR_SECTIONS "+pos+" "+ex.getMessage();}
     return "";
    });
   });
@@ -74,7 +65,7 @@ public final class CompletionServer{
   if(server!=current)return;tick++;
   if(pending!=null&&active==null){failQueued("EXPERIMENT_RELOADED");policy=pending;pending=null;halted=false;last=policy.enabled()?"READY_EXPERIMENT_WORLD_MODIFYING":"OFF";}
   if(!enabled()&&active==null){failQueued("EXPERIMENT_DISABLED");return;}
-  if(active==null&&!queued.isEmpty()){active=queued.values().iterator().next();queued.remove(active.target);active.proof=prove(active);last="PROVING "+active.target;}
+  if(active==null&&!queued.isEmpty()){active=queued.values().iterator().next();queued.remove(active.target);active.began=System.nanoTime();active.proof=prove(active);last="PROVING "+active.target;}
   Job j=active;if(j==null)return;
   try{
    if(!j.proof.isDone()){if(age(j)>30_000)finish(j,"PROOF_TIMEOUT");return;}
