@@ -1,4 +1,5 @@
-package org.humanjourney.core.wrap.completion;
+package org.humanjourney.core.wrap.completion.mixin;
+import org.humanjourney.core.wrap.completion.*;
 import org.spongepowered.asm.mixin.Mixin;import org.spongepowered.asm.mixin.gen.Invoker;import net.minecraft.server.level.ServerChunkCache;
 @Mixin(ServerChunkCache.class)
 public interface CompletionChunkMixin extends CompletionSource{

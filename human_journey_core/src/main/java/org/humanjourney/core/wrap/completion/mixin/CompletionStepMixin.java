@@ -1,4 +1,5 @@
-package org.humanjourney.core.wrap.completion;
+package org.humanjourney.core.wrap.completion.mixin;
+import org.humanjourney.core.wrap.completion.*;
 import org.spongepowered.asm.mixin.Mixin;import org.spongepowered.asm.mixin.injection.*;import org.spongepowered.asm.mixin.injection.callback.*;
 import net.minecraft.world.level.chunk.status.*;import net.minecraft.world.level.chunk.ChunkAccess;import net.minecraft.util.StaticCache2D;import java.util.concurrent.CompletableFuture;
 @Mixin(ChunkStep.class)
