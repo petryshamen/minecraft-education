@@ -48,7 +48,7 @@ public final class CompletionServer{
  private static CompletableFuture<String> prove(Job job){
   if(!(job.level.getChunkSource().chunkMap instanceof EarthAccess access))return CompletableFuture.completedFuture("STORAGE_BRIDGE_MISSING");
   CompletableFuture<String> chain=CompletableFuture.completedFuture("");
-  for(var pos:job.footprint)chain=chain.thenCompose(error->{
+  for(var pos:job.footprint)chain=chain.thenComposeAsync(error->{
    if(!error.isEmpty()||job!=active)return CompletableFuture.completedFuture(error.isEmpty()?"CANCELLED_BEFORE_NATIVE":error);
    return access.hjEarth$read(pos).orTimeout(10,TimeUnit.SECONDS).handle((tag,e)->{
     if(e!=null)return "READ_FAILED "+pos+" "+e.getClass().getSimpleName();
@@ -60,7 +60,7 @@ public final class CompletionServer{
     try{CompletionRecords.validate(job.level,value);}catch(Exception ex){return "INVALID_PALETTE_OR_SECTIONS "+pos+" "+ex.getMessage();}
     return "";
    });
-  });
+  },ForkJoinPool.commonPool());
   return chain;
  }
  public static void tick(MinecraftServer current){
@@ -115,7 +115,7 @@ public final class CompletionServer{
  private static void log(String text){com.mojang.logging.LogUtils.getLogger().info("[HJ experimental completion] {}",text);}
  public static String diagnostics(){Job j=active;return "completion_enabled="+enabled()+" hooks_ready="+hooksReady()+" retiring="+RETIRING.size()+" policy="+policy+" world_data_modifying=true cross_seam_dependencies=UNSUPPORTED queued="+queued.size()+"/8 active="+(j==null?"none":j.target)+" owned_tickets="+(j!=null&&j.ticket?1:0)+" input_bytes="+(j==null?0:j.input)+" decoration_calls_suppressed="+suppressedTotal+" worldgen_block_writes="+writesTotal+" observed_block_state_changes="+changesTotal+" completed="+completed+" rejected="+rejected+" last={"+last+"}";}
  public static String guard(WorldGenContext context,ChunkStep step,ChunkAccess chunk){
-  Job j=active;if(j==null||context.level()!=j.level||!j.approved.contains(chunk.getPos().toLong()))j=RETIRING.stream().filter(x->x.level==context.level()&&x.approved.contains(chunk.getPos().toLong())).findFirst().orElse(null);if(j==null||!j.nativeStarted)return "";OWNED.set(j);
+  Job j=active;if(j==null||context.level()!=j.level||!j.approved.contains(chunk.getPos().toLong()))j=RETIRING.stream().filter(x->x.level==context.level()&&x.approved.contains(chunk.getPos().toLong())).findFirst().orElse(null);if(j==null||!j.nativeStarted||j.done)return "";OWNED.set(j);
   if(chunk.getPersistedStatus().isBefore(step.targetStatus())){
    if(step.targetStatus().isOrBefore(ChunkStatus.CARVERS)){j.violation="EARLY_GENERATION_REFUSED "+chunk.getPos()+" "+step.targetStatus();return j.violation;}
    j.stages.merge(step.targetStatus().toString(),1,Integer::sum);
@@ -128,7 +128,7 @@ public final class CompletionServer{
  public static void observeStateChange(ChunkAccess c,net.minecraft.core.BlockPos pos,net.minecraft.world.level.block.state.BlockState old,net.minecraft.world.level.block.state.BlockState next){
   if(old==null||old.equals(next))return;Job j=OWNED.get();
   if(c instanceof LevelChunk full){j=active;if(j==null||full.getLevel()!=j.level)return;}
-  if(j!=null&&j.nativeStarted&&j.approved.contains(c.getPos().toLong())){j.changes.incrementAndGet();j.violation="OBSERVED_BLOCK_STATE_CHANGE "+pos+" "+old+" -> "+next;}
+  if(j!=null&&j.nativeStarted&&!j.done&&j.approved.contains(c.getPos().toLong())){j.changes.incrementAndGet();j.violation="OBSERVED_BLOCK_STATE_CHANGE "+pos+" "+old+" -> "+next;}
  }
  private CompletionServer(){}
 }

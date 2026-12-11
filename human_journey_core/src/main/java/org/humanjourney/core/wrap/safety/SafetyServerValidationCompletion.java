@@ -5,7 +5,7 @@ import net.minecraftforge.event.server.*;import net.minecraftforge.event.TickEve
 import org.humanjourney.core.wrap.completion.*;import org.humanjourney.core.wrap.preview.*;
 /** Excluded from runtime. Generated CI world only; no user Earth data. */
 public final class SafetyServerValidationCompletion{
- private static MinecraftServer server;private static boolean started;private static int ticks;private static CompletableFuture<String> job,missing,corrupt,seam;private static long start;private static PreviewBackend heldPreview;
+ private static MinecraftServer server;private static boolean started;private static int ticks;private static CompletableFuture<String> job,missing,corrupt,seam;private static long start;private static PreviewBackend heldPreview;private static int readyTick=-1;private static boolean previewAcquired;
  private static final ChunkPos TARGET=new ChunkPos(600,200);private static final List<String> checks=new ArrayList<>();
  private static void check(boolean b,String m){if(!b)throw new IllegalStateException(m);checks.add(m);}
  public static void register(){
@@ -32,8 +32,9 @@ public final class SafetyServerValidationCompletion{
    check(PreviewServer.blocksPhysical()&&!org.humanjourney.core.wrap.activation.WrapActivation.physicalActive(),"preview remains exclusive and physical fallback inactive");
    check(EarthProtection.ready(),"Earth Protection remains active");
    check(CompletionPlan.footprint(TARGET).size()==529,"exact native dependency closure");
-   heldPreview=new PreviewBackend(level);job=CompletionServer.request(level,TARGET);job.thenAccept(error->{if(error.isEmpty())heldPreview.acquire(new PreviewPool.Key(600,200));});missing=CompletionServer.request(level,new ChunkPos(-500,200));corrupt=CompletionServer.request(level,new ChunkPos(-600,200));seam=CompletionServer.request(level,new ChunkPos(767,200));return;
+   heldPreview=new PreviewBackend(level);job=CompletionServer.request(level,TARGET);var duplicate=CompletionServer.request(level,TARGET);check(duplicate!=job,"deduplicated native work has independent observers");duplicate.cancel(false);check(!job.isDone(),"cancelled duplicate does not cancel shared native request");missing=CompletionServer.request(level,new ChunkPos(-500,200));corrupt=CompletionServer.request(level,new ChunkPos(-600,200));seam=CompletionServer.request(level,new ChunkPos(767,200));return;
   }
+  if(job.isDone()&&job.join().isEmpty()&&!previewAcquired){if(readyTick<0){readyTick=ticks;return;}if(ticks>readyTick){check(level.getChunkSource().getChunkNow(600,200)!=null,"bounded lease grace preserves real next-tick preview handoff");heldPreview.acquire(new PreviewPool.Key(600,200));previewAcquired=true;}}
   if(!job.isDone()||!missing.isDone()||!corrupt.isDone()||!seam.isDone())return;
   check(job.join().isEmpty(),"eligible CARVERS finishes native FULL");
   check(missing.join().contains("DISK_MISSING"),"missing record refused before ticket");
