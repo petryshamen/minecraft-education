@@ -95,6 +95,22 @@ public final class PreviewServer{
  }
  private static void stopViews(String reason){for(var id:List.copyOf(sessions.keySet()))remove(id,reason);if(pool!=null){pool.close();pool=null;}}
  public static void close(){stopViews("SERVER_STOP_OR_RESTART");server=null;pending=null;exclusive=false;tick=serial=0;policy=new Policy(false,"");last="OFF";}
+ /** Read-only current player view, or aggregate when invoked by the server console. */
+ public static String conciseStatus(UUID player){
+  var selected=player==null?List.copyOf(sessions.values()):sessions.containsKey(player)?List.of(sessions.get(player)):List.<Session>of();
+  int ready=0,rejected=0,preparing=0,reports=0,cached=0;long meshes=0;String failure=policy.error;
+  for(var session:selected){
+   if(!session.failure.isEmpty())failure=session.failure;else if(!session.lastFailure.isEmpty())failure=session.lastFailure;
+   for(var c:session.cells){var e=pool==null?null:pool.get(new PreviewPool.Key(c.canonicalX(),c.z()));
+    if(e==null)preparing++;else if(!e.failure.isEmpty()){rejected++;failure=e.failure;}else if(e.ready())ready++;else preparing++;
+    if(e!=null&&!e.refreshError.isEmpty())failure=e.refreshError;
+   }
+   if(session.report!=null){reports++;cached+=session.report.cached();meshes+=session.report.meshes();if(!session.report.error().isEmpty())failure=session.report.error();}
+  }
+  return "Preview: mode="+last+" exclusive="+exclusive+" sessions="+selected.size()+" scope="+(player==null?"all":"self")
+   +"\nready="+ready+" rejected="+rejected+" preparing="+preparing+" cache="+(reports==0?"unknown":Integer.toString(cached))+" meshes="+(reports==0?"unknown":Long.toString(meshes))+" client_reports="+reports+"/"+selected.size()
+   +"\nlast_failure="+(failure.isEmpty()?"none":failure);
+ }
  public static String diagnostics(){
   var details=new ArrayList<String>();
   for(var s:sessions.values()){long ready=0,bad=0,preparing=0,stale=0,latency=0;var problems=new ArrayList<String>();for(var c:s.cells){var e=pool==null?null:pool.get(new PreviewPool.Key(c.canonicalX(),c.z()));if(e==null){preparing++;continue;}if(e.ready())ready++;if(!e.failure.isEmpty()){bad++;if(problems.size()<4)problems.add(e.key+":"+e.failure);}if(!e.refreshError.isEmpty()){stale++;if(problems.size()<4)problems.add(e.key+":"+e.refreshError+" age_ticks="+(tick-e.staleSince));}if(e.refreshError.isEmpty()&&e.refreshFailures>0&&problems.size()<4)problems.add(e.key+":recovered "+e.lastRefreshFailure+" incidents="+e.refreshFailures);latency=Math.max(latency,e.readyMillis);}

@@ -12,5 +12,10 @@ class CompletionPolicyTest{
  @Test void rejectSchema(){var p=policy();p.addProperty("schema_version",2);assertThrows(IllegalArgumentException.class,()->CompletionPolicy.parse(p));}
  @Test void rejectCoercedBoolean(){var p=policy();p.addProperty("enabled","true");assertThrows(IllegalArgumentException.class,()->CompletionPolicy.parse(p));}
  @Test void faultIsClosed(){assertFalse(CompletionPolicy.eligible(new CompletionPolicy(true,"invalid"),true,true,true));}
- @Test void queueAndMemoryBounds(){assertEquals(8,CompletionPolicy.MAX_QUEUE);assertEquals(529,CompletionPolicy.MAX_RECORDS);assertEquals(32L*1048576,CompletionPolicy.MAX_INPUT);assertEquals(256L*1048576,CompletionPolicy.MAX_ESTIMATE);}
+ @Test void reportedEarthEstimateFitsNewBudget(){assertTrue(CompletionPolicy.withinMemoryBudget(32L*1048576,268727332L));}
+ @Test void exactEstimateLimitAllowed(){assertTrue(CompletionPolicy.withinMemoryBudget(0,288L*1048576));}
+ @Test void estimateOverLimitStillRejected(){assertFalse(CompletionPolicy.withinMemoryBudget(0,288L*1048576+1));}
+ @Test void inputCapStillRejected(){assertFalse(CompletionPolicy.withinMemoryBudget(32L*1048576+1,1));}
+ @Test void negativeAccountingRejected(){assertFalse(CompletionPolicy.withinMemoryBudget(-1,1));assertFalse(CompletionPolicy.withinMemoryBudget(1,-1));}
+ @Test void queueAndMemoryBounds(){assertEquals(8,CompletionPolicy.MAX_QUEUE);assertEquals(529,CompletionPolicy.MAX_RECORDS);assertEquals(32L*1048576,CompletionPolicy.MAX_INPUT);assertEquals(288L*1048576,CompletionPolicy.MAX_ESTIMATE);}
 }

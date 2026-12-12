@@ -1,3 +1,8 @@
+# 0.21.2 — Completion budget and focused status
+
+- Raise the experimental estimate cap to 288 MiB; retain input, queue, concurrency, dependency, ticket and timeout safeguards. The estimate is not measured peak RAM.
+- Add admin `/hj wrap completion status` and `/hj wrap preview status`, retaining full diagnostics and last completion attempt details. No terrain-generation, seam or gameplay changes.
+
 # 0.21.1 — Imported singleton palette compatibility
 
 - Accept complete all-zero legacy packed storage for single-entry block/biome palettes after native data upgrading; retain strict size, index, type, registry and section checks.
