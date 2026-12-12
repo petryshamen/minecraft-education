@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "tool": "Core 0.21.1 palette inspection",
+  "chunk": [
+    -740,
+    0
+  ],
+  "retained_earth_sample": true,
+  "source_record_sha256": "bdc8f50e6c17d95b07548736c4fe045c2ff0b7add117ccbe17f36cb5cdfd0013",
+  "persisted": {
+    "data_version": 2860,
+    "status": "liquid_carvers",
+    "containers": 48,
+    "redundant_singletons": [
+      {
+        "section_y": 2,
+        "kind": "block_states",
+        "palette": [
+          {
+            "Properties": {
+              "level": "0"
+            },
+            "Name": "minecraft:water"
+          }
+        ],
+        "longs": 256,
+        "all_zero": true
+      }
+    ]
+  },
+  "native_dfu_upgraded": {
+    "data_version": 4440,
+    "status": "minecraft:carvers",
+    "containers": 48,
+    "redundant_singletons": [
+      {
+        "section_y": 2,
+        "kind": "block_states",
+        "palette": [
+          {
+            "Properties": {
+              "level": "0"
+            },
+            "Name": "minecraft:water"
+          }
+        ],
+        "longs": 256,
+        "all_zero": true
+      }
+    ]
+  },
+  "world_loaded": false,
+  "chunk_completion_run": false,
+  "source_world_written": false,
+  "corrected_java_validator_passed": true
+}
