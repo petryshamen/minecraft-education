@@ -1,4 +1,4 @@
-# 0.21.2 — Completion budget and focused status
+# 0.21.3 — Completion budget and focused status
 
 - Raise the experimental estimate cap to 288 MiB; retain input, queue, concurrency, dependency, ticket and timeout safeguards. The estimate is not measured peak RAM.
 - Add admin `/hj wrap completion status` and `/hj wrap preview status`, retaining full diagnostics and last completion attempt details. No terrain-generation, seam or gameplay changes.

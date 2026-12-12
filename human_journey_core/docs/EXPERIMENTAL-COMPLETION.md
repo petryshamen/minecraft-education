@@ -1,4 +1,4 @@
-# Core 0.21.2 — Experimental existing-only chunk completion
+# Core 0.21.3 — Experimental existing-only chunk completion
 
 **World-data-modifying test feature. Use a disposable backup only.**
 This is an implemented Core capability, not a replacement world generator or seamless movement.
@@ -7,9 +7,9 @@ No JVM launch arguments are required for gameplay activation.
 ## Install and enable
 
 1. Stop Minecraft. Keep the original Earth save untouched and use a disposable copy.
-2. Manually replace the old Core JAR with `human_journey_core-0.21.2.jar` on the test client/server.
+2. Manually replace the old Core JAR with `human_journey_core-0.21.3.jar` on the test client/server.
    Keep Minecraft 1.21.8 / Forge 58.1.18 and the current mod dependencies.
-3. Put `HumanJourneyCore-0.21.2-experimental-completion.zip` in the disposable world's
+3. Put `HumanJourneyCore-0.21.3-experimental-completion.zip` in the disposable world's
    `datapacks` folder. This separate example contains all three resources below.
    Existing HJ content need not be edited.
 4. Start Minecraft and enter the test copy. Check `/datapack list enabled`.
@@ -160,13 +160,13 @@ Manual:
 7. Disable/remove the completion resource and reload after jobs settle; ensure new requests reject.
 8. Keep production completion disabled until manual acceptance and a separate rollout decision.
 
-## 0.21.2 palette correction
+## 0.21.3 palette correction
 
 Retained Earth chunk [-740,0], DataVersion 2860, has a single water[level=0] palette entry with 256 zero longs at section Y=2. Native DFU to Minecraft 1.21.8 / DataVersion 4440 keeps that redundant representation and upgrades liquid_carvers to minecraft:carvers. Minecraft's singleton decoder uses zero-bit storage. The validator now accepts omitted/empty storage or the recognized full-length all-zero legacy minimum-width array (256 longs for blocks, one for biomes); nonzero, truncated, oversized and wrong-type data still rejects. Multi-value validation is unchanged.
 
 Manual retest: `/hj wrap completion prepare -740 0` in the disposable test copy with the existing three opt-ins. This resolves the reported palette failure only. Other records in the 529-chunk proof may still reject; cross-seam dependencies remain unsupported. No automatic terrain repair, status promotion or production activation was added.
 
-## Focused status commands (0.21.2)
+## Focused status commands (0.21.3)
 
 - `/hj wrap completion status`: activation/hooks, active target/queue, counters, last attempted target/failure, current-or-last estimate with the 288 MiB cap, stages and observed block changes. Values reset on world shutdown; a new attempt clears its previous failure. The estimate is not actual peak RAM.
 - `/hj wrap preview status`: current invoking player's view; console aggregates sessions. Includes mode, ready/rejected/preparing, last failure, client-reported cache/meshes. Cache/meshes are `unknown` until a client report arrives; counts are observations, not proof of visual correctness.
