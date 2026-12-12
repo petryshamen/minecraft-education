@@ -170,3 +170,12 @@ minecraft.runs {
  }
 }
 tasks.named('jar') { exclude 'org/humanjourney/core/wrap/preview/client/PreviewClientSmoke*' }
+
+
+// Small offline diagnostic helper, excluded from the runtime mod and never starts a world.
+tasks.register('paletteProbeJar', Jar) {
+    dependsOn testClasses
+    archiveClassifier = 'palette-probe'
+    from(sourceSets.test.output) { include 'org/humanjourney/core/wrap/completion/EarthPaletteProbe.class' }
+    from(sourceSets.main.output) { include 'org/humanjourney/core/wrap/completion/CompletionRecords.class' }
+}

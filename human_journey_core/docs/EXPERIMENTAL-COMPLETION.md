@@ -1,4 +1,4 @@
-# Core 0.21.0 — Experimental existing-only chunk completion
+# Core 0.21.1 — Experimental existing-only chunk completion
 
 **World-data-modifying test feature. Use a disposable backup only.**
 This is an implemented Core capability, not a replacement world generator or seamless movement.
@@ -7,9 +7,9 @@ No JVM launch arguments are required for gameplay activation.
 ## Install and enable
 
 1. Stop Minecraft. Keep the original Earth save untouched and use a disposable copy.
-2. Manually replace the old Core JAR with `human_journey_core-0.21.0.jar` on the test client/server.
+2. Manually replace the old Core JAR with `human_journey_core-0.21.1.jar` on the test client/server.
    Keep Minecraft 1.21.8 / Forge 58.1.18 and the current mod dependencies.
-3. Put `HumanJourneyCore-0.21.0-experimental-completion.zip` in the disposable world's
+3. Put `HumanJourneyCore-0.21.1-experimental-completion.zip` in the disposable world's
    `datapacks` folder. This separate example contains all three resources below.
    Existing HJ content need not be edited.
 4. Start Minecraft and enter the test copy. Check `/datapack list enabled`.
@@ -159,3 +159,9 @@ Manual:
 6. Recheck existing FULL seam views for retained aliases and ordinary block interactions.
 7. Disable/remove the completion resource and reload after jobs settle; ensure new requests reject.
 8. Keep production completion disabled until manual acceptance and a separate rollout decision.
+
+## 0.21.1 palette correction
+
+Retained Earth chunk [-740,0], DataVersion 2860, has a single water[level=0] palette entry with 256 zero longs at section Y=2. Native DFU to Minecraft 1.21.8 / DataVersion 4440 keeps that redundant representation and upgrades liquid_carvers to minecraft:carvers. Minecraft's singleton decoder uses zero-bit storage. The validator now accepts omitted/empty storage or the recognized full-length all-zero legacy minimum-width array (256 longs for blocks, one for biomes); nonzero, truncated, oversized and wrong-type data still rejects. Multi-value validation is unchanged.
+
+Manual retest: `/hj wrap completion prepare -740 0` in the disposable test copy with the existing three opt-ins. This resolves the reported palette failure only. Other records in the 529-chunk proof may still reject; cross-seam dependencies remain unsupported. No automatic terrain repair, status promotion or production activation was added.

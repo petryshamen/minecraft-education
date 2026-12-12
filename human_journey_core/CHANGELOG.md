@@ -1,3 +1,9 @@
+# 0.21.1 — Imported singleton palette compatibility
+
+- Accept complete all-zero legacy packed storage for single-entry block/biome palettes after native data upgrading; retain strict size, index, type, registry and section checks.
+- Verified the retained Earth [-740,0] sample's DataVersion 2860 → 4440 representation. No lifecycle, decoration, dependency or activation changes.
+- Focused palette/legacy/preflight tests and normal runtime build; no Earth completion or gameplay acceptance claimed.
+
 # 0.21.0 — Experimental existing-only completion
 
 - Added an explicit world-data-modifying development datapack opt-in for no-decoration native completion, one shared asynchronous operation and bounded proof/queue/tickets.

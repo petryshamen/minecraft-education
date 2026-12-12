@@ -4,7 +4,17 @@ import java.util.*;import net.minecraft.nbt.*;import net.minecraft.resources.Res
 public final class CompletionRecords{
  public static void packed(int palette,long[] data,int entries,int minimumBits){
   if(palette<1||palette>entries)throw new IllegalArgumentException("invalid palette size");
-  if(palette==1){if(data.length!=0)throw new IllegalArgumentException("unsupported single-value storage");return;}
+  if(palette==1){
+   // Native zero-bit palettes ignore storage. Imported 1.18-era chunks can retain
+   // a redundant minimum-width array through DFU (4096 blocks -> 256 longs).
+   // Accept only the recognized complete, all-zero representation, not arbitrary
+   // ignored bytes that could conceal malformed/truncated palette storage.
+   if(data.length==0)return;
+   int per=64/minimumBits,expected=(entries+per-1)/per;
+   if(data.length!=expected)throw new IllegalArgumentException("single-value packed array size");
+   for(long value:data)if(value!=0)throw new IllegalArgumentException("single-value palette index out of range");
+   return;
+  }
   int bits=Math.max(minimumBits,32-Integer.numberOfLeadingZeros(palette-1)),per=64/bits;
   if(data.length!=(entries+per-1)/per)throw new IllegalArgumentException("packed array size");
   long mask=(1L<<bits)-1;
