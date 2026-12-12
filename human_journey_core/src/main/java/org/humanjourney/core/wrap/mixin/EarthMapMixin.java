@@ -17,9 +17,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class EarthMapMixin implements EarthAccess {
  @Shadow @Final private ServerLevel level;
  @Shadow protected abstract ChunkHolder getUpdatingChunkIfPresent(long key);
+ public boolean hjCompletion$idle(java.util.Collection<ChunkPos> positions){for(var p:positions){var h=getUpdatingChunkIfPresent(p.toLong());if(h!=null&&!((org.humanjourney.core.wrap.completion.CompletionHooks.Holder)h).hjCompletion$idle())return false;}return true;}
  public boolean hjCompletion$holdersReady(java.util.Collection<ChunkPos> positions){for(var p:positions)if(getUpdatingChunkIfPresent(p.toLong())==null)return false;return true;}
  @Shadow protected abstract ChunkHolder getVisibleChunkIfPresent(long key);
  public ChunkAccess hjCompletion$present(ChunkPos p,ChunkStatus status){var h=getVisibleChunkIfPresent(p.toLong());return h==null?null:h.getChunkIfPresentUnchecked(status);}
+ @org.spongepowered.asm.mixin.gen.Invoker("prepareAccessibleChunk") public abstract java.util.concurrent.CompletableFuture<ChunkResult<LevelChunk>> hjCompletion$promote(ChunkHolder holder);
+ @Inject(method="prepareAccessibleChunk",at=@At("HEAD"),cancellable=true)
+ private void hjCompletion$deferPromotion(ChunkHolder holder,CallbackInfoReturnable<java.util.concurrent.CompletableFuture<ChunkResult<LevelChunk>>> ci){
+  var deferred=org.humanjourney.core.wrap.completion.CompletionServer.deferPromotion(level,holder);
+  if(deferred!=null)ci.setReturnValue(deferred);
+ }
  @Redirect(method="getChunkRangeFuture",at=@At(value="INVOKE",target="Lnet/minecraft/server/level/ChunkMap;getUpdatingChunkIfPresent(J)Lnet/minecraft/server/level/ChunkHolder;"))
  private ChunkHolder hjCompletion$range(ChunkMap self,long key,ChunkHolder center,int radius,java.util.function.IntFunction<ChunkStatus> status){
   var pos=new ChunkPos(key);

@@ -7,6 +7,7 @@ import net.minecraft.util.StaticCache2D;
 public abstract class CompletionCacheMixin implements CompletionHooks.Cache{
  @Unique private Object hjCompletion$scope;@Unique private int hjCompletion$center;
  public void hjCompletion$bind(Object scope,int center){if(hjCompletion$scope!=null)throw new IllegalStateException("completion cache already bound");hjCompletion$scope=scope;hjCompletion$center=center;}
+ public boolean hjCompletion$ownedBy(Object scope){return hjCompletion$scope==scope;}
  public boolean hjCompletion$bound(){return hjCompletion$scope!=null;}
  @ModifyVariable(method={"get","contains"},at=@At("HEAD"),argsOnly=true,ordinal=0)
  private int hjCompletion$locate(int x){

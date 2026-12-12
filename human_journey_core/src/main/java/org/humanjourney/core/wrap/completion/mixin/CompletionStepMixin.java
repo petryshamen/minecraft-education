@@ -5,7 +5,7 @@ import net.minecraft.world.level.chunk.status.*;import net.minecraft.world.level
 @Mixin(ChunkStep.class)
 public abstract class CompletionStepMixin implements CompletionHooks.Step{
  @Inject(method="apply",at=@At("HEAD"),cancellable=true)
- private void enter(WorldGenContext ctx,StaticCache2D<?> cache,ChunkAccess chunk,CallbackInfoReturnable<CompletableFuture<ChunkAccess>> ci){String error=CompletionServer.guard(ctx,(ChunkStep)(Object)this,chunk);if(!error.isEmpty())ci.setReturnValue(CompletableFuture.failedFuture(new IllegalStateException(error)));}
+ private void enter(WorldGenContext ctx,StaticCache2D<?> cache,ChunkAccess chunk,CallbackInfoReturnable<CompletableFuture<ChunkAccess>> ci){String error=CompletionServer.guard(ctx,(ChunkStep)(Object)this,cache,chunk);if(!error.isEmpty())ci.setReturnValue(CompletableFuture.failedFuture(new IllegalStateException(error)));}
  @Inject(method="apply",at=@At("RETURN"))
  private void leave(WorldGenContext ctx,StaticCache2D<?> cache,ChunkAccess chunk,CallbackInfoReturnable<CompletableFuture<ChunkAccess>> ci){CompletionServer.leaveStep();}
 }

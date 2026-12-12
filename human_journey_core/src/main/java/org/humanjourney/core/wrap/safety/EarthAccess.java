@@ -5,6 +5,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.nbt.CompoundTag;
 public interface EarthAccess {
+ java.util.concurrent.CompletableFuture<net.minecraft.server.level.ChunkResult<net.minecraft.world.level.chunk.LevelChunk>> hjCompletion$promote(net.minecraft.server.level.ChunkHolder holder);
+ boolean hjCompletion$idle(java.util.Collection<ChunkPos> positions);
  boolean hjCompletion$holdersReady(java.util.Collection<ChunkPos> positions);
  net.minecraft.world.level.chunk.ChunkAccess hjCompletion$present(ChunkPos p,net.minecraft.world.level.chunk.status.ChunkStatus status);
  ServerLevel hjEarth$level();
