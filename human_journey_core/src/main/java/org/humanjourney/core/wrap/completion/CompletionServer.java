@@ -19,7 +19,7 @@ public final class CompletionServer{
   final long id=++attemptSequence;final long inputLimit=CompletionPolicy.MAX_INPUT,estimateLimit=CompletionPolicy.MAX_ESTIMATE;volatile int records;volatile boolean proofPassed;String phase="QUEUED",failure="";
   final Set<ChunkPos> ownedTickets=new LinkedHashSet<>();final ServerLevel level;final ChunkPos target;final List<ChunkPos> footprint;final Set<Long> approved;final List<CompletableFuture<String>> listeners=new ArrayList<>();
   final AtomicInteger seamChecks=new AtomicInteger(),decorations=new AtomicInteger(),writes=new AtomicInteger(),changes=new AtomicInteger();final Map<String,Integer> stages=new ConcurrentHashMap<>();
-  CompletableFuture<ChunkResult<LevelChunk>> promotion;ChunkHolder promotionHolder;boolean promoting,nativeScheduled;
+  CompletableFuture<ChunkResult<LevelChunk>> promotion;ChunkHolder promotionHolder;boolean promoting,nativeScheduled;final Map<ChunkHolder,CompletableFuture<ChunkResult<LevelChunk>>> dependencyPromotions=new LinkedHashMap<>();
   CompletableFuture<String> proof;CompletableFuture<ChunkResult<ChunkAccess>> nativeFuture;long began=System.nanoTime(),ticketAt;volatile long input,estimate;boolean ticket,stalled,done;long releaseAt;String result="";volatile boolean nativeStarted;volatile String violation="";
   Job(ServerLevel l,ChunkPos p){level=l;target=p;footprint=CompletionPlan.footprint(p);approved=footprint.stream().map(ChunkPos::toLong).collect(java.util.stream.Collectors.toUnmodifiableSet());}
  }
@@ -101,7 +101,7 @@ public final class CompletionServer{
     j.nativeScheduled=true;
     if(j.promotion!=null&&!j.promotion.isDone()){
      j.promoting=true;
-     try{var deferred=j.promotion;((EarthAccess)j.level.getChunkSource().chunkMap).hjCompletion$promote(j.promotionHolder).whenComplete((result,error)->{if(error!=null)deferred.complete(ChunkResult.error("NATIVE_PROMOTION_FAILED: "+error.getClass().getSimpleName()));else deferred.complete(result);});}
+     try{var deferred=j.promotion;((EarthAccess)j.level.getChunkSource().chunkMap).hjCompletion$promote(j.promotionHolder).whenComplete((result,promotionError)->{if(promotionError!=null)deferred.complete(ChunkResult.error("NATIVE_PROMOTION_FAILED: "+promotionError.getClass().getSimpleName()));else deferred.complete(result);});}
      finally{j.promoting=false;}
     }
     j.nativeFuture=((CompletionSource)j.level.getChunkSource()).hjCompletion$request(j.target.x,j.target.z,ChunkStatus.FULL,true);
@@ -135,9 +135,21 @@ public final class CompletionServer{
   j.done=true;j.result=error;
   if(j.ticket)j.releaseAt=tick+2;else release(j);
  }
- private static void release(Job j){if(j.ticket){for(var anchor:j.ownedTickets)j.level.getChunkSource().removeTicketWithRadius(TYPE.get(),anchor,CompletionPlan.leaseRadius(j.target,anchor));j.ownedTickets.clear();j.ticket=false;}if(active==j)active=null;}
+ private static void release(Job j){if(j.ticket){for(var anchor:j.ownedTickets)j.level.getChunkSource().removeTicketWithRadius(TYPE.get(),anchor,0);j.ownedTickets.clear();j.ticket=false;settleDependencyPromotions(j,false);}if(active==j)active=null;}
+ private static void settleDependencyPromotions(Job j,boolean closing){
+  if(j.dependencyPromotions.isEmpty())return;
+  if(!closing)((CompletionSource)j.level.getChunkSource()).hjCompletion$refreshHolders();
+  for(var entry:j.dependencyPromotions.entrySet()){
+   var deferred=entry.getValue();if(deferred.isDone())continue;
+   if(!closing&&((CompletionHooks.Holder)entry.getKey()).hjCompletion$ticketLevel()<=ChunkLevel.byStatus(FullChunkStatus.FULL)){
+    // An independent player/mod lease still needs ordinary accessibility after our scope.
+    ((EarthAccess)j.level.getChunkSource().chunkMap).hjCompletion$promote(entry.getKey()).whenComplete((result,failure)->{if(failure!=null)deferred.complete(ChunkResult.error("DEFERRED_NATIVE_PROMOTION_FAILED"));else deferred.complete(result);});
+   }else deferred.complete(ChunkResult.error(closing?"SERVER_STOP":"DEPENDENCY_LEASE_RELEASED"));
+  }
+  j.dependencyPromotions.clear();
+ }
  private static void failQueued(String reason){for(var j:queued.values()){remember(j,"CANCELLED",reason);for(var f:j.listeners)if(!f.isDone())f.complete(reason);}queued.clear();}
- public static void close(){failQueued("SERVER_STOP");Job j=active;if(j!=null){if(j.promotion!=null&&!j.promotion.isDone()&&!j.nativeScheduled)j.promotion.complete(ChunkResult.error("SERVER_STOP"));for(var f:j.listeners)if(!f.isDone())f.complete("SERVER_STOP");if(j.nativeStarted&&(j.nativeFuture==null||!j.nativeFuture.isDone())){RETIRING.add(j);if(j.nativeFuture!=null)j.nativeFuture.whenComplete((v,e)->RETIRING.remove(j));}if(j.ticket)for(var anchor:j.ownedTickets)j.level.getChunkSource().removeTicketWithRadius(TYPE.get(),anchor,CompletionPlan.leaseRadius(j.target,anchor));j.ownedTickets.clear();}active=null;server=null;policy=CompletionPolicy.off();pending=null;tick=completed=rejected=suppressedTotal=writesTotal=changesTotal=seamChecksTotal=0;halted=false;approachAttempts.clear();last="OFF";lastTarget="none";lastFailure="";lastEstimate=lastChanges=0;lastStages=Map.of();attemptSequence=0;attemptHistory.clear();lastAttempt=CompletionAttempt.empty();}
+ public static void close(){failQueued("SERVER_STOP");Job j=active;if(j!=null){settleDependencyPromotions(j,true);if(j.promotion!=null&&!j.promotion.isDone()&&!j.nativeScheduled)j.promotion.complete(ChunkResult.error("SERVER_STOP"));for(var f:j.listeners)if(!f.isDone())f.complete("SERVER_STOP");if(j.nativeScheduled&&(j.nativeFuture==null||!j.nativeFuture.isDone())){RETIRING.add(j);if(j.nativeFuture!=null)j.nativeFuture.whenComplete((v,e)->RETIRING.remove(j));}if(j.ticket)for(var anchor:j.ownedTickets)j.level.getChunkSource().removeTicketWithRadius(TYPE.get(),anchor,0);j.ownedTickets.clear();}active=null;server=null;policy=CompletionPolicy.off();pending=null;tick=completed=rejected=suppressedTotal=writesTotal=changesTotal=seamChecksTotal=0;halted=false;approachAttempts.clear();last="OFF";lastTarget="none";lastFailure="";lastEstimate=lastChanges=0;lastStages=Map.of();attemptSequence=0;attemptHistory.clear();lastAttempt=CompletionAttempt.empty();}
  private static void log(String text){com.mojang.logging.LogUtils.getLogger().info("[HJ experimental completion] {}",text);}
  private static CompletionAttempt snapshot(Job j){synchronized(j){return new CompletionAttempt(j.id,j.target.toString(),j.phase,j.input,j.estimate,j.inputLimit,j.estimateLimit,j.records,j.footprint.size(),j.proofPassed,j.violation.isEmpty()?j.failure:j.violation,j.stages,j.changes.get());}}
  private static void retain(CompletionAttempt a){attemptHistory.remove(a.id());attemptHistory.put(a.id(),a);while(attemptHistory.size()>32)attemptHistory.remove(attemptHistory.keySet().iterator().next());lastAttempt=a;}
@@ -159,7 +171,7 @@ public final class CompletionServer{
  /** Native ticket propagation creates the two holder grids before promotion can acquire them. */
  public static CompletableFuture<ChunkResult<LevelChunk>> deferPromotion(ServerLevel level,ChunkHolder holder){
   Job j=active;if(j==null||j.done||!j.nativeStarted||!j.proofPassed||j.level!=level||!CompletionPlan.crosses(j.target)||!j.ownedTickets.contains(holder.getPos()))return null;
-  if(!holder.getPos().equals(j.target))return CompletableFuture.completedFuture(ChunkResult.error("HJ_DEPENDENCY_ONLY_LEASE"));
+  if(!holder.getPos().equals(j.target))return j.dependencyPromotions.computeIfAbsent(holder,key->new CompletableFuture<>());
   if(j.promoting)return null;
   if(j.promotion==null){j.promotion=new CompletableFuture<>();j.promotionHolder=holder;}
   return j.promotion;
