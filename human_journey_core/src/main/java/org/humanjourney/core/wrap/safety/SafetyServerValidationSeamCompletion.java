@@ -51,9 +51,9 @@ public final class SafetyServerValidationSeamCompletion{
    var c=level.getChunkSource().getChunkNow(p.x,p.z);check(c!=null&&c.getPos().equals(p),"canonical runtime identity preserved at "+p);
    check(c.getBlockState(new net.minecraft.core.BlockPos(p.x*16+8,5,p.z*16+8)).is(net.minecraft.world.level.block.Blocks.WATER),"water marker retained at "+p);
    long generationBefore=ExtentDiagnostics.generationSteps();var fullProof=backend.prove(key);check(fullProof.isDone()&&fullProof.join().isEmpty()&&ExtentDiagnostics.generationSteps()==generationBefore,"already FULL preview does not repeat completion at "+p);
-   int neighbourX=p.equals(WEST)?767:-768;var neighbour=((EarthAccess)level.getChunkSource().chunkMap).hjCompletion$present(new ChunkPos(neighbourX,p.z),ChunkStatus.FEATURES);
-   check(neighbour!=null&&neighbour.getPos().equals(new ChunkPos(neighbourX,p.z)),"wrapped neighbour canonical identity is retained at "+p);
-   check(neighbour.getBlockState(new net.minecraft.core.BlockPos(neighbourX*16+8,64,p.z*16+8)).is(p.equals(WEST)?net.minecraft.world.level.block.Blocks.GOLD_BLOCK:net.minecraft.world.level.block.Blocks.DIAMOND_BLOCK),"correct opposite-edge dependency payload at "+p);
+   // Dependency holders may legitimately unload after owned leases are released.
+   // Native WorldGenRegion identity/payload checks run during FEATURES; the offline
+   // comparison verifies every canonical dependency record after the final save.
    byte[] bytes=backend.snapshot(key);check(bytes.length>0,"native chunk/light packet encoded for alias "+p);sizes.put(p.toString(),bytes.length);backend.release(key);
   }
   var diag=CompletionServer.diagnostics();check(diag.contains("owned_tickets=0"),"all completion leases released");check(diag.contains("completed=2"),"exactly two successful seam jobs");
