@@ -26,7 +26,7 @@ public final class SafetyServerValidationSeamCompletion{
    server.saveAllChunks(false,true,true);Files.writeString(Path.of("SEAM_COMPLETION_PREPARED.txt"),"Native CARVERS source fixture; no FULL downgrade");server.halt(false);server=null;return;
   }
   if(!started){
-   started=true;began=System.nanoTime();check(CompletionServer.enabled(),"explicit test datapack activates native completion");
+   started=true;began=System.nanoTime();check(CompletionServer.enabled(),"explicit test datapack activates native completion: "+CompletionServer.diagnostics()+" | "+PreviewServer.diagnostics());
    check(EarthProtection.ready(),"Earth Protection stays active");check(PreviewServer.blocksPhysical()&&!org.humanjourney.core.wrap.activation.WrapActivation.physicalActive(),"preview and physical transfer stay exclusive");
    check(CompletionPlan.footprint(WEST).size()==529&&CompletionPlan.footprint(EAST).size()==529,"both complete canonical footprints are 529");
    backend=new PreviewBackend(level);
