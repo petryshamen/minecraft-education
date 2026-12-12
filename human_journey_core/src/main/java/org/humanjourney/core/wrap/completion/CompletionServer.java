@@ -85,6 +85,7 @@ public final class CompletionServer{
   try{
    if(!j.proof.isDone()){if(age(j)>30_000)finish(j,"PROOF_TIMEOUT");return;}
    String error=j.proof.join();if(!error.isEmpty()){finish(j,error);return;}
+   if(!j.violation.isEmpty()&&!j.nativeScheduled){finish(j,j.violation);return;}
    if(!j.ticket){
     if(!enabled()||j.listeners.stream().allMatch(CompletableFuture::isCancelled)){finish(j,"CANCELLED_BEFORE_NATIVE");return;}
     if(!(j.level.getChunkSource() instanceof CompletionSource)){finish(j,"ASYNC_NATIVE_BRIDGE_MISSING");return;}
@@ -125,7 +126,7 @@ public final class CompletionServer{
  }
  private static long age(Job j){return (System.nanoTime()-j.began)/1000000;}
  private static void finish(Job j,String error){
-  if(j.promotion!=null&&!j.promotion.isDone()&&!j.nativeScheduled)j.promotion.complete(ChunkResult.error(error.isEmpty()?"COMPLETION_STOPPED":error));
+  if(j.promotion!=null&&!j.promotion.isDone()&&!j.nativeScheduled)j.dependencyPromotions.put(j.promotionHolder,j.promotion);
   remember(j,error.isEmpty()?"COMPLETED":"REJECTED",error);
   lastTarget=j.target.toString();lastFailure=error;lastEstimate=j.estimate;lastChanges=j.changes.get();lastStages=Map.copyOf(j.stages);
   last=(error.isEmpty()?"COMPLETED":"REJECTED")+" attempt="+j.id+" target="+j.target+" reason="+error+" elapsed_ms="+age(j)+" decoration_calls_suppressed="+j.decorations+" worldgen_block_writes="+j.writes+" observed_block_state_changes="+j.changes+" stages="+j.stages+" footprint="+j.footprint.size()+" records="+j.records+"/"+j.footprint.size()+" input_bytes="+j.input+" input_limit="+j.inputLimit+" estimated_bytes="+j.estimate+" estimate_limit="+j.estimateLimit;
@@ -184,6 +185,7 @@ public final class CompletionServer{
  public static net.minecraft.util.StaticCache2D<GenerationChunkHolder> generationCache(int x,int z,int radius,net.minecraft.util.StaticCache2D.Initializer<GenerationChunkHolder> original,GeneratingChunkMap map,ChunkStatus status,ChunkPos target){
   Job j=active;
   if(j==null||j.done||!j.nativeStarted||!j.proofPassed||!CompletionPlan.crosses(j.target)||!(map instanceof EarthAccess access)||access.hjEarth$level()!=j.level||!j.approved.contains(target.toLong()))return net.minecraft.util.StaticCache2D.create(x,z,radius,original);
+  if(!j.nativeScheduled){j.violation="CONCURRENT_NATIVE_GENERATION_BEFORE_HOLDERS_READY target="+target;return net.minecraft.util.StaticCache2D.create(x,z,radius,original);}
   var required=CompletionPlan.required(j.target,target);
   if(required==null||status.isAfter(required)){j.violation="CONCURRENT_NATIVE_TASK_OUTSIDE_APPROVED_STAGE "+target+" requested="+status+" approved="+required;return net.minecraft.util.StaticCache2D.create(x,z,radius,original);}
   if(radius>CompletionPlan.radius())throw new IllegalStateException("UNSUPPORTED_NATIVE_CACHE_RADIUS");
