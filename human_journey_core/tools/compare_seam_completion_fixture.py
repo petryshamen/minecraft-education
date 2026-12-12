@@ -1,6 +1,6 @@
 """Focused semantic/canonical-storage checks on generated CI records only."""
 from pathlib import Path
-import importlib.util,json
+import importlib.util,json,struct
 root=Path('build/safety-server');world=root/'isolated-completion-fixture'
 spec=importlib.util.spec_from_file_location('lab',Path('../tools/earth_completion_lab/lab.py').resolve());lab=importlib.util.module_from_spec(spec);spec.loader.exec_module(lab)
 report=root/'SEAM_COMPLETION_SERVER_OK.json';assert report.exists();result=json.loads(report.read_text())
@@ -16,6 +16,13 @@ for x,z in rows:
 for x,z in [(-768,100),(767,-100)]:assert lab.record(world,x,z)['nbt']['Status']=='minecraft:full'
 outside=[p for p in lab.region_positions(world) if not (-768<=p[0]<768 and -384<=p[1]<384)]
 assert not outside,outside
+for x,z,kind in json.loads((root/'SEAM_FAILURE_POSITIONS.json').read_text()):
+ p=world/'region'/f'r.{x//32}.{z//32}.mca'
+ with p.open('rb') as stream:
+  stream.seek((x%32+(z%32)*32)*4);location=int.from_bytes(stream.read(4),'big')
+  if kind=='missing':assert location==0
+  else:
+   assert location;stream.seek((location>>8)*4096);length=int.from_bytes(stream.read(4),'big');assert stream.read(length)==bytes([2])+b'bad'
 assert blocks==biomes==0,(blocks,biomes)
 result.update(semantics_pending=False,compared_chunks=len(rows),changed_block_positions=blocks,changed_biome_cells=biomes,repacked_records=changed_containers,outside_saved_records=len(outside),canonical_positions_preserved=True)
 report.write_text(json.dumps(result,indent=2));print(json.dumps({'SEAM_SEMANTICS':{k:result[k] for k in ('compared_chunks','changed_block_positions','changed_biome_cells','outside_saved_records')}}))

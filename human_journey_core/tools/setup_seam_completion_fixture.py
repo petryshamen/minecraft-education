@@ -5,7 +5,7 @@ root=Path('build/safety-server');assert (root/'SEAM_COMPLETION_PREPARED.txt').ex
 world=root/'isolated-completion-fixture';assert (world/'level.dat').exists()
 spec=importlib.util.spec_from_file_location('lab',Path('../tools/earth_completion_lab/lab.py').resolve());lab=importlib.util.module_from_spec(spec);spec.loader.exec_module(lab)
 out=root/'seam-before';out.mkdir(exist_ok=True)
-regions={};rows=[]
+regions={};rows=[];failures=[]
 def add(x,z,raw):
  p=world/'region'/f'r.{x//32}.{z//32}.mca'
  if p not in regions:assert not p.exists();regions[p]=bytearray(8192)
@@ -26,13 +26,13 @@ for target_x,target_z,kind in [(-768,100,'success'),(767,-100,'success'),(-768,2
    assert all(not value for value in tag.get('structures',{}).values())
    raw=lab.inflate(source['raw'][5:],source['raw'][4]);raw=coordinate(coordinate(raw,'xPos',x),'zPos',z)
    checked=lab.NBT(raw).root();assert (checked['xPos'],checked['zPos'])==(x,z)
-   if kind=='missing' and dx==-11 and dz==-11:continue
-   if kind=='corrupt' and dx==-11 and dz==-11:add(x,z,b'bad');continue
+   if kind=='missing' and dx==-11 and dz==-11:failures.append([x,z,'missing']);continue
+   if kind=='corrupt' and dx==-11 and dz==-11:add(x,z,b'bad');failures.append([x,z,'corrupt']);continue
    add(x,z,zlib.compress(raw))
    if kind=='success':
     (out/f'{x}_{z}.nbt').write_bytes(raw);rows.append([x,z])
 for p,body in regions.items():p.write_bytes(body)
-(root/'SEAM_COMPARE_POSITIONS.json').write_text(json.dumps(rows))
+(root/'SEAM_COMPARE_POSITIONS.json').write_text(json.dumps(rows));(root/'SEAM_FAILURE_POSITIONS.json').write_text(json.dumps(failures))
 pack=world/'datapacks/completion-test'
 for p in Path('example-experimental-completion-datapack').rglob('*'):
  if p.is_file():

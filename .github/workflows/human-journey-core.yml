@@ -37,10 +37,10 @@ jobs:
         if: steps.palette_build.outcome == 'success'
         timeout-minutes: 12
         run: |
-          JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.seamCompletionSmoke=true -Dhumanjourney.safetyPhase=prepare_seam' timeout 240s ./gradlew --no-daemon runServer -PcompletionFixture=true -PsafetyPhase=prepare_seam
+          JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.completionServerSmoke=true -Dhumanjourney.seamCompletionSmoke=true -Dhumanjourney.safetyPhase=prepare_seam' timeout 240s ./gradlew --no-daemon runServer -PcompletionFixture=true -PsafetyPhase=prepare_seam
           test -f build/safety-server/SEAM_COMPLETION_PREPARED.txt
           python3 tools/setup_seam_completion_fixture.py
-          JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.seamCompletionSmoke=true -Dhumanjourney.safetyPhase=verify_seam' timeout 300s ./gradlew --no-daemon runServer -PcompletionFixture=true -PsafetyPhase=verify_seam
+          JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.completionServerSmoke=true -Dhumanjourney.seamCompletionSmoke=true -Dhumanjourney.safetyPhase=verify_seam' timeout 300s ./gradlew --no-daemon runServer -PcompletionFixture=true -PsafetyPhase=verify_seam
           test -f build/safety-server/SEAM_COMPLETION_SERVER_OK.json
           python3 tools/compare_seam_completion_fixture.py
       - name: Test and build
