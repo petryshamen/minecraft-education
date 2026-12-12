@@ -2,6 +2,7 @@ package org.humanjourney.core.wrap.completion;
 import org.junit.jupiter.api.*;import static org.junit.jupiter.api.Assertions.*;import static org.mockito.Mockito.*;import net.minecraft.world.level.ChunkPos;
 class CompletionSeamTest{
  @BeforeAll static void bootstrap(){try(var l=mockStatic(net.minecraftforge.fml.ModLoader.class)){l.when(net.minecraftforge.fml.ModLoader::get).thenReturn(mock(net.minecraftforge.fml.ModLoader.class));net.minecraft.SharedConstants.tryDetectVersion();net.minecraft.server.Bootstrap.bootStrap();}}
+ @Test void rootTaskRequiresFullRatherThanItsParent(){assertEquals(net.minecraft.world.level.chunk.status.ChunkStatus.FULL,CompletionPlan.required(new ChunkPos(-768,100),new ChunkPos(-768,100)));}
  @Test void negativeEdgeMapsToPositive(){assertEquals(767,CompletionPlan.canonicalX(-769));assertEquals(-768,CompletionPlan.canonicalX(768));}
  @Test void westFootprintIsCanonicalAndUnique(){var p=CompletionPlan.footprint(new ChunkPos(-768,100));assertEquals(529,p.size());assertEquals(529,new java.util.HashSet<>(p).size());assertTrue(p.contains(new ChunkPos(767,100)));assertTrue(p.contains(new ChunkPos(-757,100)));assertTrue(p.stream().allMatch(c->c.x>=-768&&c.x<768&&c.z>=89&&c.z<=111));}
  @Test void eastFootprintIsCanonicalAndUnique(){var p=CompletionPlan.footprint(new ChunkPos(767,-100));assertEquals(529,p.size());assertTrue(p.contains(new ChunkPos(-768,-100)));assertTrue(p.stream().allMatch(c->c.x>=-768&&c.x<768&&c.z>=-111&&c.z<=-89));}

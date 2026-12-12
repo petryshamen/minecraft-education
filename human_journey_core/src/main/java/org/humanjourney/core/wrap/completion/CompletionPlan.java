@@ -7,6 +7,7 @@ public final class CompletionPlan{
  public static ChunkPos canonical(int x,int z){return new ChunkPos(canonicalX(x),z);}
  public static ChunkPos approachSeed(int currentX,int z){if(z< -373||z>372||currentX< -768||currentX>=768)throw new IllegalArgumentException("APPROACH_OUTSIDE_SUPPORTED_LATITUDE");if(currentX>=757)return new ChunkPos(-768,z);if(currentX<=-758)return new ChunkPos(767,z);throw new IllegalArgumentException("NOT_NEAR_SEAM");}
  public static ChunkStatus required(ChunkPos root,ChunkPos target){
+  if(root.equals(target))return ChunkStatus.FULL;
   int distance=Math.max(Math.abs(frameX(target.x,root.x)-root.x),Math.abs(target.z-root.z));
   var deps=ChunkPyramid.GENERATION_PYRAMID.getStepTo(ChunkStatus.FULL).accumulatedDependencies();return distance>deps.getRadius()?null:deps.get(distance);
  }
