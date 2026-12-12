@@ -1,3 +1,9 @@
+# 0.21.4 — Completion budget attribution
+
+- Separate cumulative input-budget failures from memory-estimate failures; retain bounded per-attempt IDs, target, both byte counters/limits, proof progress, stages and failure. Add `/hj wrap completion status <chunk_x> <chunk_z>`.
+- Read-only native accounting of the retained [-740,0] sample measured 33,952,774 bytes input and 291,819,544 bytes estimated across 529 records. Raise only the measured-insufficient input cap from 32 to 36 MiB; keep the 288 MiB estimate cap and all native safety restrictions.
+- Focused budget/history/command regressions; no world loading, chunk completion, terrain changes or gameplay acceptance.
+
 # 0.21.3 — Completion budget and focused status
 
 - Raise the experimental estimate cap to 288 MiB; retain input, queue, concurrency, dependency, ticket and timeout safeguards. The estimate is not measured peak RAM.

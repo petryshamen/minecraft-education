@@ -33,7 +33,11 @@ public final class WrapBootstrap {
  /** Separate registration permits focused Brigadier checks without starting Forge. */
  public static void registerFocusedStatus(com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.CommandSourceStack> dispatcher){
   dispatcher.register(Commands.literal("hj").then(Commands.literal("wrap").requires(s->s.hasPermission(2))
-   .then(Commands.literal("completion").then(Commands.literal("status").executes(c->{c.getSource().sendSuccess(()->Component.literal(org.humanjourney.core.wrap.completion.CompletionServer.status().describe()),false);return 1;})))
+   .then(Commands.literal("completion").then(Commands.literal("status").executes(c->{c.getSource().sendSuccess(()->Component.literal(org.humanjourney.core.wrap.completion.CompletionServer.status().describe()),false);return 1;})
+    .then(Commands.argument("chunk_x",com.mojang.brigadier.arguments.IntegerArgumentType.integer(-768,767)).then(Commands.argument("chunk_z",com.mojang.brigadier.arguments.IntegerArgumentType.integer(-384,383)).executes(c->{
+     var target=new net.minecraft.world.level.ChunkPos(com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c,"chunk_x"),com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c,"chunk_z"));
+     c.getSource().sendSuccess(()->Component.literal(org.humanjourney.core.wrap.completion.CompletionServer.attemptStatus(target)),false);return 1;
+    })))))
    .then(Commands.literal("preview").then(Commands.literal("status").executes(c->{var p=c.getSource().getPlayer();c.getSource().sendSuccess(()->Component.literal(org.humanjourney.core.wrap.preview.PreviewServer.conciseStatus(p==null?null:p.getUUID())),false);return 1;})))));
  }
  private WrapBootstrap(){}

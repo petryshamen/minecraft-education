@@ -26,7 +26,35 @@ class CompletionStatusTest{
   try{var text=PreviewServer.conciseStatus(id);assertTrue(text.contains("ready=1 rejected=1 preparing=1"));assertTrue(text.contains("cache=1 meshes=17"));assertTrue(text.contains("last_failure=INCOMPLETE"));}
   finally{PreviewServer.close();}
  }
- @Test void idleStatusIsSafe(){var s=CompletionServer.status();assertEquals("none",s.activeTarget());assertEquals("none",s.lastTarget());assertEquals(0,s.estimatedBytes());assertTrue(s.describe().contains("last_failure=none"));}
+ private static Object job(int x,int z,long input,long estimate)throws Exception{
+  var type=Class.forName("org.humanjourney.core.wrap.completion.CompletionServer$Job");var constructor=type.getDeclaredConstructors()[0];constructor.setAccessible(true);
+  var j=constructor.newInstance(mock(net.minecraft.server.level.ServerLevel.class),new net.minecraft.world.level.ChunkPos(x,z));
+  for(var pair:Map.of("input",input,"estimate",estimate).entrySet()){var field=type.getDeclaredField(pair.getKey());field.setAccessible(true);field.setLong(j,pair.getValue());}return j;
+ }
+ private static void finish(Object j,String reason)throws Exception{var method=CompletionServer.class.getDeclaredMethod("finish",j.getClass(),String.class);method.setAccessible(true);method.invoke(null,j,reason);}
+ @Test void automaticAttemptCannotOverwriteManualTargetHistory()throws Exception{
+  finish(job(-740,0,33952774L,291819544L),"MANUAL_FAILURE");finish(job(756,27,100,200),"AUTOMATIC_FAILURE");
+  var manual=CompletionServer.attemptStatus(new net.minecraft.world.level.ChunkPos(-740,0));
+  assertTrue(manual.contains("target=[-740, 0]"));assertTrue(manual.contains("33952774"));assertTrue(manual.contains("291819544"));assertTrue(manual.contains("MANUAL_FAILURE"));assertFalse(manual.contains("AUTOMATIC_FAILURE"));
+ }
+ @Test void activeMeasurementsCannotInheritPreviousFailure()throws Exception{
+  finish(job(-740,0,33952774L,291819544L),"OLD_FAILURE");var next=job(756,27,123,456);
+  var field=CompletionServer.class.getDeclaredField("active");field.setAccessible(true);field.set(null,next);
+  var status=CompletionServer.status();assertEquals("[756, 27]",status.lastTarget());assertEquals(456,status.estimatedBytes());assertEquals("",status.lastFailure());assertFalse(status.describe().contains("OLD_FAILURE"));
+ }
+ @Test void perAttemptLimitsAndCountersAreRetained()throws Exception{
+  finish(job(-740,0,33952774L,291819544L),"");var a=CompletionServer.status().attempt();
+  assertEquals(36L*1048576,a.inputLimit());assertEquals(288L*1048576,a.estimateLimit());assertTrue(a.id()>0);
+ }
+ @Test void historyIsBounded()throws Exception{
+  for(int i=0;i<40;i++)finish(job(-740,i,1,2),"TEST");
+  assertTrue(CompletionServer.attemptStatus(new net.minecraft.world.level.ChunkPos(-740,0)).startsWith("NO_RECORDED_ATTEMPT"));assertTrue(CompletionServer.attemptStatus(new net.minecraft.world.level.ChunkPos(-740,39)).contains("target=[-740, 39]"));
+ }
+ @Test void targetStatusCommandIsReadOnly()throws Exception{
+  var d=new CommandDispatcher<CommandSourceStack>();WrapBootstrap.registerFocusedStatus(d);var source=mock(CommandSourceStack.class);when(source.hasPermission(2)).thenReturn(true);
+  assertEquals(1,d.execute("hj wrap completion status -740 0",source));verify(source).sendSuccess(any(),eq(false));verify(source,never()).getLevel();verify(source,never()).getServer();
+ }
+ @Test void idleStatusIsSafe(){var s=CompletionServer.status();assertEquals("none",s.activeTarget());assertEquals("none",s.lastTarget());assertEquals(0,s.estimatedBytes());assertTrue(s.describe().contains("failure=none"));}
  @Test void stageSnapshotIsDetached(){var stages=new HashMap<String,Integer>();stages.put("minecraft:features",1);var s=new CompletionServer.Status(false,false,"none",0,0,0,"none","",0,stages,0);stages.clear();assertEquals(1,s.stages().size());assertThrows(UnsupportedOperationException.class,()->s.stages().clear());}
  @Test void previewWithoutClientReportSaysUnknown(){var s=PreviewServer.conciseStatus(UUID.randomUUID());assertTrue(s.contains("ready=0 rejected=0 preparing=0"));assertTrue(s.contains("cache=unknown meshes=unknown"));assertTrue(s.contains("scope=self"));}
  @Test void previewConsoleIsSupported(){assertTrue(PreviewServer.conciseStatus(null).contains("scope=all"));}

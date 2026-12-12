@@ -1,4 +1,4 @@
-# Core 0.21.3 — Experimental existing-only chunk completion
+# Core 0.21.4 — Experimental existing-only chunk completion
 
 **World-data-modifying test feature. Use a disposable backup only.**
 This is an implemented Core capability, not a replacement world generator or seamless movement.
@@ -7,9 +7,9 @@ No JVM launch arguments are required for gameplay activation.
 ## Install and enable
 
 1. Stop Minecraft. Keep the original Earth save untouched and use a disposable copy.
-2. Manually replace the old Core JAR with `human_journey_core-0.21.3.jar` on the test client/server.
+2. Manually replace the old Core JAR with `human_journey_core-0.21.4.jar` on the test client/server.
    Keep Minecraft 1.21.8 / Forge 58.1.18 and the current mod dependencies.
-3. Put `HumanJourneyCore-0.21.3-experimental-completion.zip` in the disposable world's
+3. Put `HumanJourneyCore-0.21.4-experimental-completion.zip` in the disposable world's
    `datapacks` folder. This separate example contains all three resources below.
    Existing HJ content need not be edited.
 4. Start Minecraft and enter the test copy. Check `/datapack list enabled`.
@@ -95,7 +95,7 @@ Expect an unsupported seam-dependency message and no ticket/native work.
 
 - One global active operation, at most eight queued canonical targets; duplicate target requests share work.
 - The proof reads one record at a time using native upgraded storage, retaining no chunk NBT.
-- Maximum 529 records, 32 MiB accumulated NBT size and a 288 MiB conservative native-memory
+- Maximum 529 records, 36 MiB accumulated NBT size and a 288 MiB conservative native-memory
   estimate per proof. These are input/footprint budgets, not a JVM heap partition.
 - One owned loading-only ticket; the private native scheduler may also create its normal
   short-lived UNKNOWN ticket. No simulation ticket or player teleport is requested.
@@ -171,3 +171,11 @@ Manual retest: `/hj wrap completion prepare -740 0` in the disposable test copy 
 - `/hj wrap completion status`: activation/hooks, active target/queue, counters, last attempted target/failure, current-or-last estimate with the 288 MiB cap, stages and observed block changes. Values reset on world shutdown; a new attempt clears its previous failure. The estimate is not actual peak RAM.
 - `/hj wrap preview status`: current invoking player's view; console aggregates sessions. Includes mode, ready/rejected/preparing, last failure, client-reported cache/meshes. Cache/meshes are `unknown` until a client report arrives; counts are observations, not proof of visual correctness.
 - Both require permission level 2. Existing full `/hj wrap diagnostics` remains available. No datapack schema change.
+
+## 0.21.4 budget attribution
+
+The old generic estimate error also covered the separate cumulative decoded-NBT `sizeInBytes()` input guard. Actual logs show the manual [-740,0] request itself rejected below the 288 MiB estimate cap; this was not merely a different automatic request. A retained sample's native DFU/NBT accounting reproduced the old 32 MiB input rejection at record 523/529: input=33,558,870 and estimate=288,474,456 bytes. The full retained footprint totals input=33,952,774 and estimate=291,819,544 bytes. This justifies a bounded input-only adjustment to 36 MiB. The estimate cap stays 301,989,888 bytes (288 MiB). Neither counter measures actual peak RAM. This was read-only metadata accounting, not chunk completion; the currently played copy may differ.
+
+`COMPLETION_INPUT_BUDGET`, `COMPLETION_MEMORY_ESTIMATE_BUDGET` and invalid-accounting failures are now distinct. Every job has a session-scoped attempt ID and captured limits. Status shows one coherent attempt, not a previous failure mixed with an active job's counters. Up to 32 immutable attempt snapshots are retained in memory; logs preserve completed attempts. No progress or world SavedData is added.
+
+Use `/hj wrap completion status -740 0` to inspect the latest active, queued or retained attempt for that target even while automatic seam work runs. It includes input and estimate bytes/limits, checked/total records, proof-passed flag, phase, native stages and observed changes. A rejected partial proof is not a full-footprint estimate. Missing history is reported explicitly. Existing no-argument status, preview status and full diagnostics remain available.
