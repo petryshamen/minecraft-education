@@ -1,4 +1,4 @@
-# Core 0.21.4 — Experimental existing-only chunk completion
+# Core 0.22.0 — Experimental existing-only chunk completion
 
 **World-data-modifying test feature. Use a disposable backup only.**
 This is an implemented Core capability, not a replacement world generator or seamless movement.
@@ -7,9 +7,9 @@ No JVM launch arguments are required for gameplay activation.
 ## Install and enable
 
 1. Stop Minecraft. Keep the original Earth save untouched and use a disposable copy.
-2. Manually replace the old Core JAR with `human_journey_core-0.21.4.jar` on the test client/server.
+2. Manually replace the old Core JAR with `human_journey_core-0.22.0.jar` on the test client/server.
    Keep Minecraft 1.21.8 / Forge 58.1.18 and the current mod dependencies.
-3. Put `HumanJourneyCore-0.21.4-experimental-completion.zip` in the disposable world's
+3. Put `HumanJourneyCore-0.22.0-experimental-completion.zip` in the disposable world's
    `datapacks` folder. This separate example contains all three resources below.
    Existing HJ content need not be edited.
 4. Start Minecraft and enter the test copy. Check `/datapack list enabled`.
@@ -36,33 +36,30 @@ It also requires valid enabled `core/world_wrap.json` and `core/wrap_preview.jso
 Missing/disabled/malformed completion data fails closed. A production PHYSICAL manifest alone
 cannot activate completion. There is no new TOML or Java launch flag.
 
-## What works and what remains blocked
+## Approved cross-seam completion
 
-- Existing FULL preview chunks retain their original path.
-- An incomplete preview request can submit preparation through the shared queue.
-- Approaching the east seam also submits the nearest supported western interior seed
-  (chunk X=-757); the west seam submits eastern X=756, preserving Z. This is separate
-  preparatory work, never a replacement alias for a blocked edge chunk. Seeds are shared,
-  have a 60-second retry cooldown and a bounded 128-entry history; queue limits still apply.
-- Interior targets with a complete readable in-bounds native dependency halo can reach FULL.
-- Once complete, the normal preview backend accepts their native resident state and packets.
-- **Cross-boundary generation dependencies are not translated.**
-  A closure touching outside X [-768,768) or Z [-384,384) fails with
-  `SEAM_DEPENDENCY_UNSUPPORTED`. No padding chunks are substituted.
+Existing FULL chunks keep their normal preview path. Incomplete existing requests use the shared queue.
+Approaching the east seam prepares western chunk X=-768 at the same chunk Z; the west seam prepares X=767.
+Seed requests are deduplicated, have a 60-second cooldown and a bounded 128-entry history.
 
-The full native halo has radius 11 (23×23 / 529 chunks).
-An interior target therefore requires chunk X in **[-757,756]** and Z in **[-373,372]**.
-Preflight additionally requires all 529 records to exist, be readable and have at least
-CARVERS status after Minecraft's native data upgrade.
-This conservative proof deliberately includes the complete unmodified native closure.
+The pinned native FULL dependency radius is 11: 23×23 / 529 canonical records.
+X dependencies wrap with period 1536: -769 becomes 767; 768 becomes -768. Z never wraps.
+All 529 records must exist, decode and upgrade successfully, validate their palettes and have at least CARVERS status.
+A halo crossing protected Z [-384,384) remains unsupported. Missing, corrupt and earlier-stage records reject before native work.
 
-**Practical preview limit:** the current 2–8 view-distance preview shows no more than
-nine columns from the opposite edge. Those columns do not have an in-bounds radius-11
-halo. Consequently their incomplete records remain blocked in this release.
-Do not interpret this JAR as a fix for all missing CARVERS terrain at the seam.
-Interior preparation runs automatically on approach and can also be exercised through
- the command below. It does not make the blocked edge columns render. Translating seam
-dependencies remains the next required implementation.
+Only explicitly approved native generation-task caches map logical neighbour positions to actual canonical holders.
+Neither ChunkAccess positions nor saved coordinates are rewritten. Native WorldGenRegion lookups retain logical
+neighbour relationships while returning canonical data. Full-accessibility range lookups receive the same narrow mapping.
+No global chunk-coordinate override is installed.
+
+Seam jobs need two owned loading leases to establish both canonical holder grids; interior jobs use one.
+Native accessibility promotion waits for the grids. The opposite anchor's independent FULL promotion is deferred,
+so it cannot silently expand the approved generation closure. Owned leases are released afterward; independent
+ordinary holders resume their genuine native accessibility path. Conflicting native work fails explicitly.
+Native generation, lighting and FULL conversion remain real operations, never saved-status edits.
+
+This is completion support, not toroidal lighting, collision or traversal. Native lighting remains canonical.
+The visual preview remains boundary-held. Existing terrain can have genuine discontinuities.
 
 ## Admin test command — chunk coordinates
 
@@ -85,11 +82,15 @@ No real Earth completion or gameplay acceptance is claimed.
 Do not teleport into incomplete chunks first: ordinary player loading could complete them
 with ordinary generation before this isolated policy has a chance to run.
 
-For an intentional safe rejection:
+Seam targets can now be tested directly:
 ```
+/hj wrap completion prepare -768 0
+/hj wrap completion status -768 0
 /hj wrap completion prepare 767 0
+/hj wrap completion status 767 0
 ```
-Expect an unsupported seam-dependency message and no ticket/native work.
+These are chunk coordinates. Success requires every canonical dependency in your current copy to pass proof.
+Do not visit the target first, because ordinary loading has a different decoration policy.
 
 ## Mechanics and isolation
 
@@ -97,7 +98,7 @@ Expect an unsupported seam-dependency message and no ticket/native work.
 - The proof reads one record at a time using native upgraded storage, retaining no chunk NBT.
 - Maximum 529 records, 36 MiB accumulated NBT size and a 288 MiB conservative native-memory
   estimate per proof. These are input/footprint budgets, not a JVM heap partition.
-- One owned loading-only ticket; the private native scheduler may also create its normal
+- At most two owned loading-only tickets for a seam target, one for an interior target; the private native scheduler may also create its normal
   short-lived UNKNOWN ticket. No simulation ticket or player teleport is requested.
 - Completed work retains its ticket for two further ticks so the preview pool can acquire
   its own lease without an unload gap. The public native chunk-future API performs a managed wait on the server thread.
@@ -109,7 +110,7 @@ Expect an unsupported seam-dependency message and no ticket/native work.
   approved operation's FEATURES execution scope.
 - Earlier generation stages through CARVERS are refused inside the approved footprint.
   Missing/corrupt/unsupported records are rejected before native tickets.
-- No coordinate translation, outside-Earth generation or terrain repair is implemented.
+- Scoped X dependency translation is implemented; no outside-Earth generation or terrain repair is allowed.
 - No fake FULL record, empty terrain substitute or ordinary decoration fallback exists.
 - Preview keeps its already-ready aliases; other requests do not reset healthy views.
 
@@ -142,29 +143,29 @@ Later simulation is outside the completion audit window.
 
 ## Focused validation and manual acceptance
 
-Automated dedicated Forge tests use a newly generated disposable synthetic fixture.
-They test native CARVERS → FULL, decoration suppression, 25 neighbour block fingerprints,
-missing/corrupt rejection, unsupported seam rejection, preview proof/packet handoff and ticket cleanup.
-These are not tests on the user's Earth copy and not visual gameplay acceptance.
+Automated validation uses a generated, disposable Forge fixture, not the user's Earth save.
+Two native CARVERS targets at X=-768 and X=767 exercise preview-triggered preparation, lifecycle stages,
+opposite-side WorldGenRegion identity checks, FULL/light readiness, native chunk/light packet encoding,
+missing/corrupt rejection and owned-ticket cleanup. An offline semantic comparison checks all 1058
+canonical success-footprint records, block states, biomes, saved positions and absence of external records.
+These tests do not establish client rendering or real-Earth gameplay acceptance.
 
 Manual:
-1. In the disposable Earth copy, verify all three datapack resources and protection/exclusivity.
-   Approach either seam and watch diagnostics for the opposite interior seed (-757 or 756)
-   at the same chunk Z. Expect visible edge CARVERS requests to remain explicitly rejected.
-2. Request one inspected interior sample without visiting it first; watch diagnostics until success.
-3. Inspect its terrain afterward; compare to a separate untouched backup and note any block,
-   vegetation, biome, structure, block-entity or later-fluid changes.
-4. Repeat at a second sample / Z coordinate, restart, then inspect saved FULL availability.
-5. Test the explicit edge rejection; verify no missing terrain is generated.
-6. Recheck existing FULL seam views for retained aliases and ordinary block interactions.
-7. Disable/remove the completion resource and reload after jobs settle; ensure new requests reject.
-8. Keep production completion disabled until manual acceptance and a separate rollout decision.
+1. Install on a disposable Earth backup with the three existing experimental resources. Check protection,
+   completion hooks and exclusive preview using the focused status commands.
+2. Approach each seam at a Z away from the protected north/south edge. Watch queued/preparing counts and
+   target-specific completion status. Ready aliases should remain visible while other requests prepare.
+3. Try the two seam commands above. Missing/corrupt/below-CARVERS dependencies must reject with coordinates.
+4. Inspect completed terrain against an untouched backup, including vegetation, biomes and later fluid behaviour.
+5. Retreat/re-approach and restart; confirm saved FULL terrain is reused. Recheck ordinary FULL preview.
+6. Remove/disable completion and reload after work settles; no new completion should start.
+7. Keep production completion disabled until separate manual acceptance.
 
 ## 0.21.3 palette correction
 
 Retained Earth chunk [-740,0], DataVersion 2860, has a single water[level=0] palette entry with 256 zero longs at section Y=2. Native DFU to Minecraft 1.21.8 / DataVersion 4440 keeps that redundant representation and upgrades liquid_carvers to minecraft:carvers. Minecraft's singleton decoder uses zero-bit storage. The validator now accepts omitted/empty storage or the recognized full-length all-zero legacy minimum-width array (256 longs for blocks, one for biomes); nonzero, truncated, oversized and wrong-type data still rejects. Multi-value validation is unchanged.
 
-Manual retest: `/hj wrap completion prepare -740 0` in the disposable test copy with the existing three opt-ins. This resolves the reported palette failure only. Other records in the 529-chunk proof may still reject; cross-seam dependencies remain unsupported. No automatic terrain repair, status promotion or production activation was added.
+Manual retest: `/hj wrap completion prepare -740 0` in the disposable test copy with the existing three opt-ins. This resolves the reported palette failure only. Other records in the 529-chunk proof may still reject; cross-seam dependencies are supported only through the scoped 0.22.0 path described above. No automatic terrain repair, status promotion or production activation was added.
 
 ## Focused status commands (0.21.3)
 
@@ -172,7 +173,7 @@ Manual retest: `/hj wrap completion prepare -740 0` in the disposable test copy 
 - `/hj wrap preview status`: current invoking player's view; console aggregates sessions. Includes mode, ready/rejected/preparing, last failure, client-reported cache/meshes. Cache/meshes are `unknown` until a client report arrives; counts are observations, not proof of visual correctness.
 - Both require permission level 2. Existing full `/hj wrap diagnostics` remains available. No datapack schema change.
 
-## 0.21.4 budget attribution
+## 0.22.0 budget attribution
 
 The old generic estimate error also covered the separate cumulative decoded-NBT `sizeInBytes()` input guard. Actual logs show the manual [-740,0] request itself rejected below the 288 MiB estimate cap; this was not merely a different automatic request. A retained sample's native DFU/NBT accounting reproduced the old 32 MiB input rejection at record 523/529: input=33,558,870 and estimate=288,474,456 bytes. The full retained footprint totals input=33,952,774 and estimate=291,819,544 bytes. This justifies a bounded input-only adjustment to 36 MiB. The estimate cap stays 301,989,888 bytes (288 MiB). Neither counter measures actual peak RAM. This was read-only metadata accounting, not chunk completion; the currently played copy may differ.
 

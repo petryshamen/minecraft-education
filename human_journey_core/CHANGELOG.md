@@ -1,3 +1,10 @@
+# 0.22.0 — Experimental cross-seam completion
+
+- Canonicalize the approved native dependency footprint across the X seam; use scoped native generation caches and accessibility neighbour lookups without changing persisted identities.
+- Gate native promotion until both canonical holder grids exist. Bound owned loading leases to two for seam jobs; keep one active operation, eight queued jobs, 529 records, 36 MiB input and 288 MiB estimate limits.
+- Automatic approach targets now use the actual opposite edge. Preserve preview aliases, existing-only proof, no-decoration execution and block-change monitoring.
+- Add native Forge seam fixtures, canonical storage/semantic comparison and focused mapping/isolation regressions. No player traversal, production activation, installation or real-world gameplay testing.
+
 # 0.21.4 — Completion budget attribution
 
 - Separate cumulative input-budget failures from memory-estimate failures; retain bounded per-attempt IDs, target, both byte counters/limits, proof progress, stages and failure. Add `/hj wrap completion status <chunk_x> <chunk_z>`.
