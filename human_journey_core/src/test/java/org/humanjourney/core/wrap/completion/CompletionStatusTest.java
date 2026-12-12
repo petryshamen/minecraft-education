@@ -5,6 +5,27 @@ class CompletionStatusTest{
  @BeforeAll static void nativeBootstrap(){try(var loader=mockStatic(net.minecraftforge.fml.ModLoader.class)){loader.when(net.minecraftforge.fml.ModLoader::get).thenReturn(mock(net.minecraftforge.fml.ModLoader.class));net.minecraft.SharedConstants.tryDetectVersion();net.minecraft.server.Bootstrap.bootStrap();}}
  @AfterEach void reset(){CompletionServer.close();}
  @Test void retainedCompletionFieldsAreReadable(){var s=new CompletionServer.Status(true,true,"none",0,1,2,"[-740, 0]","COMPLETION_MEMORY_ESTIMATE_BUDGET",268727332L,Map.of("minecraft:features",1),3).describe();for(var part:List.of("enabled=true","hooks_ready=true","last_target=[-740, 0]","COMPLETION_MEMORY_ESTIMATE_BUDGET","268727332","301989888","minecraft:features=1","observed_block_changes=3"))assertTrue(s.contains(part),part);}
+ @Test void completedAttemptRetainsMemoryAndFailureAfterRelease()throws Exception{
+  var type=Class.forName("org.humanjourney.core.wrap.completion.CompletionServer$Job");
+  var constructor=type.getDeclaredConstructors()[0];constructor.setAccessible(true);var job=constructor.newInstance(mock(net.minecraft.server.level.ServerLevel.class),new net.minecraft.world.level.ChunkPos(-740,0));
+  var estimate=type.getDeclaredField("estimate");estimate.setAccessible(true);estimate.setLong(job,268727332L);
+  var finish=CompletionServer.class.getDeclaredMethod("finish",type,String.class);finish.setAccessible(true);finish.invoke(null,job,"TEST_REJECTION");
+  var status=CompletionServer.status();assertEquals("[-740, 0]",status.lastTarget());assertEquals(268727332L,status.estimatedBytes());assertEquals("TEST_REJECTION",status.lastFailure());assertEquals(1,status.rejected());assertFalse(CompletionServer.busy());
+ }
+ @Test void previewCountsAndNativeRejectionAreReported()throws Exception{
+  var id=UUID.randomUUID();var player=mock(net.minecraft.server.level.ServerPlayer.class);
+  var type=Class.forName("org.humanjourney.core.wrap.preview.PreviewServer$Session");var constructor=type.getDeclaredConstructors()[0];constructor.setAccessible(true);var session=constructor.newInstance(player);
+  var cells=type.getDeclaredField("cells");cells.setAccessible(true);cells.set(session,Set.of(new org.humanjourney.core.wrap.preview.PreviewPolicy.Cell(-768,0,768),new org.humanjourney.core.wrap.preview.PreviewPolicy.Cell(-767,0,769),new org.humanjourney.core.wrap.preview.PreviewPolicy.Cell(-766,0,770)));
+  var pool=new org.humanjourney.core.wrap.preview.PreviewPool(new org.humanjourney.core.wrap.preview.PreviewPool.Backend(){
+   public java.util.concurrent.CompletableFuture<String> prove(org.humanjourney.core.wrap.preview.PreviewPool.Key k){return k.x()==-766?new java.util.concurrent.CompletableFuture<>():java.util.concurrent.CompletableFuture.completedFuture(k.x()==-767?"INCOMPLETE":"");}
+   public void acquire(org.humanjourney.core.wrap.preview.PreviewPool.Key k){}public boolean ready(org.humanjourney.core.wrap.preview.PreviewPool.Key k){return true;}public byte[] snapshot(org.humanjourney.core.wrap.preview.PreviewPool.Key k){return new byte[]{1};}public void release(org.humanjourney.core.wrap.preview.PreviewPool.Key k){}
+  });
+  pool.reconcile(List.of(Set.of(new org.humanjourney.core.wrap.preview.PreviewPool.Key(-768,0),new org.humanjourney.core.wrap.preview.PreviewPool.Key(-767,0),new org.humanjourney.core.wrap.preview.PreviewPool.Key(-766,0))),0);pool.tick(0);
+  var report=type.getDeclaredField("report");report.setAccessible(true);report.set(session,new org.humanjourney.core.wrap.preview.PreviewNetwork.Report(UUID.randomUUID(),0,true,0,1,1,0,17,""));
+  var sessions=PreviewServer.class.getDeclaredField("sessions");sessions.setAccessible(true);var map=(Map<UUID,Object>)sessions.get(null);map.put(id,session);var field=PreviewServer.class.getDeclaredField("pool");field.setAccessible(true);field.set(null,pool);
+  try{var text=PreviewServer.conciseStatus(id);assertTrue(text.contains("ready=1 rejected=1 preparing=1"));assertTrue(text.contains("cache=1 meshes=17"));assertTrue(text.contains("last_failure=INCOMPLETE"));}
+  finally{PreviewServer.close();}
+ }
  @Test void idleStatusIsSafe(){var s=CompletionServer.status();assertEquals("none",s.activeTarget());assertEquals("none",s.lastTarget());assertEquals(0,s.estimatedBytes());assertTrue(s.describe().contains("last_failure=none"));}
  @Test void stageSnapshotIsDetached(){var stages=new HashMap<String,Integer>();stages.put("minecraft:features",1);var s=new CompletionServer.Status(false,false,"none",0,0,0,"none","",0,stages,0);stages.clear();assertEquals(1,s.stages().size());assertThrows(UnsupportedOperationException.class,()->s.stages().clear());}
  @Test void previewWithoutClientReportSaysUnknown(){var s=PreviewServer.conciseStatus(UUID.randomUUID());assertTrue(s.contains("ready=0 rejected=0 preparing=0"));assertTrue(s.contains("cache=unknown meshes=unknown"));assertTrue(s.contains("scope=self"));}
