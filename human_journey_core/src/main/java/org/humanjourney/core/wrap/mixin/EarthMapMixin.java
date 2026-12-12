@@ -20,6 +20,12 @@ public abstract class EarthMapMixin implements EarthAccess {
  public boolean hjCompletion$holdersReady(java.util.Collection<ChunkPos> positions){for(var p:positions)if(getUpdatingChunkIfPresent(p.toLong())==null)return false;return true;}
  @Shadow protected abstract ChunkHolder getVisibleChunkIfPresent(long key);
  public ChunkAccess hjCompletion$present(ChunkPos p,ChunkStatus status){var h=getVisibleChunkIfPresent(p.toLong());return h==null?null:h.getChunkIfPresentUnchecked(status);}
+ @Redirect(method="getChunkRangeFuture",at=@At(value="INVOKE",target="Lnet/minecraft/server/level/ChunkMap;getUpdatingChunkIfPresent(J)Lnet/minecraft/server/level/ChunkHolder;"))
+ private ChunkHolder hjCompletion$range(ChunkMap self,long key,ChunkHolder center,int radius,java.util.function.IntFunction<ChunkStatus> status){
+  var pos=new ChunkPos(key);
+  if(org.humanjourney.core.wrap.completion.CompletionServer.wrapRange(level,center.getPos(),radius))pos=org.humanjourney.core.wrap.completion.CompletionPlan.canonical(pos.x,pos.z);
+  return getUpdatingChunkIfPresent(pos.toLong());
+ }
  @Shadow @Final private it.unimi.dsi.fastutil.ints.Int2ObjectMap<?> entityMap;
  public boolean hjEarth$flush(net.minecraft.world.entity.Entity entity){Object entry=entityMap.get(entity.getId());if(entry instanceof BoundaryHooks.Tracker tracker){tracker.hjWrap$flush();return true;}return false;}
  public boolean hjEarth$paired(net.minecraft.world.entity.Entity entity,ServerPlayer player){Object entry=entityMap.get(entity.getId());return entry instanceof BoundaryHooks.Tracker tracker&&tracker.hjWrap$paired(player);}

@@ -8,6 +8,7 @@ public final class CompletionPlan{
  public static ChunkPos approachSeed(int currentX,int z){if(z< -373||z>372||currentX< -768||currentX>=768)throw new IllegalArgumentException("APPROACH_OUTSIDE_SUPPORTED_LATITUDE");if(currentX>=757)return new ChunkPos(-768,z);if(currentX<=-758)return new ChunkPos(767,z);throw new IllegalArgumentException("NOT_NEAR_SEAM");}
  public static int radius(){return ChunkPyramid.GENERATION_PYRAMID.getStepTo(ChunkStatus.FULL).accumulatedDependencies().getRadius();}
  public static boolean crosses(ChunkPos target){return target.x-radius()< -768||target.x+radius()>=768;}
+ public static int leaseRadius(ChunkPos target,ChunkPos anchor){return target.equals(anchor)?0:-1;}
  public static List<ChunkPos> anchors(ChunkPos target){return crosses(target)?List.of(target,new ChunkPos(target.x<0?767:-768,target.z)):List.of(target);}
  public static List<ChunkPos> footprint(ChunkPos target){
   if(!SafetyPolicy.chunkInside(target.x,target.z))throw new IllegalArgumentException("NONCANONICAL_COMPLETION_TARGET");
