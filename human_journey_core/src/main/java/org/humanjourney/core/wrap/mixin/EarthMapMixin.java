@@ -16,6 +16,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(ChunkMap.class)
 public abstract class EarthMapMixin implements EarthAccess {
  @Shadow @Final private ServerLevel level;
+ @Shadow protected abstract ChunkHolder getUpdatingChunkIfPresent(long key);
+ public boolean hjCompletion$holdersReady(java.util.Collection<ChunkPos> positions){for(var p:positions)if(getUpdatingChunkIfPresent(p.toLong())==null)return false;return true;}
  @Shadow protected abstract ChunkHolder getVisibleChunkIfPresent(long key);
  public ChunkAccess hjCompletion$present(ChunkPos p,ChunkStatus status){var h=getVisibleChunkIfPresent(p.toLong());return h==null?null:h.getChunkIfPresentUnchecked(status);}
  @Shadow @Final private it.unimi.dsi.fastutil.ints.Int2ObjectMap<?> entityMap;

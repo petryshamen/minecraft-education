@@ -17,7 +17,7 @@ public final class CompletionServer{
  private static final ThreadLocal<Job> DECORATION=new ThreadLocal<>();
  private static final class Job{
   final long id=++attemptSequence;final long inputLimit=CompletionPolicy.MAX_INPUT,estimateLimit=CompletionPolicy.MAX_ESTIMATE;volatile int records;volatile boolean proofPassed;String phase="QUEUED",failure="";
-  final ServerLevel level;final ChunkPos target;final List<ChunkPos> footprint;final Set<Long> approved;final List<CompletableFuture<String>> listeners=new ArrayList<>();
+  final Set<ChunkPos> ownedTickets=new LinkedHashSet<>();final ServerLevel level;final ChunkPos target;final List<ChunkPos> footprint;final Set<Long> approved;final List<CompletableFuture<String>> listeners=new ArrayList<>();
   final AtomicInteger decorations=new AtomicInteger(),writes=new AtomicInteger(),changes=new AtomicInteger();final Map<String,Integer> stages=new ConcurrentHashMap<>();
   CompletableFuture<String> proof;CompletableFuture<ChunkResult<ChunkAccess>> nativeFuture;long began=System.nanoTime(),ticketAt;volatile long input,estimate;boolean ticket,stalled,done;long releaseAt;String result="";volatile boolean nativeStarted;volatile String violation="";
   Job(ServerLevel l,ChunkPos p){level=l;target=p;footprint=CompletionPlan.footprint(p);approved=footprint.stream().map(ChunkPos::toLong).collect(java.util.stream.Collectors.toUnmodifiableSet());}
@@ -31,7 +31,7 @@ public final class CompletionServer{
   public CompletableFuture<Void> reload(PreparationBarrier barrier,ResourceManager manager,Executor background,Executor game){MinecraftServer owner=server;return CompletableFuture.supplyAsync(()->read(manager),background).thenCompose(barrier::wait).thenAcceptAsync(p->{if(server==owner&&owner!=null)pending=p;},game);}
  }
  public static void start(MinecraftServer s){close();server=s;policy=read(s.getResourceManager());last=policy.enabled()?"WAITING_FOR_PREVIEW":"OFF";}
- private static boolean hooksReady(){return CompletionSource.class.isAssignableFrom(ServerChunkCache.class)&&CompletionHooks.Step.class.isAssignableFrom(ChunkStep.class)&&CompletionHooks.Decoration.class.isAssignableFrom(ChunkGenerator.class)&&CompletionHooks.Region.class.isAssignableFrom(WorldGenRegion.class);}
+ private static boolean hooksReady(){return CompletionSource.class.isAssignableFrom(ServerChunkCache.class)&&CompletionHooks.Step.class.isAssignableFrom(ChunkStep.class)&&CompletionHooks.Decoration.class.isAssignableFrom(ChunkGenerator.class)&&CompletionHooks.Region.class.isAssignableFrom(WorldGenRegion.class)&&CompletionHooks.Cache.class.isAssignableFrom(net.minecraft.util.StaticCache2D.class)&&CompletionHooks.Task.class.isAssignableFrom(ChunkGenerationTask.class);}
  public static boolean enabled(){return server!=null&&pending==null&&!halted&&RETIRING.isEmpty()&&hooksReady()&&CompletionPolicy.eligible(policy,PreviewServer.enabledForCompletion(),WrapActivation.physicalSelected(),EarthProtection.ready());}
  public static boolean waiting(ChunkPos p){return active!=null&&active.target.equals(p)||queued.containsKey(p);}
  public static boolean busy(){return active!=null;}
@@ -87,16 +87,17 @@ public final class CompletionServer{
    if(!j.ticket){
     if(!enabled()||j.listeners.stream().allMatch(CompletableFuture::isCancelled)){finish(j,"CANCELLED_BEFORE_NATIVE");return;}
     if(!(j.level.getChunkSource() instanceof CompletionSource)){finish(j,"ASYNC_NATIVE_BRIDGE_MISSING");return;}
-    j.nativeStarted=true;j.level.getChunkSource().addTicketWithRadius(TYPE.get(),j.target,0);j.ticket=true;j.ticketAt=tick;
-    j.nativeFuture=((CompletionSource)j.level.getChunkSource()).hjCompletion$request(j.target.x,j.target.z,ChunkStatus.FULL,true);
-    remember(j,"COMPLETING","");last="COMPLETING_NO_DECORATION "+j.target;return;
+    j.nativeStarted=true;j.ticket=true;j.ticketAt=tick;
+    for(var anchor:CompletionPlan.anchors(j.target)){j.level.getChunkSource().addTicketWithRadius(TYPE.get(),anchor,0);j.ownedTickets.add(anchor);}
+    remember(j,"LOADING_CANONICAL_HOLDERS","");return;
    }
    if(j.nativeFuture==null&&tick>j.ticketAt){
-    // Private native entry skips public getChunkFuture's managedBlock. false creates no UNKNOWN ticket.
-    j.nativeStarted=true;
-    j.nativeFuture=((CompletionSource)j.level.getChunkSource()).hjCompletion$request(j.target.x,j.target.z,ChunkStatus.FULL,false);
-    if(j.nativeFuture.isDone()&&!j.nativeFuture.join().isSuccess()){j.nativeFuture=null;if(tick-j.ticketAt>20)finish(j,"NATIVE_HOLDER_NOT_READY");return;}
-    last="COMPLETING_NO_DECORATION "+j.target;
+    ((CompletionSource)j.level.getChunkSource()).hjCompletion$refreshHolders();
+    if(!((EarthAccess)j.level.getChunkSource().chunkMap).hjCompletion$holdersReady(j.footprint)){
+     if(tick-j.ticketAt>40)finish(j,"CANONICAL_GENERATION_HOLDERS_NOT_READY");return;
+    }
+    j.nativeFuture=((CompletionSource)j.level.getChunkSource()).hjCompletion$request(j.target.x,j.target.z,ChunkStatus.FULL,true);
+    remember(j,"COMPLETING","");last="COMPLETING_NO_DECORATION "+j.target;
    }
    if(j.nativeFuture!=null&&j.nativeFuture.isDone()){
     var result=j.nativeFuture.join();var chunk=result.orElse(null);
@@ -122,9 +123,9 @@ public final class CompletionServer{
   j.done=true;j.result=error;
   if(j.ticket)j.releaseAt=tick+2;else release(j);
  }
- private static void release(Job j){if(j.ticket){j.level.getChunkSource().removeTicketWithRadius(TYPE.get(),j.target,0);j.ticket=false;}if(active==j)active=null;}
+ private static void release(Job j){if(j.ticket){for(var anchor:j.ownedTickets)j.level.getChunkSource().removeTicketWithRadius(TYPE.get(),anchor,0);j.ownedTickets.clear();j.ticket=false;}if(active==j)active=null;}
  private static void failQueued(String reason){for(var j:queued.values()){remember(j,"CANCELLED",reason);for(var f:j.listeners)if(!f.isDone())f.complete(reason);}queued.clear();}
- public static void close(){failQueued("SERVER_STOP");Job j=active;if(j!=null){for(var f:j.listeners)if(!f.isDone())f.complete("SERVER_STOP");if(j.nativeStarted&&(j.nativeFuture==null||!j.nativeFuture.isDone())){RETIRING.add(j);if(j.nativeFuture!=null)j.nativeFuture.whenComplete((v,e)->RETIRING.remove(j));}if(j.ticket)j.level.getChunkSource().removeTicketWithRadius(TYPE.get(),j.target,0);}active=null;server=null;policy=CompletionPolicy.off();pending=null;tick=completed=rejected=suppressedTotal=writesTotal=changesTotal=0;halted=false;approachAttempts.clear();last="OFF";lastTarget="none";lastFailure="";lastEstimate=lastChanges=0;lastStages=Map.of();attemptSequence=0;attemptHistory.clear();lastAttempt=CompletionAttempt.empty();}
+ public static void close(){failQueued("SERVER_STOP");Job j=active;if(j!=null){for(var f:j.listeners)if(!f.isDone())f.complete("SERVER_STOP");if(j.nativeStarted&&(j.nativeFuture==null||!j.nativeFuture.isDone())){RETIRING.add(j);if(j.nativeFuture!=null)j.nativeFuture.whenComplete((v,e)->RETIRING.remove(j));}if(j.ticket)for(var anchor:j.ownedTickets)j.level.getChunkSource().removeTicketWithRadius(TYPE.get(),anchor,0);j.ownedTickets.clear();}active=null;server=null;policy=CompletionPolicy.off();pending=null;tick=completed=rejected=suppressedTotal=writesTotal=changesTotal=0;halted=false;approachAttempts.clear();last="OFF";lastTarget="none";lastFailure="";lastEstimate=lastChanges=0;lastStages=Map.of();attemptSequence=0;attemptHistory.clear();lastAttempt=CompletionAttempt.empty();}
  private static void log(String text){com.mojang.logging.LogUtils.getLogger().info("[HJ experimental completion] {}",text);}
  private static CompletionAttempt snapshot(Job j){synchronized(j){return new CompletionAttempt(j.id,j.target.toString(),j.phase,j.input,j.estimate,j.inputLimit,j.estimateLimit,j.records,j.footprint.size(),j.proofPassed,j.violation.isEmpty()?j.failure:j.violation,j.stages,j.changes.get());}}
  private static void retain(CompletionAttempt a){attemptHistory.remove(a.id());attemptHistory.put(a.id(),a);while(attemptHistory.size()>32)attemptHistory.remove(attemptHistory.keySet().iterator().next());lastAttempt=a;}
@@ -142,7 +143,24 @@ public final class CompletionServer{
   CompletionAttempt found=null;for(var a:attemptHistory.values())if(a.target().equals(target.toString()))found=a;
   return found==null?"NO_RECORDED_ATTEMPT target="+target+" (history retains 32 attempts per session)":found.describe();
  }
- public static String diagnostics(){return "completion_enabled="+enabled()+" hooks_ready="+hooksReady()+" retiring="+RETIRING.size()+" policy="+policy+" world_data_modifying=true cross_seam_dependencies=UNSUPPORTED queued="+queued.size()+"/8 active="+(active==null?"none":active.target)+" approach_seeds="+approachAttempts.size()+" owned_tickets="+(active!=null&&active.ticket?1:0)+" decoration_calls_suppressed="+suppressedTotal+" worldgen_block_writes="+writesTotal+" observed_block_state_changes="+changesTotal+" completed="+completed+" rejected="+rejected+" selected_attempt={"+status().attempt().describe()+"} last_finished_event={"+last+"} retained_attempts="+attemptHistory.size()+"/32";}
+ public static String diagnostics(){return "completion_enabled="+enabled()+" hooks_ready="+hooksReady()+" retiring="+RETIRING.size()+" policy="+policy+" world_data_modifying=true cross_seam_dependencies=SCOPED_CANONICAL_CACHE queued="+queued.size()+"/8 active="+(active==null?"none":active.target)+" approach_seeds="+approachAttempts.size()+" owned_tickets="+(active==null?0:active.ownedTickets.size())+" decoration_calls_suppressed="+suppressedTotal+" worldgen_block_writes="+writesTotal+" observed_block_state_changes="+changesTotal+" completed="+completed+" rejected="+rejected+" selected_attempt={"+status().attempt().describe()+"} last_finished_event={"+last+"} retained_attempts="+attemptHistory.size()+"/32";}
+ /** Called only at native cache construction; canonical holders remain authoritative. */
+ public static boolean cacheScope(Object token){return token instanceof Job j&&j.nativeStarted&&!j.done&&(active==j||RETIRING.contains(j));}
+ public static net.minecraft.util.StaticCache2D<GenerationChunkHolder> generationCache(int x,int z,int radius,net.minecraft.util.StaticCache2D.Initializer<GenerationChunkHolder> original,GeneratingChunkMap map,ChunkStatus status,ChunkPos target){
+  Job j=active;
+  if(j==null||j.done||!j.nativeStarted||!j.proofPassed||!CompletionPlan.crosses(j.target)||!(map instanceof EarthAccess access)||access.hjEarth$level()!=j.level||!j.target.equals(target))return net.minecraft.util.StaticCache2D.create(x,z,radius,original);
+  if(radius>CompletionPlan.radius())throw new IllegalStateException("UNSUPPORTED_NATIVE_CACHE_RADIUS");
+  for(int cx=x-radius;cx<=x+radius;cx++)for(int cz=z-radius;cz<=z+radius;cz++)if(!j.approved.contains(CompletionPlan.canonical(cx,cz).toLong()))throw new IllegalStateException("UNPROVED_SEAM_CACHE_DEPENDENCY");
+  var acquired=new ArrayList<GenerationChunkHolder>();
+  try{
+   var cache=net.minecraft.util.StaticCache2D.create(x,z,radius,(int cx,int cz)->{
+    var canonical=CompletionPlan.canonical(cx,cz);var holder=map.acquireGeneration(canonical.toLong());acquired.add(holder);
+    if(!holder.getPos().equals(canonical))throw new IllegalStateException("CANONICAL_HOLDER_IDENTITY_MISMATCH");
+    return holder;
+   });
+   ((CompletionHooks.Cache)(Object)cache).hjCompletion$bind(j,x);return cache;
+  }catch(Throwable error){for(var holder:acquired)map.releaseGeneration(holder);throw error;}
+ }
  public static String guard(WorldGenContext context,ChunkStep step,ChunkAccess chunk){
   Job j=active;if(j==null||context.level()!=j.level||!j.approved.contains(chunk.getPos().toLong()))j=RETIRING.stream().filter(x->x.level==context.level()&&x.approved.contains(chunk.getPos().toLong())).findFirst().orElse(null);if(j==null||!j.nativeStarted||j.done)return "";OWNED.set(j);
   if(chunk.getPersistedStatus().isBefore(step.targetStatus())){

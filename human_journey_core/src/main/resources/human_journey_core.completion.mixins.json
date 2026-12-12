@@ -9,7 +9,9 @@
     "CompletionDecorationMixin",
     "CompletionRegionMixin",
     "CompletionProtoChunkMixin",
-    "CompletionLevelChunkMixin"
+    "CompletionLevelChunkMixin",
+    "CompletionCacheMixin",
+    "CompletionTaskMixin"
   ],
   "injectors": {
     "defaultRequire": 1
