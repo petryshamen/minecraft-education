@@ -16,8 +16,11 @@ for p in (root/'build/test-results/test').glob('TEST-*.xml'):
     assert '.wrap.completion.' in suite.get('name')
     for k in counts:counts[k]+=int(suite.get(k,0))
 assert counts['tests']>=40 and counts['failures']==counts['errors']==counts['skipped']==0,counts
-report=dict(version=version,commit=os.environ['GITHUB_SHA'],focused=counts,suites=suites,
-    normal_core_build=True,root_pack_mcmeta=64,terrain_completion_executed=False,gameplay_tested=False,
+seam=json.loads((root/'build/safety-server/SEAM_COMPLETION_SERVER_OK.json').read_text())
+assert seam['changed_block_positions']==seam['changed_biome_cells']==seam['outside_saved_records']==0
+assert seam['compared_chunks']==1058 and seam['canonical_positions_preserved'] and not seam['semantics_pending']
+report=dict(seam=seam,version=version,commit=os.environ['GITHUB_SHA'],focused=counts,suites=suites,
+    normal_core_build=True,root_pack_mcmeta=64,terrain_completion_executed='synthetic native Forge fixtures only',gameplay_tested=False,
     native_dfu_versions=[2730,2860,4440],existing_only_guards_unchanged=True)
 (out/'verification.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
 source=out/f'HumanJourneyCore-{version}-source.zip'

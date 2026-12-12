@@ -5,5 +5,5 @@ import net.minecraft.world.level.chunk.*;import net.minecraft.world.level.*;
 @Mixin(ChunkGenerator.class)
 public abstract class CompletionDecorationMixin implements CompletionHooks.Decoration{
  @Inject(method="applyBiomeDecoration",at=@At("HEAD"),cancellable=true)
- private void noDecoration(WorldGenLevel world,ChunkAccess chunk,StructureManager structures,CallbackInfo ci){if(CompletionServer.suppressDecoration(chunk))ci.cancel();}
+ private void noDecoration(WorldGenLevel world,ChunkAccess chunk,StructureManager structures,CallbackInfo ci){if(CompletionServer.suppressDecoration(chunk,world))ci.cancel();}
 }

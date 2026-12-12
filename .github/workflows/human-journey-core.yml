@@ -33,6 +33,16 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon test --tests 'org.humanjourney.core.wrap.completion.*Test' build paletteProbeJar
+      - name: Native cross-seam completion, existing-only failures and canonical saves
+        if: steps.palette_build.outcome == 'success'
+        timeout-minutes: 12
+        run: |
+          JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.seamCompletionSmoke=true' timeout 240s ./gradlew --no-daemon runServer -PcompletionFixture=true -PsafetyPhase=prepare_seam
+          test -f build/safety-server/SEAM_COMPLETION_PREPARED.txt
+          python3 tools/setup_seam_completion_fixture.py
+          JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.seamCompletionSmoke=true' timeout 300s ./gradlew --no-daemon runServer -PcompletionFixture=true -PsafetyPhase=verify_seam
+          test -f build/safety-server/SEAM_COMPLETION_SERVER_OK.json
+          python3 tools/compare_seam_completion_fixture.py
       - name: Test and build
         if: steps.scope.outputs.palette != 'true'
         id: core_build
@@ -155,6 +165,7 @@ jobs:
             human_journey_core/build/release/*
             human_journey_core/build/safety-server/PREVIEW_SERVER_OK.json
             human_journey_core/build/safety-server/COMPLETION_SERVER_OK.json
+            human_journey_core/build/safety-server/SEAM_COMPLETION_SERVER_OK.json
             human_journey_core/build/preview-client-smoke/PREVIEW_CLIENT_STARTUP_OK.json
             human_journey_core/build/preview-client-smoke/logs/latest.log
 
