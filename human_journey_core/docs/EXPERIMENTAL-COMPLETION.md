@@ -152,7 +152,7 @@ native empty result as DISK_MISSING. The failure-only read-only header check now
 - allocated record with no native NBT: DISK_UNREADABLE_RECORD (consult storage log/offline audit);
 - missing external payload: DISK_MISSING_EXTERNAL.
 It never accepts a record because its allocation exists. Native exceptions still reject as READ_FAILED.
-The X=0-Z seam route containing this damaged dependency remains blocked. Recovery needs a separately
+The Z=0 seam route containing this damaged dependency remains blocked. Recovery needs a separately
 approved backup comparison/restoration task; no regeneration or substitute is provided.
 
 Manual test on a disposable backup, without visiting the destinations first:

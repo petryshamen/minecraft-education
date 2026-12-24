@@ -4,7 +4,7 @@ import net.minecraft.commands.CommandSourceStack;import com.mojang.brigadier.Com
 class CompletionStatusTest{
  @BeforeAll static void nativeBootstrap(){try(var loader=mockStatic(net.minecraftforge.fml.ModLoader.class)){loader.when(net.minecraftforge.fml.ModLoader::get).thenReturn(mock(net.minecraftforge.fml.ModLoader.class));net.minecraft.SharedConstants.tryDetectVersion();net.minecraft.server.Bootstrap.bootStrap();}}
  @AfterEach void reset(){CompletionServer.close();}
- @Test void retainedCompletionFieldsAreReadable(){var s=new CompletionServer.Status(true,true,"none",0,1,2,"[-740, 0]","COMPLETION_MEMORY_ESTIMATE_BUDGET",268727332L,Map.of("minecraft:features",1),3).describe();for(var part:List.of("enabled=true","hooks_ready=true","last_target=[-740, 0]","COMPLETION_MEMORY_ESTIMATE_BUDGET","268727332","301989888","minecraft:features=1","observed_block_changes=3"))assertTrue(s.contains(part),part);}
+ @Test void retainedCompletionFieldsAreReadable(){var s=new CompletionServer.Status(true,true,"none",0,1,2,"[-740, 0]","COMPLETION_MEMORY_ESTIMATE_BUDGET",268727332L,Map.of("minecraft:features",1),3).describe();for(var part:List.of("enabled=true","hooks_ready=true","last_target=[-740, 0]","COMPLETION_MEMORY_ESTIMATE_BUDGET","268727332","369098752","minecraft:features=1","observed_block_changes=3"))assertTrue(s.contains(part),part);}
  @Test void completedAttemptRetainsMemoryAndFailureAfterRelease()throws Exception{
   var type=Class.forName("org.humanjourney.core.wrap.completion.CompletionServer$Job");
   var constructor=type.getDeclaredConstructors()[0];constructor.setAccessible(true);var job=constructor.newInstance(mock(net.minecraft.server.level.ServerLevel.class),new net.minecraft.world.level.ChunkPos(-740,0));
