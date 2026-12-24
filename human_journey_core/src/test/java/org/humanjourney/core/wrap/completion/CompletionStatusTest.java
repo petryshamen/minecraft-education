@@ -44,7 +44,7 @@ class CompletionStatusTest{
  }
  @Test void perAttemptLimitsAndCountersAreRetained()throws Exception{
   finish(job(-740,0,33952774L,291819544L),"");var a=CompletionServer.status().attempt();
-  assertEquals(36L*1048576,a.inputLimit());assertEquals(288L*1048576,a.estimateLimit());assertTrue(a.id()>0);
+  assertEquals(48L*1048576,a.inputLimit());assertEquals(352L*1048576,a.estimateLimit());assertTrue(a.id()>0);
  }
  @Test void historyIsBounded()throws Exception{
   for(int i=0;i<40;i++)finish(job(-740,i,1,2),"TEST");

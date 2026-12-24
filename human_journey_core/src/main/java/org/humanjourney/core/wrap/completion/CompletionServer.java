@@ -63,7 +63,7 @@ public final class CompletionServer{
    if(!error.isEmpty()||job!=active)return CompletableFuture.completedFuture(error.isEmpty()?"CANCELLED_BEFORE_NATIVE":error);
    return access.hjEarth$read(pos).orTimeout(10,TimeUnit.SECONDS).handle((tag,e)->{
     if(e!=null)return "READ_FAILED "+pos+" "+e.getClass().getSimpleName();
-    if(tag==null||tag.isEmpty())return "DISK_MISSING "+pos;
+    if(tag==null||tag.isEmpty())return CompletionDiskFailure.emptyNativeRead(job.level.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).resolve("region"),pos);
     var validation=EarthProtection.validate(tag.get(),pos,ChunkStatus.CARVERS);
     if(!validation.valid())return "UNSUPPORTED_OR_INVALID "+pos+" "+validation;
     var value=tag.get();long bytes=value.sizeInBytes();synchronized(job){job.input+=bytes;job.estimate+=bytes*4L+value.getListOrEmpty("sections").size()*12288L;job.records++;}
@@ -90,6 +90,8 @@ public final class CompletionServer{
     if(!enabled()||j.listeners.stream().allMatch(CompletableFuture::isCancelled)){finish(j,"CANCELLED_BEFORE_NATIVE");return;}
     if(!(j.level.getChunkSource() instanceof CompletionSource)){finish(j,"ASYNC_NATIVE_BRIDGE_MISSING");return;}
     if(CompletionPlan.crosses(j.target)&&!((EarthAccess)j.level.getChunkSource().chunkMap).hjCompletion$idle(j.footprint)){finish(j,"NATIVE_DEPENDENCY_BUSY: existing generation task; retry after ordinary loading settles");return;}
+    var heap=Runtime.getRuntime();String headroom=CompletionPolicy.runtimeFailure(j.estimate,heap.maxMemory(),heap.totalMemory()-heap.freeMemory());
+    if(!headroom.isEmpty()){finish(j,headroom);return;}
     j.nativeStarted=true;j.ticket=true;j.ticketAt=tick;
     for(var anchor:CompletionPlan.anchors(j.target)){j.level.getChunkSource().addTicketWithRadius(TYPE.get(),anchor,0);j.ownedTickets.add(anchor);}
     remember(j,"LOADING_CANONICAL_HOLDERS","");return;

@@ -1,3 +1,9 @@
+# 0.22.1 — Real-Earth completion data blockers
+
+- Distinguish native empty reads of allocated/unreadable records from genuinely absent region slots using a failure-only read-only inspection. Keep all rejection paths closed.
+- Measured complete real-Earth seam footprints at [-768,16], [767,16] and the reported [-768,-210] budget failure. Raise only bounded caps to 48 MiB input / 352 MiB estimate; add a pre-ticket 2 GiB maximum-heap and per-job headroom guard. One active operation and seam algorithms remain unchanged.
+- Add focused record-classification and budget/headroom regressions. Source hashes remained unchanged; no real-Earth completion, data repair or gameplay testing performed.
+
 # 0.22.0 — Experimental cross-seam completion
 
 - Canonicalize the approved native dependency footprint across the X seam; use scoped native generation caches and accessibility neighbour lookups without changing persisted identities.

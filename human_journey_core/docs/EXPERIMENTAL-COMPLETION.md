@@ -1,4 +1,4 @@
-# Core 0.22.0 — Experimental existing-only chunk completion
+# Core 0.22.1 — Experimental existing-only chunk completion
 
 **World-data-modifying test feature. Use a disposable backup only.**
 This is an implemented Core capability, not a replacement world generator or seamless movement.
@@ -7,9 +7,9 @@ No JVM launch arguments are required for gameplay activation.
 ## Install and enable
 
 1. Stop Minecraft. Keep the original Earth save untouched and use a disposable copy.
-2. Manually replace the old Core JAR with `human_journey_core-0.22.0.jar` on the test client/server.
+2. Manually replace the old Core JAR with `human_journey_core-0.22.1.jar` on the test client/server.
    Keep Minecraft 1.21.8 / Forge 58.1.18 and the current mod dependencies.
-3. Put `HumanJourneyCore-0.22.0-experimental-completion.zip` in the disposable world's
+3. Put `HumanJourneyCore-0.22.1-experimental-completion.zip` in the disposable world's
    `datapacks` folder. This separate example contains all three resources below.
    Existing HJ content need not be edited.
 4. Start Minecraft and enter the test copy. Check `/datapack list enabled`.
@@ -96,7 +96,7 @@ Do not visit the target first, because ordinary loading has a different decorati
 
 - One global active operation, at most eight queued canonical targets; duplicate target requests share work.
 - The proof reads one record at a time using native upgraded storage, retaining no chunk NBT.
-- Maximum 529 records, 36 MiB accumulated NBT size and a 288 MiB conservative native-memory
+- Maximum 529 records, 48 MiB accumulated NBT size and a 352 MiB conservative native-memory
   estimate per proof. These are input/footprint budgets, not a JVM heap partition.
 - At most two owned loading-only tickets for a seam target, one for an interior target; the private native scheduler may also create its normal
   short-lived UNKNOWN ticket. No simulation ticket or player teleport is requested.
@@ -113,6 +113,61 @@ Do not visit the target first, because ordinary loading has a different decorati
 - Scoped X dependency translation is implemented; no outside-Earth generation or terrain repair is allowed.
 - No fake FULL record, empty terrain substitute or ordinary decoration fallback exists.
 - Preview keeps its already-ready aliases; other requests do not reset healthy views.
+
+
+## Real-Earth test routes and corrective limits (0.22.1)
+
+Read-only checks of the stopped supplied backup found both X-edge targets at chunk Z=16 have
+complete readable 529-record halos, all originally DataVersion 2860 / liquid_carvers.
+Native Minecraft 1.21.8 data upgrading, without loading a world or completing terrain, measured:
+
+| Target chunk | Decoded native input bytes | Estimated native bytes |
+|---|---:|---:|
+| [-768,16] | 34,497,338 | 293,997,800 |
+| [767,16] | 34,515,561 | 294,070,692 |
+| [-768,-210], reported budget-failing route | 48,882,696 | 351,957,024 |
+
+The first two already fit 0.22.0 limits. The third requires the 0.22.1 bounded caps:
+48 MiB decoded input and 352 MiB estimated memory. One active job, eight queued jobs,
+529 proof records, no-decoration policy and owned ticket bounds remain unchanged.
+These numbers are accounting estimates, not actual completion peak RAM.
+
+Before native tickets, Core now requires at least 2 GiB maximum Java heap and unused heap
+of at least twice the job estimate plus 128 MiB. It rejects with COMPLETION_HEAP_LIMIT
+or COMPLETION_HEAP_HEADROOM when those conditions fail. It does not force garbage collection.
+A successful offline proof does not guarantee this runtime headroom or gameplay success.
+
+The focused route scan checked 553 unique records in three region files; an additional
+reported budget-failing footprint checked 530 records including the disputed record.
+Full before/after source-file hashes matched. No world content was uploaded or changed.
+Runtime resources were measured separately; no Java heap size was inferred from free system RAM.
+
+[761,-3] remains an allocated but corrupt zlib record in the stopped backup. An independent
+decompressor fails with invalid distance too far back. The gameplay log reports a truncated stream;
+Minecraft's RegionFile reader can return null for that failure. Previously Core treated every
+native empty result as DISK_MISSING. The failure-only read-only header check now distinguishes:
+- absent region/slot: DISK_MISSING;
+- invalid allocation/length/header: DISK_CORRUPT_RECORD;
+- inaccessible storage: DISK_INACCESSIBLE / DISK_READ_FAILURE;
+- allocated record with no native NBT: DISK_UNREADABLE_RECORD (consult storage log/offline audit);
+- missing external payload: DISK_MISSING_EXTERNAL.
+It never accepts a record because its allocation exists. Native exceptions still reject as READ_FAILED.
+The X=0-Z seam route containing this damaged dependency remains blocked. Recovery needs a separately
+approved backup comparison/restoration task; no regeneration or substitute is provided.
+
+Manual test on a disposable backup, without visiting the destinations first:
+```
+/hj wrap completion prepare -768 16
+/hj wrap completion status -768 16
+/hj wrap completion prepare 767 16
+/hj wrap completion status 767 16
+```
+Expect proof 529/529, then native completion if all runtime requirements hold.
+For automatic testing approach X approximately 12270 or -12270 at block Z=264 (chunk Z=16),
+staying inside Earth and watching completion/preview status. X/Z here are block coordinates.
+Restart and verify saved FULL terrain is reused. Treat this as a data-verified test route,
+not a claim of real-Earth completion or client visual acceptance. The budget-heavier [-768,-210]
+route is optional afterward; its runtime headroom check may still reject safely.
 
 ## Reload, timeout and shutdown
 
