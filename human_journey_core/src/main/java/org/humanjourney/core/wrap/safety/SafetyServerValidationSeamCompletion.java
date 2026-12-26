@@ -113,7 +113,7 @@ public final class SafetyServerValidationSeamCompletion{
   var diag=CompletionServer.diagnostics();check(diag.contains("owned_tickets=0"),"all completion leases released");check(!diag.contains("completed=0"),"progressive seam completions and concurrent-runtime regression succeeded");
   check(diag.contains("observed_block_state_changes=0")&&diag.contains("worldgen_block_writes=0"),"no observed native block mutations");
   check(java.util.regex.Pattern.compile("seam_context_checks=([1-9][0-9]*)").matcher(diag).find(),"native WorldGenRegion resolves opposite canonical neighbours");
-  var counters=ExtentDiagnostics.summary();check(CompletionProofs.diagnostics().contains("outside_advanced_steps=0"),"protected padding never runs outside terrain-generation stages");
+  var counters=ExtentDiagnostics.summary();check(CompletionProofs.diagnostics().contains("outside_generation_steps=0"),"protected padding never runs outside terrain-generation stages");
   check(concurrentTest,"concurrent post-processing test ran during another preparation");
   check(java.util.regex.Pattern.compile("postprocess_changes=([1-9][0-9]*)").matcher(diag).find(),"actual post-processing changes remain diagnosed");
   var c=level.getChunkSource().getChunkNow(WEST.x,WEST.z);

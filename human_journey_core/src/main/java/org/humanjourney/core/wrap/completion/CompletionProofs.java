@@ -4,7 +4,7 @@ import net.minecraft.server.level.ServerLevel;import net.minecraft.world.level.C
 /** Per-world evidence. Revalidates file revision and observes native queued writes. No source writes. */
 public final class CompletionProofs{
  private static final RecordProofCache CACHE=new RecordProofCache(2048,10_000_000_000L);
- private static volatile ServerLevel owner;private static final java.util.concurrent.atomic.AtomicLong outsideAdvanced=new java.util.concurrent.atomic.AtomicLong();
+ private static volatile ServerLevel owner;private static final java.util.concurrent.atomic.AtomicLong outsideAdvanced=new java.util.concurrent.atomic.AtomicLong(),outsideLoading=new java.util.concurrent.atomic.AtomicLong();
  private static final LinkedHashMap<Long,Blocked> blocked=new LinkedHashMap<>();private static final Semaphore HASHES=new Semaphore(2);
  private static final Pattern POSITION=Pattern.compile("\\[(-?\\d+),\\s*(-?\\d+)\\]");
  private static final class Blocked{final String error;final ChunkPos target,bad;String revision;long epoch;CompletableFuture<String> hash,refresh;Blocked(String e,ChunkPos t,ChunkPos b,String r,long version,CompletableFuture<String> h){error=e;target=t;bad=b;revision=r;epoch=version;hash=h;}}
@@ -16,6 +16,7 @@ public final class CompletionProofs{
   try{var regions=new HashSet<ChunkPos>();for(var p:CompletionPlan.footprint(target))regions.add(new ChunkPos(Math.floorDiv(p.x,32)*32,Math.floorDiv(p.z,32)*32));var files=new TreeSet<String>();for(var p:regions)files.add(p.x+","+p.z+":"+stamp(l,p));return files.toString();}catch(Exception e){return "UNSUPPORTED";}
  }
  public static CompletableFuture<RecordProofCache.Value> read(ServerLevel l,ChunkPos p,Supplier<CompletableFuture<RecordProofCache.Value>> loader){
+  if(!CompletionServer.currentWorld(l))return CompletableFuture.completedFuture(new RecordProofCache.Value(false,0,0,"CANCELLED_BEFORE_NATIVE: world changed"));
   owner=l;long version=CACHE.epoch(),now=System.nanoTime();String before=stamp(l,p);boolean stable=!before.startsWith("MISSING")&&!before.startsWith("UNREADABLE");var hit=stable?CACHE.get(p.toLong(),before,now):null;if(hit!=null)return CompletableFuture.completedFuture(hit);
   return loader.get().thenApply(v->{String after=stamp(l,p);if(stable&&before.equals(after))CACHE.put(p.toLong(),after,System.nanoTime(),version,v);return v;});
  }
@@ -56,8 +57,8 @@ public final class CompletionProofs{
   if(!b.hash.join().equals(b.refresh.join())){blocked.remove(p.toLong());return "";}
   b.hash=b.refresh;b.refresh=null;b.revision=now;b.epoch=epoch;return b.error;
  }
- public static void outsideStep(boolean advanced){if(advanced)outsideAdvanced.incrementAndGet();}
- public static synchronized void clear(){outsideAdvanced.set(0);owner=null;CACHE.clear();blocked.clear();}
- public static synchronized String diagnostics(){return "proof_cache="+CACHE.size()+"/2048 hits="+CACHE.hits()+" misses="+CACHE.misses()+" blocked_memos="+blocked.size()+"/256 outside_advanced_steps="+outsideAdvanced.get();}
+ public static void outsideStep(net.minecraft.world.level.chunk.status.ChunkStep step){if(step.targetStatus()==net.minecraft.world.level.chunk.status.ChunkStatus.EMPTY)return;if(step==net.minecraft.world.level.chunk.status.ChunkPyramid.LOADING_PYRAMID.getStepTo(step.targetStatus()))outsideLoading.incrementAndGet();else outsideAdvanced.incrementAndGet();}
+ public static synchronized void clear(){outsideAdvanced.set(0);outsideLoading.set(0);owner=null;CACHE.clear();blocked.clear();}
+ public static synchronized String diagnostics(){return "proof_cache="+CACHE.size()+"/2048 hits="+CACHE.hits()+" misses="+CACHE.misses()+" blocked_memos="+blocked.size()+"/256 outside_generation_steps="+outsideAdvanced.get()+" outside_loading_steps="+outsideLoading.get();}
  private CompletionProofs(){}
 }
