@@ -22,12 +22,13 @@ public final class PreviewBackend implements PreviewPool.Backend{
   String unsafe=org.humanjourney.core.wrap.completion.CompletionServer.previewFailure(new ChunkPos(key.x(),key.z()));if(!unsafe.isEmpty())return CompletableFuture.completedFuture(unsafe);
   String blocked=org.humanjourney.core.wrap.completion.CompletionProofs.failure(level,new ChunkPos(key.x(),key.z()));if(!blocked.isEmpty())return CompletableFuture.completedFuture(blocked);
   var result=new CompletableFuture<String>();
-  proveExisting(key).whenComplete((error,failure)->{
+  var first=proveExisting(key);result.whenComplete((v,e)->{if(result.isCancelled())first.cancel(false);});
+  first.whenComplete((error,failure)->{
    if(result.isDone())return;if(failure!=null){result.completeExceptionally(failure);return;}
    if(!error.contains("INCOMPLETE")||!org.humanjourney.core.wrap.completion.CompletionServer.accepts(level)){result.complete(error);return;}
    var prep=org.humanjourney.core.wrap.completion.CompletionServer.request(level,new ChunkPos(key.x(),key.z()));
    result.whenComplete((v,e)->{if(result.isCancelled())prep.cancel(false);});
-   prep.whenComplete((answer,e)->{if(result.isDone())return;if(e!=null){result.completeExceptionally(e);return;}if(!answer.isEmpty()){result.complete(answer);return;}proveExisting(key).whenComplete((v,x)->{if(x!=null)result.completeExceptionally(x);else result.complete(v);});});
+   prep.whenComplete((answer,e)->{if(result.isDone())return;if(e!=null){result.completeExceptionally(e);return;}if(!answer.isEmpty()){result.complete(answer);return;}var fresh=proveExisting(key);result.whenComplete((v,x)->{if(result.isCancelled())fresh.cancel(false);});fresh.whenComplete((v,x)->{if(x!=null)result.completeExceptionally(x);else result.complete(v);});});
   });result.thenAccept(error->{if(!error.isEmpty())org.humanjourney.core.wrap.completion.CompletionProofs.remember(level,new ChunkPos(key.x(),key.z()),error);});return result;
  }
  public boolean failureCurrent(PreviewPool.Key key,String error){if(error.contains("UNSAFE")||error.contains("NATIVE_WRITE_REFUSED"))return true;return !org.humanjourney.core.wrap.completion.CompletionProofs.failure(level,new ChunkPos(key.x(),key.z())).isEmpty();}
