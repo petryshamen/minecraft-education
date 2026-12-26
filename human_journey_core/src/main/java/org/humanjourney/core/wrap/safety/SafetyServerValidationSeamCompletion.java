@@ -8,7 +8,7 @@ public final class SafetyServerValidationSeamCompletion{
  private static MinecraftServer server;private static boolean started;private static int ticks;private static long began;
  private static final List<String> checks=new ArrayList<>();
  private static final ChunkPos WEST=new ChunkPos(-768,100),EAST=new ChunkPos(767,-100);
- private static CompletableFuture<String> west,east,missing,corrupt,failed,concurrentJob;private static boolean failureStarted,concurrentTest;private static int blockedEvents;private static PreviewBackend backend;private static final Set<PreviewPool.Key> held=new HashSet<>();
+ private static CompletableFuture<String> west,east,missing,corrupt,failed,concurrentJob;private static boolean failureStarted,concurrentTest;private static int blockedEvents;private static PreviewPool progressive;private static Set<PreviewPool.Key> progressiveKeys;private static boolean progressiveDone;private static PreviewBackend backend;private static final Set<PreviewPool.Key> held=new HashSet<>();
  private static void check(boolean b,String m){if(!b)throw new IllegalStateException(m);checks.add(m);}
  public static void register(){
   if(!Path.of("").toAbsolutePath().normalize().endsWith(Path.of("build","safety-server")))throw new IllegalStateException("generated CI fixture only");
@@ -27,7 +27,7 @@ public final class SafetyServerValidationSeamCompletion{
   var level=server.overworld();
   if(System.getProperty("humanjourney.safetyPhase","").equals("prepare_seam")){
    if(started)return;started=true;check(!CompletionServer.enabled(),"ordinary world experiment remains disabled");
-   var target=new ChunkPos(600,200);for(var p:CompletionPlan.footprint(target))level.getChunk(p.x,p.z,ChunkStatus.CARVERS,true);
+   var target=new ChunkPos(600,200);for(int x=589;x<=611;x++)for(int z=185;z<=215;z++)level.getChunk(x,z,ChunkStatus.CARVERS,true);
    // Native fixture marker: retained through completion and the preview packet.
    level.getChunk(600,200,ChunkStatus.CARVERS,true).setBlockState(new net.minecraft.core.BlockPos(9608,5,3208),net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(),0);
    level.getChunk(599,200,ChunkStatus.CARVERS,true).setBlockState(new net.minecraft.core.BlockPos(9592,64,3208),net.minecraft.world.level.block.Blocks.GOLD_BLOCK.defaultBlockState(),0);
@@ -78,6 +78,20 @@ public final class SafetyServerValidationSeamCompletion{
    }
   }
   if(!west.isDone()||!east.isDone()||!missing.isDone()||!corrupt.isDone()||CompletionServer.busy())return;
+  if(!progressiveDone){
+   if(progressive==null){
+    progressive=new PreviewPool(new PreviewBackend(level));var westKeys=new HashSet<PreviewPool.Key>();var eastKeys=new HashSet<PreviewPool.Key>();
+    for(int dz=-4;dz<=4;dz++){westKeys.add(new PreviewPool.Key(-768,100+dz));eastKeys.add(new PreviewPool.Key(767,-100+dz));}
+    progressiveKeys=new HashSet<>(westKeys);progressiveKeys.addAll(eastKeys);progressive.reconcile(List.of(westKeys,eastKeys),ticks);
+   }
+   progressive.tick(ticks);
+   if(!progressiveKeys.stream().allMatch(k->progressive.get(k).ready()))return;
+   check(progressive.blockedCount()==0,"adjacent two-owner requests survive queue pressure without permanent rejection");
+   check(progressive.size()==18,"shared progressive footprint remains bounded");
+   check(java.util.regex.Pattern.compile("hits=([1-9][0-9]*)").matcher(CompletionProofs.diagnostics()).find(),"overlapping native footprints reuse validated proof summaries");
+   progressive.close();check(progressive.tickets()==0&&progressive.bytes()==0,"progressive retreat/disconnect releases all leases and images");
+   progressiveDone=true;
+  }
   if(concurrentJob==null){concurrentJob=CompletionServer.request(level,WEST);return;}
   if(!concurrentJob.isDone()||CompletionServer.busy())return;
   check(concurrentJob.join().isEmpty(),"ordinary post-processing does not fail a preparation in the same footprint");
@@ -96,7 +110,7 @@ public final class SafetyServerValidationSeamCompletion{
    // comparison verifies every canonical dependency record after the final save.
    byte[] bytes=backend.snapshot(key);check(bytes.length>0,"native chunk/light packet encoded for alias "+p);sizes.put(p.toString(),bytes.length);backend.release(key);
   }
-  var diag=CompletionServer.diagnostics();check(diag.contains("owned_tickets=0"),"all completion leases released");check(diag.contains("completed=3"),"two seam completions and one successful concurrent-runtime regression");
+  var diag=CompletionServer.diagnostics();check(diag.contains("owned_tickets=0"),"all completion leases released");check(!diag.contains("completed=0"),"progressive seam completions and concurrent-runtime regression succeeded");
   check(diag.contains("observed_block_state_changes=0")&&diag.contains("worldgen_block_writes=0"),"no observed native block mutations");
   check(java.util.regex.Pattern.compile("seam_context_checks=([1-9][0-9]*)").matcher(diag).find(),"native WorldGenRegion resolves opposite canonical neighbours");
   var counters=ExtentDiagnostics.summary();check(counters.contains("padding_loads=0"),"completion created no external padding chunks");

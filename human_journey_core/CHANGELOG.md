@@ -1,3 +1,10 @@
+# 0.23.0 — Progressive seam preparation
+
+- Prepare a bounded opposite-edge window before reaching the seam, with movement/Z lookahead, visible priorities and round-robin player service. Keep prefetch-only results without permanent chunk leases or image caches.
+- Retain capacity/headroom delays with bounded backoff instead of permanent queue rejection. Deduplicate canonical requests, cancel obsolete consumers and preserve ready snapshots; native concurrency stays one.
+- Reuse bounded validated record accounting with file-revision checks, queued-write invalidation and expiry. Retain blocked-record fingerprints to avoid repeated corrupt/missing retries; keep all 0.22.2 native-write protections.
+- Focused scheduling/cache/preview regressions and adjacent native seam preparation fixtures; no world audit, production deployment or player traversal.
+
 # 0.22.2 — Completion mutation ownership and failure safety
 
 - Observe actual section storage writes with immutable requested/canonical positions. Separate concurrent fluid/plant/post-processing changes from native-owned writes; keep both visible in attempt diagnostics.

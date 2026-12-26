@@ -1,7 +1,7 @@
 """Focused completion patch validation bundle; no world reads or completion."""
 from pathlib import Path
 import hashlib,json,os,zipfile,xml.etree.ElementTree as ET
-root=Path.cwd();out=root/'build/release';out.mkdir(parents=True,exist_ok=True);version='0.22.2'
+root=Path.cwd();out=root/'build/release';out.mkdir(parents=True,exist_ok=True);version='0.23.0'
 def archive(path,entries):
     with zipfile.ZipFile(path,'x',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
         for name,data in sorted(entries):
@@ -13,12 +13,12 @@ with zipfile.ZipFile(runtime) as z:
 counts=dict(tests=0,failures=0,errors=0,skipped=0);suites=[]
 for p in (root/'build/test-results/test').glob('TEST-*.xml'):
     suite=ET.parse(p).getroot();suites.append(suite.get('name'))
-    assert '.wrap.completion.' in suite.get('name')
+    assert '.wrap.completion.' in suite.get('name') or '.wrap.preview.' in suite.get('name')
     for k in counts:counts[k]+=int(suite.get(k,0))
 assert counts['tests']>=40 and counts['failures']==counts['errors']==counts['skipped']==0,counts
 seam=json.loads((root/'build/safety-server/SEAM_COMPLETION_SERVER_OK.json').read_text())
 assert seam['changed_block_positions']==seam['changed_biome_cells']==seam['outside_saved_records']==0
-assert seam['compared_chunks']==2116 and seam['canonical_positions_preserved'] and not seam['semantics_pending']
+assert seam['compared_chunks']==2484 and seam['canonical_positions_preserved'] and not seam['semantics_pending']
 report=dict(seam=seam,version=version,commit=os.environ['GITHUB_SHA'],focused=counts,suites=suites,
     normal_core_build=True,root_pack_mcmeta=64,terrain_completion_executed='synthetic native Forge fixtures only',gameplay_tested=False,
     native_dfu_versions=[2730,2860,4440],existing_only_guards_unchanged=True)

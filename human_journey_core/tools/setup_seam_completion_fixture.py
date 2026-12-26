@@ -18,7 +18,7 @@ def coordinate(raw,name,value):
  i=raw.index(marker)+len(marker);return raw[:i]+struct.pack('>i',value)+raw[i+4:]
 for target_x,target_z,kind in [(-768,100,'success'),(767,-100,'success'),(-768,200,'missing'),(767,-200,'corrupt'),(-768,240,'guarded_failure'),(767,-240,'guarded_failure')]:
  for dx in range(-11,12):
-  for dz in range(-11,12):
+  for dz in (range(-15,16) if kind=="success" else range(-11,12)):
    x=(target_x+dx+768)%1536-768;z=target_z+dz
    source=lab.record(world,600+dx,200+dz);tag=source['nbt']
    assert tag['Status']=='minecraft:carvers',tag['Status']

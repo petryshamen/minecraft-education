@@ -6,7 +6,7 @@ spec=importlib.util.spec_from_file_location('lab',Path('../tools/earth_completio
 report=root/'SEAM_COMPLETION_SERVER_OK.json';assert report.exists();result=json.loads(report.read_text())
 result['mutation_west']=json.loads((root/'SEAM_MUTATION_WEST_OK.json').read_text())
 result['mutation_east']=json.loads((root/'SEAM_MUTATION_EAST_OK.json').read_text())
-rows=json.loads((root/'SEAM_COMPARE_POSITIONS.json').read_text());assert len(rows)==2116
+rows=json.loads((root/'SEAM_COMPARE_POSITIONS.json').read_text());assert len(rows)==2484
 blocks=biomes=0;changed_containers=0
 for x,z in rows:
  before=lab.read_nbt(root/'seam-before'/f'{x}_{z}.nbt');after=lab.record(world,x,z)['nbt']

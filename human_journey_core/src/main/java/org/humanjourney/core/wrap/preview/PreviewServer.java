@@ -11,7 +11,7 @@ public final class PreviewServer{
  private static void event(String text){events.addLast(tick+":"+text);while(events.size()>12)events.removeFirst();}
  private static final class Stream{final PreviewPolicy.Cell cell;final byte[] data;final long revision;final PreviewTransfer delivery;Stream(PreviewPolicy.Cell c,PreviewPool.Entry e){cell=c;data=e.data;revision=e.revision;delivery=new PreviewTransfer(++serial,data.length,tick);}}
  private static final class Session{
-  final ServerPlayer player;final UUID id=UUID.randomUUID();long epoch,ackAt,planAt,clientGeneration=-1,retries,abandoned,resyncs,blockedUntil;boolean fatal;String failure="",lastFailure="",event="NEW_SESSION";int radius;
+  final ServerPlayer player;final UUID id=UUID.randomUUID();long epoch,ackAt,planAt,clientGeneration=-1,retries,abandoned,resyncs,blockedUntil;boolean fatal;String failure="",lastFailure="",event="NEW_SESSION";int radius;double previousX,previousZ;boolean positioned;Map<PreviewPool.Key,Integer> preparation=Map.of();
   org.humanjourney.core.wrap.virtual.CoordinateFrame frame;Set<PreviewPolicy.Cell> cells=Set.of(),advertised=Set.of();Map<PreviewPolicy.Cell,Long> sent=new HashMap<>(),suppressed=new HashMap<>(),deliveredAt=new HashMap<>();Stream stream;PreviewNetwork.Report report;
   Session(ServerPlayer p){player=p;frame=org.humanjourney.core.wrap.virtual.CoordinateFrame.begin(id);ackAt=tick;}
  }
@@ -61,19 +61,24 @@ public final class PreviewServer{
   if(pool==null)pool=new PreviewPool(new PreviewBackend(current.overworld()));var present=new HashSet<UUID>();
   for(var p:current.getPlayerList().getPlayers()){
    if(!p.isAlive()||p.level().dimension()!=Level.OVERWORLD)continue;int cx=p.chunkPosition().x,cz=p.chunkPosition().z;
-   if(cx< -768||cx>=768||cz< -384||cz>=384||cx> -768+PreviewPolicy.MAX_VIEW+2&&cx<768-PreviewPolicy.MAX_VIEW-3)continue;
+   if(cx< -768||cx>=768||cz< -384||cz>=384||Math.min(cx+768,767-cx)>SeamDemand.approachChunks(PreviewPolicy.MAX_VIEW))continue;
    present.add(p.getUUID());var s=sessions.get(p.getUUID());
    if(s==null){if(sessions.size()>=PreviewPolicy.MAX_PLAYERS){if(tick%100==0)p.displayClientMessage(Component.literal("HJ seam preview: player budget (2); boundary held."),true);continue;}s=new Session(p);sessions.put(p.getUUID(),s);event("SESSION_START");}
    if(!PreviewNetwork.available(p)){s.fatal=true;s.failure="CLIENT_PREVIEW_CHANNEL_MISSING";continue;}
    int radius=Math.min(current.getPlayerList().getViewDistance(),p.requestedViewDistance());
    if(radius<2||radius>PreviewPolicy.MAX_VIEW){if(!s.fatal){s.fatal=true;s.failure="VIEW_DISTANCE_UNSUPPORTED_SET_BOTH_2_TO_8";plan(s,s.failure,false);}continue;}
-   if(s.fatal)continue;if(s.frame.acknowledged()||s.report!=null)org.humanjourney.core.wrap.completion.CompletionServer.approach(current.overworld(),cx,cz);var footprint=PreviewPolicy.footprint(cx,cz,radius);
+   if(s.fatal)continue;var footprint=PreviewPolicy.footprint(cx,cz,radius);
    if((!s.cells.equals(footprint)||s.radius!=radius)&&s.stream==null){s.cells=footprint;s.radius=radius;s.epoch++;s.frame=new org.humanjourney.core.wrap.virtual.CoordinateFrame(s.id,s.epoch,0,false);s.ackAt=tick;s.sent.keySet().retainAll(footprint);s.suppressed.keySet().retainAll(footprint);s.deliveredAt.keySet().retainAll(footprint);s.event="FOOTPRINT_EPOCH_OVERLAP_RETAINED";plan(s,"VISUAL_ONLY_BOUNDARY_HELD",true);}
    if(tick-s.planAt>=40)plan(s,tick-s.ackAt>600?"CLIENT_SILENT_RETAINED":"VISUAL_ONLY_BOUNDARY_HELD",true);
+   double vx=s.positioned?p.getX()-s.previousX:p.getDeltaMovement().x,vz=s.positioned?p.getZ()-s.previousZ:p.getDeltaMovement().z;
+   s.previousX=p.getX();s.previousZ=p.getZ();s.positioned=true;
+   var currentCells=new HashSet<PreviewPolicy.Cell>(s.cells);currentCells.addAll(footprint);
+   s.preparation=SeamDemand.plan(p.getX(),p.getZ(),vx,vz,radius,currentCells,org.humanjourney.core.wrap.completion.CompletionServer.accepts(current.overworld()));
+
   }
   for(var id:List.copyOf(sessions.keySet()))if(!present.contains(id))remove(id,"RETREAT_DISCONNECT_DIMENSION_OR_DEATH");
-  var owners=new ArrayList<Set<PreviewPool.Key>>();for(var s:sessions.values())if(!s.fatal&&(s.frame.acknowledged()||s.report!=null)){var set=new HashSet<PreviewPool.Key>();for(var c:s.cells)set.add(new PreviewPool.Key(c.canonicalX(),c.z()));owners.add(set);}
-  pool.reconcile(owners,tick);pool.tick(tick);int slices=0;
+  var owners=new ArrayList<Map<PreviewPool.Key,Integer>>();var visible=new HashSet<PreviewPool.Key>();for(var s:sessions.values())if(!s.fatal&&(s.frame.acknowledged()||s.report!=null)){owners.add(s.preparation);for(var c:s.cells)visible.add(new PreviewPool.Key(c.canonicalX(),c.z()));}
+  pool.reconcilePrioritized(owners,visible,tick);pool.tick(tick);int slices=0;
   for(var s:sessions.values()){
    status(s);if(s.fatal||!s.frame.acknowledged()||tick-s.ackAt>600||tick<s.blockedUntil)continue;
    if(s.stream==null){
@@ -109,7 +114,7 @@ public final class PreviewServer{
   }
   return "Preview: mode="+last+" exclusive="+exclusive+" sessions="+selected.size()+" scope="+(player==null?"all":"self")
    +"\nready="+ready+" rejected="+rejected+" preparing="+preparing+" cache="+(reports==0?"unknown":Integer.toString(cached))+" meshes="+(reports==0?"unknown":Long.toString(meshes))+" client_reports="+reports+"/"+selected.size()
-   +"\nlast_failure="+(failure.isEmpty()?"none":failure);
+   +"\n"+preparationSummary()+" last_failure="+(failure.isEmpty()?"none":failure);
  }
  public static String diagnostics(){
   var details=new ArrayList<String>();
@@ -119,5 +124,6 @@ public final class PreviewServer{
   }
   return org.humanjourney.core.wrap.completion.CompletionServer.diagnostics()+" | visual_elements=terrain+water entities=unsupported block_entities=unsupported snapshots=atomic-retained-refresh protocol=2 preview="+last+" exclusive="+exclusive+" activation=datapack-only sessions="+sessions.size()+" canonical_leases="+(pool==null?0:pool.size())+" storage_reads="+PreviewBackend.activeReads()+" loading_only_tickets="+(pool==null?0:pool.tickets())+" serialized_cache_bytes="+(pool==null?0:pool.bytes())+" events="+events+" "+details;
  }
+ public static String preparationSummary(){return pool==null?"deferred=0 blocked=0 temporary=0":"deferred="+pool.deferredCount()+" blocked="+pool.blockedCount()+" temporary="+pool.temporaryCount();}
  private PreviewServer(){}
 }

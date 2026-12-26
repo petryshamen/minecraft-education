@@ -20,6 +20,7 @@ public final class PreviewBackend implements PreviewPool.Backend{
  }
  public CompletableFuture<String> prove(PreviewPool.Key key){
   String unsafe=org.humanjourney.core.wrap.completion.CompletionServer.previewFailure(new ChunkPos(key.x(),key.z()));if(!unsafe.isEmpty())return CompletableFuture.completedFuture(unsafe);
+  String blocked=org.humanjourney.core.wrap.completion.CompletionProofs.failure(level,new ChunkPos(key.x(),key.z()));if(!blocked.isEmpty())return CompletableFuture.completedFuture(blocked);
   var result=new CompletableFuture<String>();
   proveExisting(key).whenComplete((error,failure)->{
    if(result.isDone())return;if(failure!=null){result.completeExceptionally(failure);return;}
@@ -27,8 +28,9 @@ public final class PreviewBackend implements PreviewPool.Backend{
    var prep=org.humanjourney.core.wrap.completion.CompletionServer.request(level,new ChunkPos(key.x(),key.z()));
    result.whenComplete((v,e)->{if(result.isCancelled())prep.cancel(false);});
    prep.whenComplete((answer,e)->{if(result.isDone())return;if(e!=null){result.completeExceptionally(e);return;}if(!answer.isEmpty()){result.complete(answer);return;}proveExisting(key).whenComplete((v,x)->{if(x!=null)result.completeExceptionally(x);else result.complete(v);});});
-  });return result;
+  });result.thenAccept(error->{if(!error.isEmpty())org.humanjourney.core.wrap.completion.CompletionProofs.remember(level,new ChunkPos(key.x(),key.z()),error);});return result;
  }
+ public boolean failureCurrent(PreviewPool.Key key,String error){if(error.contains("UNSAFE")||error.contains("NATIVE_WRITE_REFUSED"))return true;return !org.humanjourney.core.wrap.completion.CompletionProofs.failure(level,new ChunkPos(key.x(),key.z())).isEmpty();}
  public boolean preparing(PreviewPool.Key key){return org.humanjourney.core.wrap.completion.CompletionServer.waiting(new ChunkPos(key.x(),key.z()));}
  private CompletableFuture<String> proveExisting(PreviewPool.Key key){
   if(!EarthProtection.active(level)||!EarthProtection.ready())return CompletableFuture.completedFuture("PROTECTION_NOT_READY");

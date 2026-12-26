@@ -1,4 +1,4 @@
-# Core 0.22.2 — Experimental existing-only chunk completion
+# Core 0.23.0 — Experimental existing-only chunk completion
 
 **World-data-modifying test feature. Use a disposable backup only.**
 This is an implemented Core capability, not a replacement world generator or seamless movement.
@@ -7,9 +7,9 @@ No JVM launch arguments are required for gameplay activation.
 ## Install and enable
 
 1. Stop Minecraft. Keep the original Earth save untouched and use a disposable copy.
-2. Manually replace the old Core JAR with `human_journey_core-0.22.2.jar` on the test client/server.
+2. Manually replace the old Core JAR with `human_journey_core-0.23.0.jar` on the test client/server.
    Keep Minecraft 1.21.8 / Forge 58.1.18 and the current mod dependencies.
-3. Put `HumanJourneyCore-0.22.2-experimental-completion.zip` in the disposable world's
+3. Put `HumanJourneyCore-0.23.0-experimental-completion.zip` in the disposable world's
    `datapacks` folder. This separate example contains all three resources below.
    Existing HJ content need not be edited.
 4. Start Minecraft and enter the test copy. Check `/datapack list enabled`.
@@ -207,6 +207,56 @@ Focused synthetic Forge tests include water/kelp and saved post-processing lists
 kelp transition during another preparation, immutable alias-coordinate reporting, and deliberately
 changing FULL load callbacks at both X edges. Successful and failed footprints are saved/reloaded
 and compared. These are automated fixtures, not visual/gameplay acceptance of the user's Earth.
+
+## Progressive preparation (0.23.0)
+
+No new datapack resource or JVM argument is needed. The same three explicit test-world resources
+remain required. Existing PHYSICAL-only production activation cannot start preparation.
+
+Preparation can begin max(12, 2 × view distance + 8) chunks from the X seam: 256 blocks at view 4,
+384 blocks at view 8. Movement predicts at most 64 blocks along Z, with no latitude wrapping.
+Ahead rows nearest the seam receive priority, then visible rows, then the rest of the projected window.
+Turning back removes obsolete speculative work. Player service alternates fairly within the existing
+two-player preview limit; shared canonical keys use one preparation/lease.
+
+Each player contributes at most 256 lightweight requested keys. The shared preview pool remains at
+256 entries, eight pending proofs, 64 MiB serialized server data and the existing packet limits.
+Needed keys beyond those caps stay deferred and are reconsidered when room becomes available.
+Two simultaneous maximum-view footprints can exceed the shared pool: lower priority work remains
+resource-deferred. Use view 4 for the first multi-player test. No native concurrency was increased:
+one active completion and eight admitted native jobs remain the hard limits.
+
+Queue capacity, disk-proof pressure, dependency-busy and heap-headroom failures are temporary.
+They retry after 20..160 ticks of bounded backoff. Missing, corrupt, invalid, unsupported and unsafe
+data remains blocked. Native timeout/unsafe latches retain their 0.22.2 behaviour; retries never bypass them.
+A prefetch-only success does not keep a native lease or serialized snapshot indefinitely. When it
+becomes visible it receives a fresh FULL proof, then uses normal preview delivery. Ready visible
+aliases and their refresh/ACK behaviour remain unchanged.
+
+The proof cache holds at most 2048 validated accounting summaries, never NBT, for ten seconds.
+Every hit rechecks source file revision. A native ChunkStorage.write hook invalidates the relevant
+summary before IOWorker buffers a write, and an epoch prevents in-flight validation from repopulating
+stale evidence. Unknown/inaccessible file revisions are not cached. All 529 records still contribute
+their complete bytes/estimate to every job, including cache hits; memory/input caps are unchanged.
+Permanent failure memos are bounded to 256 targets and rechecked on changed source evidence.
+Allocated corrupt-record fingerprints are hashed read-only in background with at most two workers;
+unchanged broken payloads are not resubmitted merely because another record in the region was saved.
+
+Use /hj wrap completion status for active target/queue plus deferred, blocked and temporary counts.
+Use /hj wrap preview status for ready/rejected/preparing, cache/meshes and those scheduling counts.
+Full diagnostics add proof cache hits/misses and retained blocked memos. Counts are current work,
+not claims of client rendering acceptance. No per-chunk chat spam was added.
+
+Manual test, on a disposable backup:
+1. Install Core 0.23.0 with the existing experimental datapack. Start with both view distances at 4.
+2. Approach the east seam near block Z=264 from 200–250 blocks inland. Look for queued/deferred work
+   before aliases become visible; keep moving slowly. No per-chunk prepare commands are required.
+3. Travel along Z, reverse direction, retreat and re-approach. Completed eligible terrain should
+   accumulate while still-needed temporary delays are reconsidered; ready aliases should remain stable.
+4. Repeat on the western side and, if available, with a second player on another route.
+5. Missing/corrupt data should remain explicitly blocked. Native write faults must still latch completion OFF.
+6. Disconnect/retreat and inspect full diagnostics for released leases and cancelled obsolete work.
+No real-Earth completion, live installation or client gameplay acceptance was performed by this release.
 
 ## Reload, timeout and shutdown
 
