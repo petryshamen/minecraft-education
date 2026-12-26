@@ -16,7 +16,17 @@ for x,z in rows:
  if a!=b:
   delta=lab.diff(before,after);blocks+=delta['block_changes'];biomes+=delta['biome_cell_changes'];changed_containers+=1
 for x,z in [(-768,100),(767,-100)]:assert lab.record(world,x,z)['nbt']['Status']=='minecraft:full'
-outside=[p for p in lab.region_positions(world) if not (-768<=p[0]<768 and -384<=p[1]<384)]
+# Native protected padding may create an empty region file without any chunk record.
+# Enumerate persisted slots; keep non-empty malformed headers a hard failure.
+saved=set();empty_regions=0
+for region in (world/'region').glob('r.*.*.mca'):
+ if region.stat().st_size==0:empty_regions+=1;continue
+ assert region.stat().st_size>=8192,region.name
+ _,rx,rz,_=region.name.split('.');rx=int(rx);rz=int(rz)
+ with region.open('rb') as stream:header=stream.read(4096)
+ for slot in range(1024):
+  if int.from_bytes(header[slot*4:slot*4+4],'big'):saved.add((rx*32+slot%32,rz*32+slot//32))
+outside=[p for p in saved if not (-768<=p[0]<768 and -384<=p[1]<384)]
 assert not outside,outside
 for x,z,kind in json.loads((root/'SEAM_FAILURE_POSITIONS.json').read_text()):
  p=world/'region'/f'r.{x//32}.{z//32}.mca'
@@ -26,5 +36,5 @@ for x,z,kind in json.loads((root/'SEAM_FAILURE_POSITIONS.json').read_text()):
   else:
    assert location;stream.seek((location>>8)*4096);length=int.from_bytes(stream.read(4),'big');assert stream.read(length)==bytes([2])+b'bad'
 assert blocks==biomes==0,(blocks,biomes)
-result.update(semantics_pending=False,compared_chunks=len(rows),changed_block_positions=blocks,changed_biome_cells=biomes,repacked_records=changed_containers,outside_saved_records=len(outside),canonical_positions_preserved=True)
+result.update(semantics_pending=False,compared_chunks=len(rows),changed_block_positions=blocks,changed_biome_cells=biomes,repacked_records=changed_containers,outside_saved_records=len(outside),canonical_positions_preserved=True,empty_region_files_without_records=empty_regions)
 report.write_text(json.dumps(result,indent=2));print(json.dumps({'SEAM_SEMANTICS':{k:result[k] for k in ('compared_chunks','changed_block_positions','changed_biome_cells','outside_saved_records')}}))
