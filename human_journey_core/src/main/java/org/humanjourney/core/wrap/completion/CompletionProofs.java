@@ -40,8 +40,8 @@ public final class CompletionProofs{
    if(c.size()<8192)return "SHORT_REGION:"+c.size();var b=ByteBuffer.allocate(4);if(c.read(b,(Math.floorMod(p.x,32)+32*Math.floorMod(p.z,32))*4L)!=4)return "SHORT_SLOT";b.flip();int loc=b.getInt();if(loc==0)return "MISSING_SLOT";
    long offset=(Integer.toUnsignedLong(loc)>>>8)*4096L;var pre=ByteBuffer.allocate(5);if(c.read(pre,offset)!=5)return "SHORT_RECORD";pre.flip();int length=pre.getInt(),mode=Byte.toUnsignedInt(pre.get());
    if(length<1||length>4*1048576)return "LENGTH:"+length+":"+stamp(l,p);
-   if((mode&128)!=0){var external=region(l).resolve("c."+p.x+"."+p.z+".mcc");return "EXTERNAL:"+Files.size(external)+":"+Files.getLastModifiedTime(external);}
-   var digest=MessageDigest.getInstance("SHA-256");digest.update((byte)mode);long left=length-1,at=offset+5;var buf=ByteBuffer.allocate(65536);
+   if((mode&128)!=0){var external=region(l).resolve("c."+p.x+"."+p.z+".mcc");return "EXTERNAL:"+loc+":"+Files.size(external)+":"+Files.getLastModifiedTime(external);}
+   var digest=MessageDigest.getInstance("SHA-256");digest.update(ByteBuffer.allocate(12).putInt(loc).putInt(length).putInt(mode).array());long left=length-1,at=offset+5;var buf=ByteBuffer.allocate(65536);
    while(left>0){buf.clear();buf.limit((int)Math.min(left,buf.capacity()));int n=c.read(buf,at);if(n<=0)return "TRUNCATED:"+at;digest.update(buf.array(),0,n);left-=n;at+=n;}return HexFormat.of().formatHex(digest.digest());
   }catch(NoSuchFileException e){return "MISSING_FILE";}catch(Exception e){return "READ:"+e.getClass().getSimpleName();}
  }

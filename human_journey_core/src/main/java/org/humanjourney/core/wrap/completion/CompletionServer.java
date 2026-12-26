@@ -84,7 +84,7 @@ public final class CompletionServer{
  }
  public static void tick(MinecraftServer current){
   if(server!=current)return;tick++;
-  if(pending!=null&&active==null){failQueued("EXPERIMENT_RELOADED");policy=pending;pending=null;halted=false;last=policy.enabled()?"READY_EXPERIMENT_WORLD_MODIFYING":"OFF";}
+  if(pending!=null&&active==null){CompletionProofs.clear();failQueued("EXPERIMENT_RELOADED");policy=pending;pending=null;halted=false;last=policy.enabled()?"READY_EXPERIMENT_WORLD_MODIFYING":"OFF";}
   if(!enabled()&&active==null){failQueued("EXPERIMENT_DISABLED");return;}
   if(active==null&&!queued.isEmpty()){active=queued.values().iterator().next();queued.remove(active.target);active.began=System.nanoTime();lastTarget=active.target.toString();lastFailure="";remember(active,"PROVING","");active.proof=prove(active);last="PROVING "+active.target;}
   Job j=active;if(j==null)return;

@@ -236,7 +236,7 @@ aliases and their refresh/ACK behaviour remain unchanged.
 The proof cache holds at most 2048 validated accounting summaries, never NBT, for ten seconds.
 Every hit rechecks source file revision. A native ChunkStorage.write hook invalidates the relevant
 summary before IOWorker buffers a write, and an epoch prevents in-flight validation from repopulating
-stale evidence. Unknown/inaccessible file revisions are not cached. All 529 records still contribute
+stale evidence. Datapack reloads clear cached evidence and blocked memos after active work settles. Unknown/inaccessible file revisions are not cached. All 529 records still contribute
 their complete bytes/estimate to every job, including cache hits; memory/input caps are unchanged.
 Permanent failure memos are bounded to 256 targets and rechecked on changed source evidence.
 Allocated corrupt-record fingerprints are hashed read-only in background with at most two workers;
