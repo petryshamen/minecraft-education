@@ -8,7 +8,7 @@ public final class SafetyServerValidationSeamCompletion{
  private static MinecraftServer server;private static boolean started;private static int ticks;private static long began;
  private static final List<String> checks=new ArrayList<>();
  private static final ChunkPos WEST=new ChunkPos(-768,100),EAST=new ChunkPos(767,-100);
- private static CompletableFuture<String> west,east,missing,corrupt,failed;private static boolean failureStarted,concurrentTest;private static int blockedEvents;private static PreviewBackend backend;private static final Set<PreviewPool.Key> held=new HashSet<>();
+ private static CompletableFuture<String> west,east,missing,corrupt,failed,concurrentJob;private static boolean failureStarted,concurrentTest;private static int blockedEvents;private static PreviewBackend backend;private static final Set<PreviewPool.Key> held=new HashSet<>();
  private static void check(boolean b,String m){if(!b)throw new IllegalStateException(m);checks.add(m);}
  public static void register(){
   if(!Path.of("").toAbsolutePath().normalize().endsWith(Path.of("build","safety-server")))throw new IllegalStateException("generated CI fixture only");
@@ -62,7 +62,7 @@ public final class SafetyServerValidationSeamCompletion{
    var result=p.equals(WEST)?west:east;
    if(result.isDone()&&result.join().isEmpty()&&held.add(new PreviewPool.Key(p.x,p.z)))backend.acquire(new PreviewPool.Key(p.x,p.z));
   }
-  if(!concurrentTest&&west.isDone()&&west.join().isEmpty()&&CompletionServer.busy()&&!east.isDone()){
+  if(!concurrentTest&&concurrentJob!=null&&CompletionServer.busy()){
    var c=level.getChunkSource().getChunkNow(WEST.x,WEST.z);
    if(c!=null){
     concurrentTest=true;var plant=new net.minecraft.core.BlockPos(WEST.x*16+9,5,WEST.z*16+8);
@@ -78,6 +78,9 @@ public final class SafetyServerValidationSeamCompletion{
    }
   }
   if(!west.isDone()||!east.isDone()||!missing.isDone()||!corrupt.isDone()||CompletionServer.busy())return;
+  if(concurrentJob==null){concurrentJob=CompletionServer.request(level,WEST);return;}
+  if(!concurrentJob.isDone()||CompletionServer.busy())return;
+  check(concurrentJob.join().isEmpty(),"ordinary post-processing does not fail a preparation in the same footprint");
   check(west.join().isEmpty(),"western edge native completion and preview fresh proof: "+west.join());
   check(east.join().isEmpty(),"eastern edge native completion and preview fresh proof: "+east.join());
   check(missing.join().contains("DISK_MISSING"),"missing wrapped dependency refused before native work: "+missing.join());
@@ -93,11 +96,12 @@ public final class SafetyServerValidationSeamCompletion{
    // comparison verifies every canonical dependency record after the final save.
    byte[] bytes=backend.snapshot(key);check(bytes.length>0,"native chunk/light packet encoded for alias "+p);sizes.put(p.toString(),bytes.length);backend.release(key);
   }
-  var diag=CompletionServer.diagnostics();check(diag.contains("owned_tickets=0"),"all completion leases released");check(diag.contains("completed=2"),"exactly two successful seam jobs");
+  var diag=CompletionServer.diagnostics();check(diag.contains("owned_tickets=0"),"all completion leases released");check(diag.contains("completed=3"),"two seam completions and one successful concurrent-runtime regression");
   check(diag.contains("observed_block_state_changes=0")&&diag.contains("worldgen_block_writes=0"),"no observed native block mutations");
   check(java.util.regex.Pattern.compile("seam_context_checks=([1-9][0-9]*)").matcher(diag).find(),"native WorldGenRegion resolves opposite canonical neighbours");
   var counters=ExtentDiagnostics.summary();check(counters.contains("padding_loads=0"),"completion created no external padding chunks");
   check(concurrentTest,"concurrent post-processing test ran during another preparation");
+  check(java.util.regex.Pattern.compile("postprocess_changes=([1-9][0-9]*)").matcher(diag).find(),"actual post-processing changes remain diagnosed");
   var c=level.getChunkSource().getChunkNow(WEST.x,WEST.z);
   // Record successful checks before deliberately injecting the native failure.
   server.saveAllChunks(false,true,true);
