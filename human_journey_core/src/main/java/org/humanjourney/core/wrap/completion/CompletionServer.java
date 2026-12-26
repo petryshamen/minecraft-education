@@ -37,6 +37,7 @@ public final class CompletionServer{
  public static boolean enabled(){return !unsafeLatched&&server!=null&&pending==null&&!halted&&RETIRING.isEmpty()&&hooksReady()&&CompletionPolicy.eligible(policy,PreviewServer.enabledForCompletion(),WrapActivation.physicalSelected(),EarthProtection.ready());}
  public static boolean waiting(ChunkPos p){return active!=null&&active.target.equals(p)||queued.containsKey(p);}
  public static boolean busy(){return active!=null;}
+ public static boolean currentWorld(ServerLevel l){return server!=null&&l==server.overworld();}
  public static boolean accepts( ServerLevel l){return enabled()&&l==server.overworld();}
  public static void approach(ServerLevel level,int x,int z){
   if(!accepts(level))return;ChunkPos seed;try{seed=CompletionPlan.approachSeed(x,z);}catch(IllegalArgumentException e){return;}

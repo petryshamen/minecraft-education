@@ -22,6 +22,7 @@ public final class CompletionProofs{
  /** Hook runs before IOWorker.store, so a buffered write invalidates evidence before disk mtime changes. */
  public static void invalidate(ChunkPos p){if(owner!=null)CACHE.invalidate(p.toLong());}
  public static synchronized void remember(ServerLevel l,ChunkPos target,String error){
+  if(!CompletionServer.currentWorld(l))return;
   if(error.isEmpty()||org.humanjourney.core.wrap.preview.PreviewPreparation.temporary(error)||error.contains("UNSAFE")||error.contains("NATIVE_WRITE_REFUSED"))return;
   owner=l;Matcher m=POSITION.matcher(error);ChunkPos bad=m.find()?new ChunkPos(Integer.parseInt(m.group(1)),Integer.parseInt(m.group(2))):null;
   if(error.startsWith("COMPLETION_INPUT_BUDGET")||error.startsWith("COMPLETION_MEMORY_ESTIMATE_BUDGET"))bad=null;
@@ -45,6 +46,7 @@ public final class CompletionProofs{
   }catch(NoSuchFileException e){return "MISSING_FILE";}catch(Exception e){return "READ:"+e.getClass().getSimpleName();}
  }
  public static synchronized String failure(ServerLevel l,ChunkPos p){
+  if(!CompletionServer.currentWorld(l))return "";
   var b=blocked.get(p.toLong());if(b==null)return "";if(owner!=l){clear();return "";}
   String now=revision(l,b.target,b.bad);long epoch=CACHE.epoch();
   if(now.equals(b.revision)&&epoch==b.epoch)return b.error;
