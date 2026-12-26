@@ -108,13 +108,14 @@ public final class PreviewServer{
    if(!session.failure.isEmpty())failure=session.failure;else if(!session.lastFailure.isEmpty())failure=session.lastFailure;
    for(var c:session.cells){var e=pool==null?null:pool.get(new PreviewPool.Key(c.canonicalX(),c.z()));
     if(e==null)preparing++;else if(!e.failure.isEmpty()){rejected++;failure=e.failure;}else if(e.ready())ready++;else preparing++;
+    if(e!=null&&!e.delayReason.isEmpty())failure=e.delayReason;
     if(e!=null&&!e.refreshError.isEmpty())failure=e.refreshError;
    }
    if(session.report!=null){reports++;cached+=session.report.cached();meshes+=session.report.meshes();if(!session.report.error().isEmpty())failure=session.report.error();}
   }
   return "Preview: mode="+last+" exclusive="+exclusive+" sessions="+selected.size()+" scope="+(player==null?"all":"self")
    +"\nready="+ready+" rejected="+rejected+" preparing="+preparing+" cache="+(reports==0?"unknown":Integer.toString(cached))+" meshes="+(reports==0?"unknown":Long.toString(meshes))+" client_reports="+reports+"/"+selected.size()
-   +"\n"+preparationSummary()+" last_failure="+(failure.isEmpty()?"none":failure);
+   +"\nscheduling_global: "+preparationSummary()+" last_failure="+(failure.isEmpty()?"none":failure);
  }
  public static String diagnostics(){
   var details=new ArrayList<String>();

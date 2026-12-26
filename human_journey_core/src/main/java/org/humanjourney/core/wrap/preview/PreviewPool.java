@@ -77,7 +77,7 @@ public final class PreviewPool implements AutoCloseable{
   }
  }
  private void defer(Entry e,String reason,long now){if(reason.startsWith("COMPLETION_HEAP_HEADROOM"))resourceUntil=Math.max(resourceUntil,now+100);e.delayReason=reason;e.delays++;e.nextProof=now+Math.min(200,20L<<Math.min(3,e.delays-1));e.proof=null;e.prepared=false;}
- private void refreshFailure(Entry e,String reason,long now){if(e.data==null){fail(e,reason);return;}if(e.refreshError.isEmpty())e.staleSince=now;e.refreshError=reason+"_RETAINED";e.lastRefreshFailure=e.refreshError;e.refreshFailures++;e.consecutiveFailures++;e.nextSnapshot=now+Math.min(200,40L<<Math.min(3,e.consecutiveFailures-1));}
+ private void refreshFailure(Entry e,String reason,long now){if(e.data==null){if(PreviewPreparation.temporary(reason)){if(e.ticket){backend.release(e.key);e.ticket=false;}defer(e,reason,now);}else fail(e,reason);return;}if(e.refreshError.isEmpty())e.staleSince=now;e.refreshError=reason+"_RETAINED";e.lastRefreshFailure=e.refreshError;e.refreshFailures++;e.consecutiveFailures++;e.nextSnapshot=now+Math.min(200,40L<<Math.min(3,e.consecutiveFailures-1));}
  private void fail(Entry e,String reason){e.failure=reason;e.delayReason="";if(e.ticket){backend.release(e.key);e.ticket=false;}if(e.data!=null){bytes-=e.data.length;e.data=null;}}
  private void remove(Key key){var e=entries.remove(key);if(e.proof!=null)e.proof.cancel(false);if(e.ticket)backend.release(key);if(e.data!=null)bytes-=e.data.length;}
  public void close(){for(var key:List.copyOf(entries.keySet()))remove(key);demanded=0;}
