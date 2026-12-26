@@ -39,8 +39,8 @@ cannot activate completion. There is no new TOML or Java launch flag.
 ## Approved cross-seam completion
 
 Existing FULL chunks keep their normal preview path. Incomplete existing requests use the shared queue.
-Approaching the east seam prepares western chunk X=-768 at the same chunk Z; the west seam prepares X=767.
-Seed requests are deduplicated, have a 60-second cooldown and a bounded 128-entry history.
+Automatic preview preparation uses the prioritized opposite-edge window described below, including current and projected Z.
+Manual per-chunk seed commands are not required.
 
 The pinned native FULL dependency radius is 11: 23×23 / 529 canonical records.
 X dependencies wrap with period 1536: -769 becomes 767; 768 becomes -768. Z never wraps.
@@ -95,7 +95,7 @@ Do not visit the target first, because ordinary loading has a different decorati
 ## Mechanics and isolation
 
 - One global active operation, at most eight queued canonical targets; duplicate target requests share work.
-- The proof reads one record at a time using native upgraded storage, retaining no chunk NBT.
+- The proof accounts for every record; cache misses use native upgraded storage one record at a time, retaining no chunk NBT.
 - Maximum 529 records, 48 MiB accumulated NBT size and a 352 MiB conservative native-memory
   estimate per proof. These are input/footprint budgets, not a JVM heap partition.
 - At most two owned loading-only tickets for a seam target, one for an interior target; the private native scheduler may also create its normal
@@ -242,7 +242,7 @@ Permanent failure memos are bounded to 256 targets and rechecked on changed sour
 Allocated corrupt-record fingerprints are hashed read-only in background with at most two workers;
 unchanged broken payloads are not resubmitted merely because another record in the region was saved.
 
-Use /hj wrap completion status for active target/queue plus deferred, blocked and temporary counts.
+Use /hj wrap completion status for active target/queue plus deferred, blocked, temporary and prefetched counts.
 Use /hj wrap preview status for ready/rejected/preparing, cache/meshes and those scheduling counts.
 Full diagnostics add proof cache hits/misses and retained blocked memos. Counts are current work,
 not claims of client rendering acceptance. No per-chunk chat spam was added.

@@ -47,6 +47,7 @@ public abstract class EarthMapMixin implements EarthAccess {
   if(!EarthProtection.active(level))return;
   var pos=holder.getPos();
   if(SafetyPolicy.chunkInside(pos.x,pos.z)){ExtentDiagnostics.nativeStep(pos,step);return;}
+  org.humanjourney.core.wrap.completion.CompletionProofs.outsideStep(step.targetStatus()!=ChunkStatus.EMPTY);
   if(step.targetStatus()==ChunkStatus.EMPTY){
    ExtentDiagnostics.padding(pos,step);
    var empty=new EmptyLevelChunk(level,pos,level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME).getOrThrow(net.minecraft.world.level.biome.Biomes.THE_VOID));

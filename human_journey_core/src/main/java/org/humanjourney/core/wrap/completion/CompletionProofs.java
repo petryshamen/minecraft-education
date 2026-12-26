@@ -4,7 +4,7 @@ import net.minecraft.server.level.ServerLevel;import net.minecraft.world.level.C
 /** Per-world evidence. Revalidates file revision and observes native queued writes. No source writes. */
 public final class CompletionProofs{
  private static final RecordProofCache CACHE=new RecordProofCache(2048,10_000_000_000L);
- private static volatile ServerLevel owner;
+ private static volatile ServerLevel owner;private static final java.util.concurrent.atomic.AtomicLong outsideAdvanced=new java.util.concurrent.atomic.AtomicLong();
  private static final LinkedHashMap<Long,Blocked> blocked=new LinkedHashMap<>();private static final Semaphore HASHES=new Semaphore(2);
  private static final Pattern POSITION=Pattern.compile("\\[(-?\\d+),\\s*(-?\\d+)\\]");
  private static final class Blocked{final String error;final ChunkPos target,bad;String revision;long epoch;CompletableFuture<String> hash,refresh;Blocked(String e,ChunkPos t,ChunkPos b,String r,long version,CompletableFuture<String> h){error=e;target=t;bad=b;revision=r;epoch=version;hash=h;}}
@@ -56,7 +56,8 @@ public final class CompletionProofs{
   if(!b.hash.join().equals(b.refresh.join())){blocked.remove(p.toLong());return "";}
   b.hash=b.refresh;b.refresh=null;b.revision=now;b.epoch=epoch;return b.error;
  }
- public static synchronized void clear(){owner=null;CACHE.clear();blocked.clear();}
- public static synchronized String diagnostics(){return "proof_cache="+CACHE.size()+"/2048 hits="+CACHE.hits()+" misses="+CACHE.misses()+" blocked_memos="+blocked.size()+"/256";}
+ public static void outsideStep(boolean advanced){if(advanced)outsideAdvanced.incrementAndGet();}
+ public static synchronized void clear(){outsideAdvanced.set(0);owner=null;CACHE.clear();blocked.clear();}
+ public static synchronized String diagnostics(){return "proof_cache="+CACHE.size()+"/2048 hits="+CACHE.hits()+" misses="+CACHE.misses()+" blocked_memos="+blocked.size()+"/256 outside_advanced_steps="+outsideAdvanced.get();}
  private CompletionProofs(){}
 }

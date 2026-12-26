@@ -125,6 +125,6 @@ public final class PreviewServer{
   }
   return org.humanjourney.core.wrap.completion.CompletionServer.diagnostics()+" | visual_elements=terrain+water entities=unsupported block_entities=unsupported snapshots=atomic-retained-refresh protocol=2 preview="+last+" exclusive="+exclusive+" activation=datapack-only sessions="+sessions.size()+" canonical_leases="+(pool==null?0:pool.size())+" storage_reads="+PreviewBackend.activeReads()+" loading_only_tickets="+(pool==null?0:pool.tickets())+" serialized_cache_bytes="+(pool==null?0:pool.bytes())+" events="+events+" "+details;
  }
- public static String preparationSummary(){return pool==null?"deferred=0 blocked=0 temporary=0":"deferred="+pool.deferredCount()+" blocked="+pool.blockedCount()+" temporary="+pool.temporaryCount();}
+ public static String preparationSummary(){return pool==null?"deferred=0 blocked=0 temporary=0 prefetched=0":"prefetched="+pool.prefetchedCount()+" deferred="+pool.deferredCount()+" blocked="+pool.blockedCount()+" temporary="+pool.temporaryCount();}
  private PreviewServer(){}
 }
