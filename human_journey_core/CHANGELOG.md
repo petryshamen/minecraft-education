@@ -1,3 +1,8 @@
+# 0.23.1 — Queued-write proof fencing
+
+- Fence proof reuse before and after native write submission and on completion, including validation that starts during submission. Preserve all progressive-loading features and safety limits.
+- Add the focused write-submission race regression; install this version for manual acceptance.
+
 # 0.23.0 — Progressive seam preparation
 
 - Prepare a bounded opposite-edge window before reaching the seam, with movement/Z lookahead, visible priorities and round-robin player service. Keep prefetch-only results without permanent chunk leases or image caches.

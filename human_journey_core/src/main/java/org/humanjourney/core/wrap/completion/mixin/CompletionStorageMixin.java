@@ -5,4 +5,6 @@ import net.minecraft.world.level.chunk.storage.ChunkStorage;import net.minecraft
 public abstract class CompletionStorageMixin implements CompletionHooks.Storage{
  @Inject(method="write",at=@At("HEAD"))
  private void invalidate(ChunkPos p,Supplier<CompoundTag> tag,CallbackInfoReturnable<CompletableFuture<Void>> ci){CompletionProofs.invalidate(p);}
+ @Inject(method="write",at=@At("RETURN"))
+ private void submitted(ChunkPos p,Supplier<CompoundTag> tag,CallbackInfoReturnable<CompletableFuture<Void>> ci){CompletionProofs.invalidate(p);var pending=ci.getReturnValue();if(pending!=null)pending.whenComplete((v,error)->CompletionProofs.invalidate(p));}
 }

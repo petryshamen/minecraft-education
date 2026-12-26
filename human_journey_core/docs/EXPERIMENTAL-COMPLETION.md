@@ -1,4 +1,4 @@
-# Core 0.23.0 — Experimental existing-only chunk completion
+# Core 0.23.1 — Experimental existing-only chunk completion
 
 **World-data-modifying test feature. Use a disposable backup only.**
 This is an implemented Core capability, not a replacement world generator or seamless movement.
@@ -7,9 +7,9 @@ No JVM launch arguments are required for gameplay activation.
 ## Install and enable
 
 1. Stop Minecraft. Keep the original Earth save untouched and use a disposable copy.
-2. Manually replace the old Core JAR with `human_journey_core-0.23.0.jar` on the test client/server.
+2. Manually replace the old Core JAR with `human_journey_core-0.23.1.jar` on the test client/server.
    Keep Minecraft 1.21.8 / Forge 58.1.18 and the current mod dependencies.
-3. Put `HumanJourneyCore-0.23.0-experimental-completion.zip` in the disposable world's
+3. Put `HumanJourneyCore-0.23.1-experimental-completion.zip` in the disposable world's
    `datapacks` folder. This separate example contains all three resources below.
    Existing HJ content need not be edited.
 4. Start Minecraft and enter the test copy. Check `/datapack list enabled`.
@@ -235,7 +235,7 @@ aliases and their refresh/ACK behaviour remain unchanged.
 
 The proof cache holds at most 2048 validated accounting summaries, never NBT, for ten seconds.
 Every hit rechecks source file revision. A native ChunkStorage.write hook invalidates the relevant
-summary before IOWorker buffers a write, and an epoch prevents in-flight validation from repopulating
+summary before submission, after submission and on write completion, and an epoch prevents in-flight validation from repopulating
 stale evidence. Datapack reloads clear cached evidence and blocked memos after active work settles. Unknown/inaccessible file revisions are not cached. All 529 records still contribute
 their complete bytes/estimate to every job, including cache hits; memory/input caps are unchanged.
 Permanent failure memos are bounded to 256 targets and rechecked on changed source evidence.
@@ -248,7 +248,7 @@ Full diagnostics add proof cache hits/misses and retained blocked memos. Counts 
 not claims of client rendering acceptance. No per-chunk chat spam was added.
 
 Manual test, on a disposable backup:
-1. Install Core 0.23.0 with the existing experimental datapack. Start with both view distances at 4.
+1. Install Core 0.23.1 with the existing experimental datapack. Start with both view distances at 4.
 2. Approach the east seam near block Z=264 from 200–250 blocks inland. Look for queued/deferred work
    before aliases become visible; keep moving slowly. No per-chunk prepare commands are required.
 3. Travel along Z, reverse direction, retreat and re-approach. Completed eligible terrain should
