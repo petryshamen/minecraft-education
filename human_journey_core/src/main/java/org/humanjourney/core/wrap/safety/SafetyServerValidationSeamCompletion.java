@@ -8,10 +8,17 @@ public final class SafetyServerValidationSeamCompletion{
  private static MinecraftServer server;private static boolean started;private static int ticks;private static long began;
  private static final List<String> checks=new ArrayList<>();
  private static final ChunkPos WEST=new ChunkPos(-768,100),EAST=new ChunkPos(767,-100);
- private static CompletableFuture<String> west,east,missing,corrupt;private static PreviewBackend backend;private static final Set<PreviewPool.Key> held=new HashSet<>();
+ private static CompletableFuture<String> west,east,missing,corrupt,failed;private static boolean failureStarted,concurrentTest;private static int blockedEvents;private static PreviewBackend backend;private static final Set<PreviewPool.Key> held=new HashSet<>();
  private static void check(boolean b,String m){if(!b)throw new IllegalStateException(m);checks.add(m);}
  public static void register(){
   if(!Path.of("").toAbsolutePath().normalize().endsWith(Path.of("build","safety-server")))throw new IllegalStateException("generated CI fixture only");
+  net.minecraftforge.event.level.ChunkEvent.Load.BUS.addListener(e->{
+   var pos=e.getChunk().getPos();if(!(e.getChunk() instanceof LevelChunk chunk)||!(pos.equals(new ChunkPos(-768,240))||pos.equals(new ChunkPos(767,-240))))return;
+   blockedEvents++;var p=new net.minecraft.core.BlockPos(pos.x*16+8,5,pos.z*16+8);
+   check(CompletionServer.nativeToken()!=null,"FULL load callback carries native ownership at "+pos);
+   chunk.setBlockState(p,net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),512);
+   check(chunk.getBlockState(p).is(net.minecraft.world.level.block.Blocks.WATER),"unsafe FULL callback refused before storage mutation at "+pos);
+  });
   ServerStartedEvent.BUS.addListener(e->server=e.getServer());
   TickEvent.ServerTickEvent.Post.BUS.addListener(e->{if(server==null)return;try{run();}catch(Throwable error){com.mojang.logging.LogUtils.getLogger().error("SEAM_COMPLETION_FAILED",error);server.halt(false);server=null;}});
  }
@@ -25,8 +32,23 @@ public final class SafetyServerValidationSeamCompletion{
    level.getChunk(600,200,ChunkStatus.CARVERS,true).setBlockState(new net.minecraft.core.BlockPos(9608,5,3208),net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(),0);
    level.getChunk(599,200,ChunkStatus.CARVERS,true).setBlockState(new net.minecraft.core.BlockPos(9592,64,3208),net.minecraft.world.level.block.Blocks.GOLD_BLOCK.defaultBlockState(),0);
    level.getChunk(601,200,ChunkStatus.CARVERS,true).setBlockState(new net.minecraft.core.BlockPos(9624,64,3208),net.minecraft.world.level.block.Blocks.DIAMOND_BLOCK.defaultBlockState(),0);
+   var source=level.getChunk(600,200,ChunkStatus.CARVERS,true);
+   source.setBlockState(new net.minecraft.core.BlockPos(9609,4,3208),net.minecraft.world.level.block.Blocks.KELP_PLANT.defaultBlockState(),0);
+   source.setBlockState(new net.minecraft.core.BlockPos(9610,5,3208),net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(),0);
+   source.setBlockState(new net.minecraft.core.BlockPos(9609,5,3207),net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(),0);
+   source.setBlockState(new net.minecraft.core.BlockPos(9609,5,3209),net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(),0);
+   source.setBlockState(new net.minecraft.core.BlockPos(9609,5,3208),net.minecraft.world.level.block.Blocks.KELP.defaultBlockState().setValue(net.minecraft.world.level.block.KelpBlock.AGE,19),0);
+   source.setBlockState(new net.minecraft.core.BlockPos(9609,6,3208),net.minecraft.world.level.block.Blocks.KELP.defaultBlockState(),0);
+   source.setBlockState(new net.minecraft.core.BlockPos(9612,5,3212),net.minecraft.world.level.block.Blocks.WATER.defaultBlockState().setValue(net.minecraft.world.level.block.LiquidBlock.LEVEL,1),0);
+   source.markPosForPostprocessing(new net.minecraft.core.BlockPos(9609,5,3208));
    server.saveAllChunks(false,true,true);Files.writeString(Path.of("SEAM_COMPLETION_PREPARED.txt"),"Native CARVERS source fixture; no FULL downgrade");server.halt(false);server=null;return;
   }
+  boolean eastFailure=System.getProperty("humanjourney.safetyPhase","").equals("verify_seam_failure_east");
+  if(eastFailure){
+   if(!started){started=true;began=System.nanoTime();failed=CompletionServer.request(level,new ChunkPos(767,-240));return;}
+   finishFailure(level,true);return;
+  }
+  if(failureStarted){finishFailure(level,false);return;}
   if(!started){
    started=true;began=System.nanoTime();check(CompletionServer.enabled(),"explicit test datapack activates native completion: "+CompletionServer.diagnostics()+" | "+PreviewServer.diagnostics());
    check(EarthProtection.ready(),"Earth Protection stays active");check(PreviewServer.blocksPhysical()&&!org.humanjourney.core.wrap.activation.WrapActivation.physicalActive(),"preview and physical transfer stay exclusive");
@@ -39,6 +61,21 @@ public final class SafetyServerValidationSeamCompletion{
   for(var p:List.of(WEST,EAST)){
    var result=p.equals(WEST)?west:east;
    if(result.isDone()&&result.join().isEmpty()&&held.add(new PreviewPool.Key(p.x,p.z)))backend.acquire(new PreviewPool.Key(p.x,p.z));
+  }
+  if(!concurrentTest&&west.isDone()&&west.join().isEmpty()&&CompletionServer.busy()&&!east.isDone()){
+   var c=level.getChunkSource().getChunkNow(WEST.x,WEST.z);
+   if(c!=null){
+    concurrentTest=true;var plant=new net.minecraft.core.BlockPos(WEST.x*16+9,5,WEST.z*16+8);
+    var original=c.getBlockState(plant);
+    c.postProcessGeneration(level);
+    check(c.getBlockState(plant).is(net.minecraft.world.level.block.Blocks.KELP_PLANT),"native ticking post-processing reproduces kelp to kelp_plant");
+    c.setBlockState(plant,original,512);
+    var raw=new net.minecraft.core.BlockPos((WEST.x+1536)*16+8,5,WEST.z*16+8);var canonical=new net.minecraft.core.BlockPos(WEST.x*16+8,5,WEST.z*16+8);
+    c.setBlockState(raw,net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),512);
+    check(c.getBlockState(canonical).isAir(),"presentation-coordinate diagnostic reproduces canonical storage change");
+    c.setBlockState(canonical,net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(),512);
+    check(CompletionServer.nativeToken()==null,"concurrent runtime writes do not acquire generation ownership");
+   }
   }
   if(!west.isDone()||!east.isDone()||!missing.isDone()||!corrupt.isDone()||CompletionServer.busy())return;
   check(west.join().isEmpty(),"western edge native completion and preview fresh proof: "+west.join());
@@ -60,10 +97,29 @@ public final class SafetyServerValidationSeamCompletion{
   check(diag.contains("observed_block_state_changes=0")&&diag.contains("worldgen_block_writes=0"),"no observed native block mutations");
   check(java.util.regex.Pattern.compile("seam_context_checks=([1-9][0-9]*)").matcher(diag).find(),"native WorldGenRegion resolves opposite canonical neighbours");
   var counters=ExtentDiagnostics.summary();check(counters.contains("padding_loads=0"),"completion created no external padding chunks");
+  check(concurrentTest,"concurrent post-processing test ran during another preparation");
+  var c=level.getChunkSource().getChunkNow(WEST.x,WEST.z);
+  // Record successful checks before deliberately injecting the native failure.
   server.saveAllChunks(false,true,true);
   var result=new LinkedHashMap<String,Object>();result.put("checks",checks);result.put("count",checks.size());result.put("diagnostics",diag);result.put("extent",counters);result.put("elapsed_ms",(System.nanoTime()-began)/1000000);result.put("packets",sizes);result.put("client_gameplay_tested",false);result.put("semantics_pending",true);
   Files.writeString(Path.of("SEAM_COMPLETION_SERVER_OK.json"),new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(result));
-  com.mojang.logging.LogUtils.getLogger().info("SEAM_COMPLETION_SERVER_OK {}",checks.size());server.halt(false);server=null;
+  failureStarted=true;failed=CompletionServer.request(level,new ChunkPos(-768,240));
+ }
+ private static void finishFailure(net.minecraft.server.level.ServerLevel level,boolean east)throws Exception{
+  if(!failed.isDone()||CompletionServer.busy())return;
+  var target=east?new ChunkPos(767,-240):new ChunkPos(-768,240);
+  check(failed.join().contains("NATIVE_WRITE_REFUSED"),"unexpected native mutation rejects the attempt: "+failed.join());
+  check(blockedEvents==1,"exactly one native failure injection");
+  check(!CompletionServer.enabled(),"unsafe native failure halts automatic completion");
+  check(CompletionServer.request(level,target).join().contains("UNSAFE_HALTED"),"automatic and manual retries remain latched");
+  check(CompletionServer.previewFailure(target).contains("UNSAFE_TARGET"),"failed native target cannot pass preview as already FULL");
+  var diag=CompletionServer.diagnostics();
+  check(diag.contains("owned_tickets=0")&&diag.contains("native_writes_blocked=1"),"failed native work releases leases and counts refused write");
+  check(diag.contains("observed_block_state_changes=0"),"blocked native write changes no block state");
+  server.saveAllChunks(false,true,true);
+  var result=new LinkedHashMap<String,Object>();result.put("checks",checks);result.put("count",checks.size());result.put("diagnostics",diag);result.put("target",target.toString());result.put("client_gameplay_tested",false);
+  Files.writeString(Path.of(east?"SEAM_MUTATION_EAST_OK.json":"SEAM_MUTATION_WEST_OK.json"),new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(result));
+  com.mojang.logging.LogUtils.getLogger().info("SEAM_MUTATION_OK {} checks={}",target,checks.size());server.halt(false);server=null;
  }
  private SafetyServerValidationSeamCompletion(){}
 }

@@ -1,4 +1,4 @@
-# Core 0.22.1 — Experimental existing-only chunk completion
+# Core 0.22.2 — Experimental existing-only chunk completion
 
 **World-data-modifying test feature. Use a disposable backup only.**
 This is an implemented Core capability, not a replacement world generator or seamless movement.
@@ -7,9 +7,9 @@ No JVM launch arguments are required for gameplay activation.
 ## Install and enable
 
 1. Stop Minecraft. Keep the original Earth save untouched and use a disposable copy.
-2. Manually replace the old Core JAR with `human_journey_core-0.22.1.jar` on the test client/server.
+2. Manually replace the old Core JAR with `human_journey_core-0.22.2.jar` on the test client/server.
    Keep Minecraft 1.21.8 / Forge 58.1.18 and the current mod dependencies.
-3. Put `HumanJourneyCore-0.22.1-experimental-completion.zip` in the disposable world's
+3. Put `HumanJourneyCore-0.22.2-experimental-completion.zip` in the disposable world's
    `datapacks` folder. This separate example contains all three resources below.
    Existing HJ content need not be edited.
 4. Start Minecraft and enter the test copy. Check `/datapack list enabled`.
@@ -168,6 +168,45 @@ staying inside Earth and watching completion/preview status. X/Z here are block 
 Restart and verify saved FULL terrain is reused. Treat this as a data-verified test route,
 not a claim of real-Earth completion or client visual acceptance. The budget-heavier [-768,-210]
 route is optional afterward; its runtime headroom check may still reject safely.
+
+## Mutation ownership and safety (0.22.2)
+
+The old LevelChunk observer treated every write anywhere in the active job's 529-record footprint
+as a completion write, including ordinary player-side ticking and post-processing. It also compared
+the method's requested state at RETURN instead of observing the actual section write. Caller positions
+could be presentation coordinates or mutable objects. Those messages did not identify the owning chunk.
+
+The observer now records actual section storage mutations immediately. Diagnostics retain requested
+coordinates and the canonical storage coordinate derived from the owning chunk and local indices.
+Normal updates remain visible as concurrent_runtime_changes, with postprocess_changes separately
+identified from the native LevelChunk.postProcessGeneration / UpgradeData stack. They do not by
+themselves fail an unrelated preparation. Normal fluid and plant simulation is not disabled.
+Loading-only completion does not request simulation/post-processing.
+
+Native operation ownership is carried into the asynchronous FULL conversion/load callback.
+A changing setBlockState inside approved native work is refused at method entry, before section
+storage, heightmaps or block callbacks can change. It increments native_writes_blocked and fails
+the job with NATIVE_WRITE_REFUSED. Actual unexpected native changes remain counted and unsafe.
+After either safety fault, completion latches OFF for the server session, queued jobs fail, and the
+failed target cannot pass a fresh preview proof merely because native lifecycle metadata reached FULL.
+Datapack reload/removal does not clear this latch. Existing healthy preview snapshots remain independent.
+
+Use /hj wrap completion status [chunk_x chunk_z] for attempt-specific provenance and
+/hj wrap diagnostics for the safety latch and aggregate counters. COMPLETION_QUEUE_BUDGET
+is still the ordinary eight-job capacity rejection, not evidence of terrain damage.
+No broad scheduling change is included.
+
+Native completion is not a storage transaction. Failed attempts can retain native lighting/lifecycle
+metadata, and ordinary concurrent gameplay changes can be saved. Core 0.22.1 observed block changes
+after writing and could therefore report failure after a real modification. There is no automatic
+rollback or repair. Restore an untouched disposable backup for clean comparisons. If an unexpected
+native write escapes the guard, stop testing and restore that backup before explicitly restarting.
+The guard does not claim to intercept arbitrary mods that mutate section palettes directly.
+
+Focused synthetic Forge tests include water/kelp and saved post-processing lists, a native ticking
+kelp transition during another preparation, immutable alias-coordinate reporting, and deliberately
+changing FULL load callbacks at both X edges. Successful and failed footprints are saved/reloaded
+and compared. These are automated fixtures, not visual/gameplay acceptance of the user's Earth.
 
 ## Reload, timeout and shutdown
 

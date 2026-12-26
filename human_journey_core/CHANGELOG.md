@@ -1,3 +1,9 @@
+# 0.22.2 — Completion mutation ownership and failure safety
+
+- Observe actual section storage writes with immutable requested/canonical positions. Separate concurrent fluid/plant/post-processing changes from native-owned writes; keep both visible in attempt diagnostics.
+- Carry native ownership into asynchronous FULL load callbacks. Refuse unexpected native writes before storage mutation, reject the operation, halt experimental completion until restart and quarantine failed preview proofs within that session.
+- Add water/kelp/post-processing and deliberately failing callbacks at both seams, save/reload comparisons and retry/lease checks. No terrain repair, movement or gameplay deployment.
+
 # 0.22.1 — Real-Earth completion data blockers
 
 - Distinguish native empty reads of allocated/unreadable records from genuinely absent region slots using a failure-only read-only inspection. Keep all rejection paths closed.

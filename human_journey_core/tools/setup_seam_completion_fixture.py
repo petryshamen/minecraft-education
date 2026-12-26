@@ -16,7 +16,7 @@ def add(x,z,raw):
 def coordinate(raw,name,value):
  marker=bytes([3])+struct.pack('>H',len(name))+name.encode();assert raw.count(marker)==1
  i=raw.index(marker)+len(marker);return raw[:i]+struct.pack('>i',value)+raw[i+4:]
-for target_x,target_z,kind in [(-768,100,'success'),(767,-100,'success'),(-768,200,'missing'),(767,-200,'corrupt')]:
+for target_x,target_z,kind in [(-768,100,'success'),(767,-100,'success'),(-768,200,'missing'),(767,-200,'corrupt'),(-768,240,'guarded_failure'),(767,-240,'guarded_failure')]:
  for dx in range(-11,12):
   for dz in range(-11,12):
    x=(target_x+dx+768)%1536-768;z=target_z+dz
@@ -29,7 +29,7 @@ for target_x,target_z,kind in [(-768,100,'success'),(767,-100,'success'),(-768,2
    if kind=='missing' and dx==-11 and dz==-11:failures.append([x,z,'missing']);continue
    if kind=='corrupt' and dx==-11 and dz==-11:add(x,z,b'bad');failures.append([x,z,'corrupt']);continue
    add(x,z,zlib.compress(raw))
-   if kind=='success':
+   if kind in ('success','guarded_failure'):
     (out/f'{x}_{z}.nbt').write_bytes(raw);rows.append([x,z])
 for p,body in regions.items():p.write_bytes(body)
 (root/'SEAM_COMPARE_POSITIONS.json').write_text(json.dumps(rows));(root/'SEAM_FAILURE_POSITIONS.json').write_text(json.dumps(failures))

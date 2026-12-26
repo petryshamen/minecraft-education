@@ -19,6 +19,7 @@ public final class PreviewBackend implements PreviewPool.Backend{
   return result;
  }
  public CompletableFuture<String> prove(PreviewPool.Key key){
+  String unsafe=org.humanjourney.core.wrap.completion.CompletionServer.previewFailure(new ChunkPos(key.x(),key.z()));if(!unsafe.isEmpty())return CompletableFuture.completedFuture(unsafe);
   var result=new CompletableFuture<String>();
   proveExisting(key).whenComplete((error,failure)->{
    if(result.isDone())return;if(failure!=null){result.completeExceptionally(failure);return;}
@@ -48,7 +49,7 @@ public final class PreviewBackend implements PreviewPool.Backend{
  public static int activeReads(){return PreviewPolicy.MAX_PROOFS-READS.availablePermits();}
  public void acquire(PreviewPool.Key key){if(held.add(key))level.getChunkSource().addTicketWithRadius(TYPE.get(),new ChunkPos(key.x(),key.z()),0);}
  public boolean ready(PreviewPool.Key key){var chunk=level.getChunkSource().getChunkNow(key.x(),key.z());return chunk!=null&&chunk.getPersistedStatus()==ChunkStatus.FULL&&chunk.isLightCorrect();}
- public byte[] snapshot(PreviewPool.Key key){LevelChunk chunk=level.getChunkSource().getChunkNow(key.x(),key.z());if(chunk==null||chunk.getPersistedStatus()!=ChunkStatus.FULL)throw new IllegalStateException("native FULL residency lost");if(!ExistingDestination.hasTerrain(chunk))throw new EmptySourceColumn();return PreviewPackets.encode(new ClientboundLevelChunkWithLightPacket(chunk,level.getChunkSource().getLightEngine(),null,null),level.registryAccess());}
+ public byte[] snapshot(PreviewPool.Key key){String unsafe=org.humanjourney.core.wrap.completion.CompletionServer.previewFailure(new ChunkPos(key.x(),key.z()));if(!unsafe.isEmpty())throw new IllegalStateException(unsafe);LevelChunk chunk=level.getChunkSource().getChunkNow(key.x(),key.z());if(chunk==null||chunk.getPersistedStatus()!=ChunkStatus.FULL)throw new IllegalStateException("native FULL residency lost");if(!ExistingDestination.hasTerrain(chunk))throw new EmptySourceColumn();return PreviewPackets.encode(new ClientboundLevelChunkWithLightPacket(chunk,level.getChunkSource().getLightEngine(),null,null),level.registryAccess());}
  public boolean equivalent(byte[] a,byte[] b){return PreviewPackets.visualEquivalent(a,b,level.registryAccess());}
  public void release(PreviewPool.Key key){if(held.remove(key))level.getChunkSource().removeTicketWithRadius(TYPE.get(),new ChunkPos(key.x(),key.z()),0);}
 }

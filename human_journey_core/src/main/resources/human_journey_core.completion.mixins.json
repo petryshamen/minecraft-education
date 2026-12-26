@@ -12,7 +12,8 @@
     "CompletionLevelChunkMixin",
     "CompletionCacheMixin",
     "CompletionTaskMixin",
-    "CompletionHolderMixin"
+    "CompletionHolderMixin",
+    "CompletionFullMixin"
   ],
   "injectors": {
     "defaultRequire": 1

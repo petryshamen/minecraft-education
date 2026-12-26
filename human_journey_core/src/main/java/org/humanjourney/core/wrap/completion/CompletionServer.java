@@ -9,15 +9,16 @@ public final class CompletionServer{
  private static final net.minecraftforge.registries.DeferredRegister<TicketType> TYPES=net.minecraftforge.registries.DeferredRegister.create(net.minecraft.core.registries.Registries.TICKET_TYPE,"human_journey_core");
  private static final net.minecraftforge.registries.RegistryObject<TicketType> TYPE=TYPES.register("experimental_completion",()->new TicketType(0,false,TicketType.TicketUse.LOADING));
  private static MinecraftServer server;private static CompletionPolicy policy=CompletionPolicy.off(),pending;private static long tick;
- private static final LinkedHashMap<ChunkPos,Job> queued=new LinkedHashMap<>();private static volatile Job active;private static final Set<Job> RETIRING=ConcurrentHashMap.newKeySet();private static String last="OFF";private static long completed,rejected,suppressedTotal,writesTotal,changesTotal,seamChecksTotal;private static boolean halted;private static final LinkedHashMap<ChunkPos,Long> approachAttempts=new LinkedHashMap<>();
+ private static final LinkedHashMap<ChunkPos,Job> queued=new LinkedHashMap<>();private static volatile Job active;private static final Set<Job> RETIRING=ConcurrentHashMap.newKeySet();private static String last="OFF";private static long completed,rejected,suppressedTotal,writesTotal,changesTotal,seamChecksTotal;private static boolean halted;private static boolean unsafeLatched;private static final Set<Long> unsafeTargets=ConcurrentHashMap.newKeySet();private static long blockedTotal,concurrentTotal,postTotal;private static String mutationEvent="none";private static final LinkedHashMap<ChunkPos,Long> approachAttempts=new LinkedHashMap<>();
  private static String lastTarget="none",lastFailure="";private static long lastEstimate,lastChanges;private static Map<String,Integer> lastStages=Map.of();
  private static long attemptSequence;private static CompletionAttempt lastAttempt=CompletionAttempt.empty();
- private static final LinkedHashMap<Long,CompletionAttempt> attemptHistory=new LinkedHashMap<>();
+ private static final LinkedHashMap<Long,CompletionAttempt> attemptHistory=new LinkedHashMap<>();private static final LinkedHashMap<Long,String> mutationHistory=new LinkedHashMap<>();
  private static final ThreadLocal<Job> OWNED=new ThreadLocal<>();
  private static final ThreadLocal<Job> DECORATION=new ThreadLocal<>();
  private static final class Job{
   final long id=++attemptSequence;final long inputLimit=CompletionPolicy.MAX_INPUT,estimateLimit=CompletionPolicy.MAX_ESTIMATE;volatile int records;volatile boolean proofPassed;String phase="QUEUED",failure="";
   final Set<ChunkPos> ownedTickets=new LinkedHashSet<>();final ServerLevel level;final ChunkPos target;final List<ChunkPos> footprint;final Set<Long> approved;final List<CompletableFuture<String>> listeners=new ArrayList<>();
+  final AtomicInteger blocked=new AtomicInteger(),concurrent=new AtomicInteger(),post=new AtomicInteger();volatile boolean unsafe;String mutation="none";
   final AtomicInteger seamChecks=new AtomicInteger(),decorations=new AtomicInteger(),writes=new AtomicInteger(),changes=new AtomicInteger();final Map<String,Integer> stages=new ConcurrentHashMap<>();
   CompletableFuture<ChunkResult<LevelChunk>> promotion;ChunkHolder promotionHolder;boolean promoting,nativeScheduled;final Map<ChunkHolder,CompletableFuture<ChunkResult<LevelChunk>>> dependencyPromotions=new LinkedHashMap<>();
   CompletableFuture<String> proof;CompletableFuture<ChunkResult<ChunkAccess>> nativeFuture;long began=System.nanoTime(),ticketAt;volatile long input,estimate;boolean ticket,stalled,done;long releaseAt;String result="";volatile boolean nativeStarted;volatile String violation="";
@@ -32,8 +33,8 @@ public final class CompletionServer{
   public CompletableFuture<Void> reload(PreparationBarrier barrier,ResourceManager manager,Executor background,Executor game){MinecraftServer owner=server;return CompletableFuture.supplyAsync(()->read(manager),background).thenCompose(barrier::wait).thenAcceptAsync(p->{if(server==owner&&owner!=null)pending=p;},game);}
  }
  public static void start(MinecraftServer s){close();server=s;policy=read(s.getResourceManager());last=policy.enabled()?"WAITING_FOR_PREVIEW":"OFF";}
- private static boolean hooksReady(){return CompletionSource.class.isAssignableFrom(ServerChunkCache.class)&&CompletionHooks.Step.class.isAssignableFrom(ChunkStep.class)&&CompletionHooks.Decoration.class.isAssignableFrom(ChunkGenerator.class)&&CompletionHooks.Region.class.isAssignableFrom(WorldGenRegion.class)&&CompletionHooks.Cache.class.isAssignableFrom(net.minecraft.util.StaticCache2D.class)&&CompletionHooks.Task.class.isAssignableFrom(ChunkGenerationTask.class)&&CompletionHooks.Holder.class.isAssignableFrom(GenerationChunkHolder.class);}
- public static boolean enabled(){return server!=null&&pending==null&&!halted&&RETIRING.isEmpty()&&hooksReady()&&CompletionPolicy.eligible(policy,PreviewServer.enabledForCompletion(),WrapActivation.physicalSelected(),EarthProtection.ready());}
+ private static boolean hooksReady(){return CompletionHooks.Full.class.isAssignableFrom(ChunkStatusTasks.class)&&CompletionSource.class.isAssignableFrom(ServerChunkCache.class)&&CompletionHooks.Step.class.isAssignableFrom(ChunkStep.class)&&CompletionHooks.Decoration.class.isAssignableFrom(ChunkGenerator.class)&&CompletionHooks.Region.class.isAssignableFrom(WorldGenRegion.class)&&CompletionHooks.Cache.class.isAssignableFrom(net.minecraft.util.StaticCache2D.class)&&CompletionHooks.Task.class.isAssignableFrom(ChunkGenerationTask.class)&&CompletionHooks.Holder.class.isAssignableFrom(GenerationChunkHolder.class);}
+ public static boolean enabled(){return !unsafeLatched&&server!=null&&pending==null&&!halted&&RETIRING.isEmpty()&&hooksReady()&&CompletionPolicy.eligible(policy,PreviewServer.enabledForCompletion(),WrapActivation.physicalSelected(),EarthProtection.ready());}
  public static boolean waiting(ChunkPos p){return active!=null&&active.target.equals(p)||queued.containsKey(p);}
  public static boolean busy(){return active!=null;}
  public static boolean accepts( ServerLevel l){return enabled()&&l==server.overworld();}
@@ -45,6 +46,7 @@ public final class CompletionServer{
  }
  public static CompletableFuture<String> request(ServerLevel l,ChunkPos target){
   if(!l.getServer().isSameThread()){var out=new CompletableFuture<String>();l.getServer().execute(()->{var in=request(l,target);out.whenComplete((v,e)->{if(out.isCancelled())in.cancel(false);});in.whenComplete((v,e)->{if(e!=null)out.completeExceptionally(e);else out.complete(v);});});return out;}
+  if(unsafeLatched)return CompletableFuture.completedFuture("COMPLETION_UNSAFE_HALTED: native mutation refused; inspect diagnostics and restore test backup if needed");
   if(!accepts(l))return CompletableFuture.completedFuture("EXPERIMENT_DISABLED_OR_PREVIEW_NOT_ACTIVE");
   Job j=active!=null&&active.target.equals(target)?active:queued.get(target);
   if(j==null){if(queued.size()>=CompletionPolicy.MAX_QUEUE)return CompletableFuture.completedFuture("COMPLETION_QUEUE_BUDGET");
@@ -81,6 +83,7 @@ public final class CompletionServer{
   if(!enabled()&&active==null){failQueued("EXPERIMENT_DISABLED");return;}
   if(active==null&&!queued.isEmpty()){active=queued.values().iterator().next();queued.remove(active.target);active.began=System.nanoTime();lastTarget=active.target.toString();lastFailure="";remember(active,"PROVING","");active.proof=prove(active);last="PROVING "+active.target;}
   Job j=active;if(j==null)return;
+  if(j.unsafe&&!unsafeLatched){unsafeLatched=true;halted=true;unsafeTargets.add(j.target.toLong());failQueued("COMPLETION_UNSAFE_HALTED");}
   if(j.done){if(tick>=j.releaseAt)release(j);return;}
   try{
    if(!j.proof.isDone()){if(age(j)>30_000)finish(j,"PROOF_TIMEOUT");return;}
@@ -127,12 +130,15 @@ public final class CompletionServer{
   }
  }
  private static long age(Job j){return (System.nanoTime()-j.began)/1000000;}
+ private static String mutationSummary(Job j){return "native_writes_blocked="+j.blocked+" concurrent_runtime_changes="+j.concurrent+" postprocess_changes="+j.post+" last_mutation={"+j.mutation+"}";}
+ private static String mutationSummary(long id){if(active!=null&&active.id==id)return mutationSummary(active);return mutationHistory.getOrDefault(id,"mutation_detail=none");}
  private static void finish(Job j,String error){
+  if(j.unsafe){unsafeLatched=true;halted=true;unsafeTargets.add(j.target.toLong());if(error.isEmpty())error="COMPLETION_UNSAFE_MUTATION "+j.violation;failQueued("COMPLETION_UNSAFE_HALTED");}
   if(j.promotion!=null&&!j.promotion.isDone()&&!j.nativeScheduled)j.dependencyPromotions.put(j.promotionHolder,j.promotion);
   remember(j,error.isEmpty()?"COMPLETED":"REJECTED",error);
   lastTarget=j.target.toString();lastFailure=error;lastEstimate=j.estimate;lastChanges=j.changes.get();lastStages=Map.copyOf(j.stages);
-  last=(error.isEmpty()?"COMPLETED":"REJECTED")+" attempt="+j.id+" target="+j.target+" reason="+error+" elapsed_ms="+age(j)+" decoration_calls_suppressed="+j.decorations+" worldgen_block_writes="+j.writes+" observed_block_state_changes="+j.changes+" stages="+j.stages+" footprint="+j.footprint.size()+" records="+j.records+"/"+j.footprint.size()+" input_bytes="+j.input+" input_limit="+j.inputLimit+" estimated_bytes="+j.estimate+" estimate_limit="+j.estimateLimit;
-  seamChecksTotal+=j.seamChecks.get();suppressedTotal+=j.decorations.get();writesTotal+=j.writes.get();changesTotal+=j.changes.get();if(!error.isEmpty())rejected++;log(last);
+  last=(error.isEmpty()?"COMPLETED":"REJECTED")+" attempt="+j.id+" target="+j.target+" reason="+error+" elapsed_ms="+age(j)+" decoration_calls_suppressed="+j.decorations+" worldgen_block_writes="+j.writes+" observed_block_state_changes="+j.changes+" native_writes_blocked="+j.blocked+" concurrent_runtime_changes="+j.concurrent+" postprocess_changes="+j.post+" last_mutation={"+j.mutation+"} stages="+j.stages+" footprint="+j.footprint.size()+" records="+j.records+"/"+j.footprint.size()+" input_bytes="+j.input+" input_limit="+j.inputLimit+" estimated_bytes="+j.estimate+" estimate_limit="+j.estimateLimit;
+  blockedTotal+=j.blocked.get();concurrentTotal+=j.concurrent.get();postTotal+=j.post.get();mutationEvent=j.mutation;seamChecksTotal+=j.seamChecks.get();suppressedTotal+=j.decorations.get();writesTotal+=j.writes.get();changesTotal+=j.changes.get();if(!error.isEmpty())rejected++;log(last);
   // Complete observers before releasing the owned ticket, allowing preview handoff on this tick.
   for(var f:List.copyOf(j.listeners))if(!f.isDone())f.complete(error);
   j.done=true;j.result=error;
@@ -152,25 +158,25 @@ public final class CompletionServer{
   j.dependencyPromotions.clear();
  }
  private static void failQueued(String reason){for(var j:queued.values()){remember(j,"CANCELLED",reason);for(var f:j.listeners)if(!f.isDone())f.complete(reason);}queued.clear();}
- public static void close(){failQueued("SERVER_STOP");Job j=active;if(j!=null){settleDependencyPromotions(j,true);if(j.promotion!=null&&!j.promotion.isDone()&&!j.nativeScheduled)j.promotion.complete(ChunkResult.error("SERVER_STOP"));for(var f:j.listeners)if(!f.isDone())f.complete("SERVER_STOP");if(j.nativeScheduled&&(j.nativeFuture==null||!j.nativeFuture.isDone())){RETIRING.add(j);if(j.nativeFuture!=null)j.nativeFuture.whenComplete((v,e)->RETIRING.remove(j));}if(j.ticket)for(var anchor:j.ownedTickets)j.level.getChunkSource().removeTicketWithRadius(TYPE.get(),anchor,0);j.ownedTickets.clear();}active=null;server=null;policy=CompletionPolicy.off();pending=null;tick=completed=rejected=suppressedTotal=writesTotal=changesTotal=seamChecksTotal=0;halted=false;approachAttempts.clear();last="OFF";lastTarget="none";lastFailure="";lastEstimate=lastChanges=0;lastStages=Map.of();attemptSequence=0;attemptHistory.clear();lastAttempt=CompletionAttempt.empty();}
+ public static void close(){failQueued("SERVER_STOP");Job j=active;if(j!=null){settleDependencyPromotions(j,true);if(j.promotion!=null&&!j.promotion.isDone()&&!j.nativeScheduled)j.promotion.complete(ChunkResult.error("SERVER_STOP"));for(var f:j.listeners)if(!f.isDone())f.complete("SERVER_STOP");if(j.nativeScheduled&&(j.nativeFuture==null||!j.nativeFuture.isDone())){RETIRING.add(j);if(j.nativeFuture!=null)j.nativeFuture.whenComplete((v,e)->RETIRING.remove(j));}if(j.ticket)for(var anchor:j.ownedTickets)j.level.getChunkSource().removeTicketWithRadius(TYPE.get(),anchor,0);j.ownedTickets.clear();}active=null;server=null;unsafeLatched=false;unsafeTargets.clear();blockedTotal=concurrentTotal=postTotal=0;mutationEvent="none";policy=CompletionPolicy.off();pending=null;tick=completed=rejected=suppressedTotal=writesTotal=changesTotal=seamChecksTotal=0;halted=false;approachAttempts.clear();last="OFF";lastTarget="none";lastFailure="";lastEstimate=lastChanges=0;lastStages=Map.of();attemptSequence=0;attemptHistory.clear();mutationHistory.clear();lastAttempt=CompletionAttempt.empty();}
  private static void log(String text){com.mojang.logging.LogUtils.getLogger().info("[HJ experimental completion] {}",text);}
  private static CompletionAttempt snapshot(Job j){synchronized(j){return new CompletionAttempt(j.id,j.target.toString(),j.phase,j.input,j.estimate,j.inputLimit,j.estimateLimit,j.records,j.footprint.size(),j.proofPassed,j.violation.isEmpty()?j.failure:j.violation,j.stages,j.changes.get());}}
  private static void retain(CompletionAttempt a){attemptHistory.remove(a.id());attemptHistory.put(a.id(),a);while(attemptHistory.size()>32)attemptHistory.remove(attemptHistory.keySet().iterator().next());lastAttempt=a;}
- private static void remember(Job j,String phase,String failure){j.phase=phase;j.failure=failure;retain(snapshot(j));}
+ private static void remember(Job j,String phase,String failure){j.phase=phase;j.failure=failure;mutationHistory.put(j.id,mutationSummary(j));while(mutationHistory.size()>32)mutationHistory.remove(mutationHistory.keySet().iterator().next());retain(snapshot(j));}
  public record Status(boolean enabled,boolean hooksReady,String activeTarget,int queued,long completed,long rejected,String lastTarget,String lastFailure,long estimatedBytes,Map<String,Integer> stages,long observedChanges,CompletionAttempt attempt){
   public Status(boolean enabled,boolean hooksReady,String activeTarget,int queued,long completed,long rejected,String lastTarget,String lastFailure,long estimatedBytes,Map<String,Integer> stages,long observedChanges){this(enabled,hooksReady,activeTarget,queued,completed,rejected,lastTarget,lastFailure,estimatedBytes,stages,observedChanges,null);}
   public Status{stages=Map.copyOf(stages);}
   public String describe(){String header="Completion: enabled="+enabled+" hooks_ready="+hooksReady+" active="+activeTarget+" queue="+queued+"/"+CompletionPolicy.MAX_QUEUE+" completed="+completed+" rejected="+rejected;
-   return header+"\n"+(attempt!=null?attempt.describe():"last_target="+lastTarget+" last_failure="+(lastFailure.isEmpty()?"none":lastFailure)+"\nestimated_memory="+estimatedBytes+" / "+CompletionPolicy.MAX_ESTIMATE+" bytes (288 MiB limit; estimate, not peak RAM)\nnative_stages="+new TreeMap<>(stages)+" observed_block_changes="+observedChanges);}
+   return header+"\n"+(attempt!=null?attempt.describe():"last_target="+lastTarget+" last_failure="+(lastFailure.isEmpty()?"none":lastFailure)+"\nestimated_memory="+estimatedBytes+" / "+CompletionPolicy.MAX_ESTIMATE+" bytes (352 MiB limit; estimate, not peak RAM)\nnative_stages="+new TreeMap<>(stages)+" observed_block_changes="+observedChanges)+(attempt==null?"":"\n"+mutationSummary(attempt.id()));}
  }
  public static Status status(){Job j=active;var a=j==null?lastAttempt:snapshot(j);return new Status(enabled(),hooksReady(),j==null?"none":j.target.toString(),queued.size(),completed,rejected,a.target(),a.failure(),a.estimatedBytes(),a.stages(),a.changes(),a);}
  public static String attemptStatus(ChunkPos target){
-  if(active!=null&&active.target.equals(target))return snapshot(active).describe();
-  var pending=queued.get(target);if(pending!=null)return snapshot(pending).describe();
+  if(active!=null&&active.target.equals(target))return snapshot(active).describe()+"\n"+mutationSummary(active.id);
+  var pending=queued.get(target);if(pending!=null)return snapshot(pending).describe()+"\n"+mutationSummary(pending.id);
   CompletionAttempt found=null;for(var a:attemptHistory.values())if(a.target().equals(target.toString()))found=a;
-  return found==null?"NO_RECORDED_ATTEMPT target="+target+" (history retains 32 attempts per session)":found.describe();
+  return found==null?"NO_RECORDED_ATTEMPT target="+target+" (history retains 32 attempts per session)":found.describe()+"\n"+mutationSummary(found.id());
  }
- public static String diagnostics(){return "completion_enabled="+enabled()+" hooks_ready="+hooksReady()+" retiring="+RETIRING.size()+" policy="+policy+" world_data_modifying=true cross_seam_dependencies=SCOPED_CANONICAL_CACHE queued="+queued.size()+"/8 active="+(active==null?"none":active.target)+" approach_seeds="+approachAttempts.size()+" owned_tickets="+(active==null?0:active.ownedTickets.size())+" decoration_calls_suppressed="+suppressedTotal+" worldgen_block_writes="+writesTotal+" observed_block_state_changes="+changesTotal+" completed="+completed+" rejected="+rejected+" selected_attempt={"+status().attempt().describe()+"} last_finished_event={"+last+"} seam_context_checks="+seamChecksTotal+" retained_attempts="+attemptHistory.size()+"/32";}
+ public static String diagnostics(){return "completion_enabled="+enabled()+" hooks_ready="+hooksReady()+" retiring="+RETIRING.size()+" policy="+policy+" world_data_modifying=true unsafe_latched="+unsafeLatched+" native_writes_blocked="+blockedTotal+" concurrent_runtime_changes="+concurrentTotal+" postprocess_changes="+postTotal+" last_mutation={"+mutationEvent+"} cross_seam_dependencies=SCOPED_CANONICAL_CACHE queued="+queued.size()+"/8 active="+(active==null?"none":active.target)+" approach_seeds="+approachAttempts.size()+" owned_tickets="+(active==null?0:active.ownedTickets.size())+" decoration_calls_suppressed="+suppressedTotal+" worldgen_block_writes="+writesTotal+" observed_block_state_changes="+changesTotal+" completed="+completed+" rejected="+rejected+" selected_attempt={"+status().attempt().describe()+"} last_finished_event={"+last+"} seam_context_checks="+seamChecksTotal+" retained_attempts="+attemptHistory.size()+"/32";}
  /** Native ticket propagation creates the two holder grids before promotion can acquire them. */
  public static CompletableFuture<ChunkResult<LevelChunk>> deferPromotion(ServerLevel level,ChunkHolder holder){
   Job j=active;if(j==null||j.done||!j.nativeStarted||!j.proofPassed||j.level!=level||!CompletionPlan.crosses(j.target)||!j.ownedTickets.contains(holder.getPos()))return null;
@@ -228,10 +234,34 @@ public final class CompletionServer{
   j.decorations.incrementAndGet();return true;
  }
  public static void worldgenWrite(ServerLevel level,net.minecraft.core.BlockPos pos){Job j=DECORATION.get();if(j!=null&&j.level==level){j.writes.incrementAndGet();j.violation="UNEXPECTED_WORLDGEN_BLOCK_WRITE "+pos;}}
- public static void observeStateChange(ChunkAccess c,net.minecraft.core.BlockPos pos,net.minecraft.world.level.block.state.BlockState old,net.minecraft.world.level.block.state.BlockState next){
-  if(old==null||old.equals(next))return;Job j=OWNED.get();
-  if(c instanceof LevelChunk full){j=active;if(j==null||full.getLevel()!=j.level)return;}
-  if(j!=null&&j.nativeStarted&&!j.done&&j.approved.contains(c.getPos().toLong())){j.changes.incrementAndGet();j.violation="OBSERVED_BLOCK_STATE_CHANGE "+pos+" "+old+" -> "+next;}
+ /** The FULL conversion schedules its callback after ChunkStep.apply returns. Carry ownership explicitly. */
+ public static Object nativeToken(){return OWNED.get();}
+ public static <T>T inNativeScope(Object token,java.util.function.Supplier<T> action){
+  if(!(token instanceof Job j))return action.get();
+  Job previous=OWNED.get();OWNED.set(j);
+  try{return action.get();}finally{if(previous==null)OWNED.remove();else OWNED.set(previous);}
+ }
+ public static String previewFailure(ChunkPos p){return unsafeTargets.contains(p.toLong())?"COMPLETION_UNSAFE_TARGET: "+p+"; no new preview proof":"";}
+ public static boolean refuseNativeWrite(ChunkAccess c,net.minecraft.core.BlockPos requested,net.minecraft.world.level.block.state.BlockState next){
+  Job j=OWNED.get();if(j==null||!j.nativeStarted||j.done)return false;
+  if(requested.getY()<c.getMinY()||requested.getY()>=c.getMaxY())return false;
+  var canonical=CompletionMutation.canonical(c.getPos(),requested);var before=c.getBlockState(canonical);
+  if(before.equals(next))return false;
+  j.blocked.incrementAndGet();j.unsafe=true;unsafeTargets.add(j.target.toLong());
+  String event="NATIVE_WRITE_REFUSED owner="+c.getPos()+" requested="+requested.immutable()+" canonical="+canonical+" "+before+" -> "+next;
+  j.mutation=event;if(j.violation.isEmpty())j.violation=event;return true;
+ }
+ /** Called exactly at section storage, not at method return or from the requested state. */
+ public static void observeStorageChange(ChunkAccess c,net.minecraft.core.BlockPos requested,net.minecraft.core.BlockPos canonical,net.minecraft.world.level.block.state.BlockState old,net.minecraft.world.level.block.state.BlockState actual){
+  if(old==null||old.equals(actual))return;
+  Job owned=OWNED.get(),j=owned;
+  if(j==null&&c instanceof LevelChunk full){j=active;if(j==null||full.getLevel()!=j.level||!j.approved.contains(c.getPos().toLong()))return;}
+  if(j==null||j.done)return;
+  String origin=owned!=null?"NATIVE_OWNED":CompletionMutation.origin(StackWalker.getInstance().walk(frames->frames.limit(32).map(x->x.getClassName()+"."+x.getMethodName()).toList()));
+  String event=origin+" owner="+c.getPos()+" requested="+requested.immutable()+" canonical="+canonical+" "+old+" -> "+actual;
+  j.mutation=event;
+  if(owned!=null){j.changes.incrementAndGet();j.unsafe=true;unsafeTargets.add(j.target.toLong());if(j.violation.isEmpty())j.violation="OBSERVED_NATIVE_BLOCK_STATE_CHANGE "+event;}
+  else {j.concurrent.incrementAndGet();if(origin.equals("RUNTIME_POSTPROCESS"))j.post.incrementAndGet();}
  }
  private CompletionServer(){}
 }
