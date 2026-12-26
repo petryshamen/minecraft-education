@@ -227,7 +227,7 @@ resource-deferred. Use view 4 for the first multi-player test. No native concurr
 one active completion and eight admitted native jobs remain the hard limits.
 
 Queue capacity, disk-proof pressure, dependency-busy and heap-headroom failures are temporary.
-They retry after 20..160 ticks of bounded backoff. Missing, corrupt, invalid, unsupported and unsafe
+They retry after 20..160 ticks of bounded backoff; heap-pressure delays also pause new submissions globally for 100 ticks while ready snapshots continue refreshing. Missing, corrupt, invalid, unsupported and unsafe
 data remains blocked. Native timeout/unsafe latches retain their 0.22.2 behaviour; retries never bypass them.
 A prefetch-only success does not keep a native lease or serialized snapshot indefinitely. When it
 becomes visible it receives a fresh FULL proof, then uses normal preview delivery. Ready visible

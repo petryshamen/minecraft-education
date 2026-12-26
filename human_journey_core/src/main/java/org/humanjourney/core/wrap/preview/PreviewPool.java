@@ -11,7 +11,7 @@ public final class PreviewPool implements AutoCloseable{
   public boolean temporary(){return !delayReason.isEmpty();}
   public boolean ready(){return ticket&&failure.isEmpty()&&data!=null;}
  }
- private final Backend backend;private final Map<Key,Entry> entries=new LinkedHashMap<>();private long bytes;private long sequence;private int turn,ownerCount=1;private int demanded;
+ private final Backend backend;private final Map<Key,Entry> entries=new LinkedHashMap<>();private long bytes;private long sequence;private int turn,ownerCount=1;private int demanded;private long resourceUntil;
  public PreviewPool(Backend backend){this.backend=backend;}
  public Entry get(Key k){return entries.get(k);}public int size(){return entries.size();}public long bytes(){return bytes;}public int tickets(){return (int)entries.values().stream().filter(e->e.ticket).count();}
  public int deferredCount(){return (int)entries.values().stream().filter(Entry::deferred).count()+Math.max(0,demanded-entries.size());}
@@ -42,6 +42,7 @@ public final class PreviewPool implements AutoCloseable{
   }
  }
  private Entry next(long now){
+  if(now<resourceUntil)return null;
   var candidates=entries.values().stream().filter(e->e.failure.isEmpty()&&e.proof==null&&!e.prepared&&now>=e.nextProof).toList();
   if(candidates.isEmpty())return null;
   for(int d=0;d<ownerCount;d++){int owner=(turn+d)%ownerCount;var chosen=candidates.stream().filter(e->e.owners.contains(owner)).min(Comparator.comparingInt((Entry e)->e.priority).thenComparingInt(e->e.key.x()).thenComparingInt(e->e.key.z()));if(chosen.isPresent()){turn=(owner+1)%ownerCount;return chosen.get();}}
@@ -75,7 +76,7 @@ public final class PreviewPool implements AutoCloseable{
    }catch(Exception error){refreshFailure(e,"SNAPSHOT_FAILED:"+error.getClass().getSimpleName(),now);}
   }
  }
- private void defer(Entry e,String reason,long now){e.delayReason=reason;e.delays++;e.nextProof=now+Math.min(200,20L<<Math.min(3,e.delays-1));e.proof=null;e.prepared=false;}
+ private void defer(Entry e,String reason,long now){if(reason.startsWith("COMPLETION_HEAP_HEADROOM"))resourceUntil=Math.max(resourceUntil,now+100);e.delayReason=reason;e.delays++;e.nextProof=now+Math.min(200,20L<<Math.min(3,e.delays-1));e.proof=null;e.prepared=false;}
  private void refreshFailure(Entry e,String reason,long now){if(e.data==null){fail(e,reason);return;}if(e.refreshError.isEmpty())e.staleSince=now;e.refreshError=reason+"_RETAINED";e.lastRefreshFailure=e.refreshError;e.refreshFailures++;e.consecutiveFailures++;e.nextSnapshot=now+Math.min(200,40L<<Math.min(3,e.consecutiveFailures-1));}
  private void fail(Entry e,String reason){e.failure=reason;e.delayReason="";if(e.ticket){backend.release(e.key);e.ticket=false;}if(e.data!=null){bytes-=e.data.length;e.data=null;}}
  private void remove(Key key){var e=entries.remove(key);if(e.proof!=null)e.proof.cancel(false);if(e.ticket)backend.release(key);if(e.data!=null)bytes-=e.data.length;}
