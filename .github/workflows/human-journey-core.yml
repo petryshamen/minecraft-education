@@ -1,7 +1,7 @@
 name: Build Human Journey Core
 on:
   push:
-    paths: ['human_journey_core/**', '.github/workflows/human-journey-core.yml']
+    paths: ['human_journey_core/**', '!human_journey_core/releases/**', '.github/workflows/human-journey-core.yml']
   workflow_dispatch:
 concurrency:
   group: core-preview-${{ github.ref }}
