@@ -19,7 +19,7 @@ public final class PreviewClient{
  public static void register(){
   if(Boolean.getBoolean("humanjourney.previewClientSmoke"))com.mojang.logging.LogUtils.getLogger().info("PREVIEW_CLIENT_REGISTERED activation=datapack-only");
   PreviewNetwork.receiver(PreviewClient::plan,PreviewClient::part);
-  if(Boolean.getBoolean("humanjourney.previewClientSmoke"))TickEvent.RenderTickEvent.Post.BUS.addListener(e->PreviewClientSmoke.tick());
+  if(Boolean.getBoolean("humanjourney.previewClientSmoke"))TickEvent.RenderTickEvent.Post.BUS.addListener(e->{if(Boolean.getBoolean("humanjourney.previewPerf"))PreviewPerformanceSmoke.tick();else PreviewClientSmoke.tick();});
   TickEvent.ClientTickEvent.Post.BUS.addListener(e->maintenance());
  }
  private static String support(){
@@ -54,7 +54,7 @@ public final class PreviewClient{
    receivingTransfer=p.transfer();receivedFragments=p.index()+1;
    if(p.index()==0||p.index()==p.count()-1||ticks-progressReportAt>=20){progressReportAt=ticks;report(lastAck,true,"");}
    byte[] data=assembly.accept(p.transfer(),p.index(),p.count(),p.length(),p.data());if(data==null)return;
-   var nativePacket=PreviewPackets.decode(data,owner.registryAccess());
+   long decodeAt=System.nanoTime();var nativePacket=PreviewPackets.decode(data,owner.registryAccess());PreviewMetrics.elapsed(PreviewMetrics.Phase.DECODE,decodeAt);long installAt=System.nanoTime();
    if(nativePacket.getX()!=cell.canonicalX()||nativePacket.getZ()!=cell.z())throw new IllegalArgumentException("canonical packet mismatch");
    long key=ChunkPos.asLong(cell.aliasX(),cell.z());var old=CACHE.get(key);
    if(old!=null&&old.revision>=p.revision()){duplicateDeliveries++;lastAck=p.transfer();report(lastAck,true,"");return;}
@@ -65,7 +65,7 @@ public final class PreviewClient{
    try{chunk.replaceWithPacketData(read,nativePacket.getChunkData().getHeightmaps(),consumer->{});}finally{read.release();}
    var light=PreviewLightSnapshot.decode(nativePacket.getLightData(),owner.getLightEngine().getMinLightSection(),owner.getLightEngine().getLightSectionCount());
    var entry=new Entry(chunk,data.length,p.revision(),light);bytes=next;CACHE.put(key,entry);
-   invalidate(key);Minecraft.getInstance().levelRenderer.onChunkReadyToRender(chunk.getPos());if(old!=null)refreshInstalls++;event((old==null?"INSTALL:":"REFRESH:")+cell.aliasX()+","+cell.z()+" rev="+p.revision());lastAck=p.transfer();report(lastAck,true,"");
+   PreviewMetrics.elapsed(PreviewMetrics.Phase.INSTALL,installAt);invalidate(key);Minecraft.getInstance().levelRenderer.onChunkReadyToRender(chunk.getPos());if(old!=null)refreshInstalls++;event((old==null?"INSTALL:":"REFRESH:")+cell.aliasX()+","+cell.z()+" rev="+p.revision());lastAck=p.transfer();report(lastAck,true,"");
   }catch(Exception error){assembly.clear();rejectedTransfer=p.transfer();refreshFailures++;String detail=error instanceof IllegalArgumentException&&error.getMessage()!=null?error.getMessage():error.getClass().getSimpleName();String reason="SNAPSHOT_REJECTED:"+detail.substring(0,Math.min(90,detail.length()));event(reason+"_CACHED_RETAINED");report(lastAck,true,reason);}
  }
  public static LevelChunk renderChunk(int x,int z){if(owner==null||owner!=Minecraft.getInstance().level)return null;var e=CACHE.get(ChunkPos.asLong(x,z));if(e==null||!e.lit)return null;LOOKUPS.incrementAndGet();return e.chunk;}

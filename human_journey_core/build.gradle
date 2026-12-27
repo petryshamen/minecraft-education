@@ -169,7 +169,7 @@ minecraft.runs {
   args '--quickPlaySingleplayer', 'preview-fixture', '--mixin', 'human_journey_core.water.mixins.json', '--mixin', 'human_journey_core.fishing.mixins.json', '--mixin', 'human_journey_core.economy.mixins.json', '--mixin', 'human_journey_core.juice.mixins.json', '--mixin', 'human_journey_core.xaero.mixins.json', '--mixin', 'human_journey_core.advancements.mixins.json', '--mixin', 'human_journey_core.wrap.mixins.json', '--mixin', 'human_journey_core.preview.mixins.json', '--mixin', 'human_journey_core.completion.mixins.json'
  }
 }
-tasks.named('jar') { exclude 'org/humanjourney/core/wrap/preview/client/PreviewClientSmoke*' }
+tasks.named('jar') { exclude 'org/humanjourney/core/wrap/preview/client/PreviewClientSmoke*', 'org/humanjourney/core/wrap/preview/client/PreviewPerformanceSmoke*' }
 
 
 // Small offline diagnostic helper, excluded from the runtime mod and never starts a world.

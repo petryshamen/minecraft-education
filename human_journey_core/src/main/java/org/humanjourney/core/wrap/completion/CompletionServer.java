@@ -21,7 +21,7 @@ public final class CompletionServer{
   final AtomicInteger blocked=new AtomicInteger(),concurrent=new AtomicInteger(),post=new AtomicInteger();volatile boolean unsafe;String mutation="none";
   final AtomicInteger seamChecks=new AtomicInteger(),decorations=new AtomicInteger(),writes=new AtomicInteger(),changes=new AtomicInteger();final Map<String,Integer> stages=new ConcurrentHashMap<>();
   CompletableFuture<ChunkResult<LevelChunk>> promotion;ChunkHolder promotionHolder;boolean promoting,nativeScheduled;final Map<ChunkHolder,CompletableFuture<ChunkResult<LevelChunk>>> dependencyPromotions=new LinkedHashMap<>();
-  CompletableFuture<String> proof;CompletableFuture<ChunkResult<ChunkAccess>> nativeFuture;long began=System.nanoTime(),ticketAt;volatile long input,estimate;boolean ticket,stalled,done;long releaseAt;String result="";volatile boolean nativeStarted;volatile String violation="";
+  CompletableFuture<String> proof;CompletableFuture<ChunkResult<ChunkAccess>> nativeFuture;final long queuedAt=System.nanoTime();long nativeAt;long began=System.nanoTime(),ticketAt;volatile long input,estimate;boolean ticket,stalled,done;long releaseAt;String result="";volatile boolean nativeStarted;volatile String violation="";
   Job(ServerLevel l,ChunkPos p){level=l;target=p;footprint=CompletionPlan.footprint(p);approved=footprint.stream().map(ChunkPos::toLong).collect(java.util.stream.Collectors.toUnmodifiableSet());}
  }
  public static void register(net.minecraftforge.eventbus.api.bus.BusGroup group){TYPES.register(group);}
@@ -64,15 +64,16 @@ public final class CompletionServer{
   CompletableFuture<String> chain=CompletableFuture.completedFuture("");
   for(var pos:job.footprint)chain=chain.thenComposeAsync(error->{
    if(!error.isEmpty()||job!=active||job.cancelled)return CompletableFuture.completedFuture(error.isEmpty()?"CANCELLED_BEFORE_NATIVE":error);
-   return CompletionProofs.read(job.level,pos,()->access.hjEarth$read(pos).orTimeout(10,TimeUnit.SECONDS).handle((tag,e)->{
+   return CompletionProofs.read(job.level,pos,()->{long ioAt=System.nanoTime();return access.hjEarth$read(pos).orTimeout(10,TimeUnit.SECONDS).handle((tag,e)->{
+    org.humanjourney.core.wrap.preview.PreviewMetrics.elapsed(org.humanjourney.core.wrap.preview.PreviewMetrics.Phase.DISK_DFU,ioAt);
     if(e!=null)return new RecordProofCache.Value(false,0,0,"READ_FAILED "+pos+" "+e.getClass().getSimpleName());
     if(tag==null||tag.isEmpty())return new RecordProofCache.Value(false,0,0,CompletionDiskFailure.emptyNativeRead(job.level.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).resolve("region"),pos));
     var validation=EarthProtection.validate(tag.get(),pos,ChunkStatus.CARVERS);
     if(!validation.valid())return new RecordProofCache.Value(false,0,0,"UNSUPPORTED_OR_INVALID "+pos+" "+validation);
     var value=tag.get();long bytes=value.sizeInBytes(),estimate=bytes*4L+value.getListOrEmpty("sections").size()*12288L;
-    try{CompletionRecords.validate(job.level,value);}catch(Exception ex){return new RecordProofCache.Value(true,bytes,estimate,"INVALID_PALETTE_OR_SECTIONS "+pos+" "+ex.getMessage());}
-    return new RecordProofCache.Value(true,bytes,estimate,"");
-   })).thenApply(value->{
+    long validateAt=System.nanoTime();try{CompletionRecords.validate(job.level,value);}catch(Exception ex){return new RecordProofCache.Value(true,bytes,estimate,"INVALID_PALETTE_OR_SECTIONS "+pos+" "+ex.getMessage());}
+    org.humanjourney.core.wrap.preview.PreviewMetrics.elapsed(org.humanjourney.core.wrap.preview.PreviewMetrics.Phase.VALIDATION,validateAt);return new RecordProofCache.Value(true,bytes,estimate,"");
+   });}).thenApply(value->{
     if(value.accounted()){synchronized(job){job.input+=value.bytes();job.estimate+=value.estimated();job.records++;}
      String budget=CompletionPolicy.budgetFailure(job.input,job.estimate);
      if(!budget.isEmpty())return budget+" attempt="+job.id+" target="+job.target+" records="+job.records+"/"+job.footprint.size()+" input_bytes="+job.input+" input_limit="+job.inputLimit+" estimated_bytes="+job.estimate+" estimate_limit="+job.estimateLimit;
@@ -86,7 +87,7 @@ public final class CompletionServer{
   if(server!=current)return;tick++;
   if(pending!=null&&active==null){CompletionProofs.clear();failQueued("EXPERIMENT_RELOADED");policy=pending;pending=null;halted=false;last=policy.enabled()?"READY_EXPERIMENT_WORLD_MODIFYING":"OFF";}
   if(!enabled()&&active==null){failQueued("EXPERIMENT_DISABLED");return;}
-  if(active==null&&!queued.isEmpty()){active=queued.values().iterator().next();queued.remove(active.target);active.began=System.nanoTime();lastTarget=active.target.toString();lastFailure="";remember(active,"PROVING","");active.proof=prove(active);last="PROVING "+active.target;}
+  if(active==null&&!queued.isEmpty()){active=queued.values().iterator().next();queued.remove(active.target);org.humanjourney.core.wrap.preview.PreviewMetrics.elapsed(org.humanjourney.core.wrap.preview.PreviewMetrics.Phase.QUEUE,active.queuedAt);active.began=System.nanoTime();lastTarget=active.target.toString();lastFailure="";remember(active,"PROVING","");active.proof=prove(active);last="PROVING "+active.target;}
   Job j=active;if(j==null)return;
   if(j.unsafe&&!unsafeLatched){unsafeLatched=true;halted=true;unsafeTargets.add(j.target.toLong());failQueued("COMPLETION_UNSAFE_HALTED");}
   if(j.done){if(tick>=j.releaseAt)release(j);return;}
@@ -100,7 +101,7 @@ public final class CompletionServer{
     if(CompletionPlan.crosses(j.target)&&!((EarthAccess)j.level.getChunkSource().chunkMap).hjCompletion$idle(j.footprint)){finish(j,"NATIVE_DEPENDENCY_BUSY: existing generation task; retry after ordinary loading settles");return;}
     var heap=Runtime.getRuntime();String headroom=CompletionPolicy.runtimeFailure(j.estimate,heap.maxMemory(),heap.totalMemory()-heap.freeMemory());
     if(!headroom.isEmpty()){finish(j,headroom);return;}
-    j.nativeStarted=true;j.ticket=true;j.ticketAt=tick;
+    j.nativeAt=System.nanoTime();j.nativeStarted=true;j.ticket=true;j.ticketAt=tick;
     for(var anchor:CompletionPlan.anchors(j.target)){j.level.getChunkSource().addTicketWithRadius(TYPE.get(),anchor,0);j.ownedTickets.add(anchor);}
     remember(j,"LOADING_CANONICAL_HOLDERS","");return;
    }
@@ -138,6 +139,7 @@ public final class CompletionServer{
  private static String mutationSummary(Job j){return "native_writes_blocked="+j.blocked+" concurrent_runtime_changes="+j.concurrent+" postprocess_changes="+j.post+" last_mutation={"+j.mutation+"}";}
  private static String mutationSummary(long id){if(active!=null&&active.id==id)return mutationSummary(active);return mutationHistory.getOrDefault(id,"mutation_detail=none");}
  private static void finish(Job j,String error){
+  if(j.nativeAt>0)org.humanjourney.core.wrap.preview.PreviewMetrics.elapsed(org.humanjourney.core.wrap.preview.PreviewMetrics.Phase.NATIVE,j.nativeAt);
   if(j.unsafe){unsafeLatched=true;halted=true;unsafeTargets.add(j.target.toLong());if(error.isEmpty())error="COMPLETION_UNSAFE_MUTATION "+j.violation;failQueued("COMPLETION_UNSAFE_HALTED");}
   if(j.promotion!=null&&!j.promotion.isDone()&&!j.nativeScheduled)j.dependencyPromotions.put(j.promotionHolder,j.promotion);
   remember(j,error.isEmpty()?"COMPLETED":"REJECTED",error);

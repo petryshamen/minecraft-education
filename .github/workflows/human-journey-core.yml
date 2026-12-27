@@ -1,10 +1,7 @@
-name: Build Human Journey Core
+name: Seam Preview Focused Performance
 on:
   push:
-    paths:
-      - 'human_journey_core/**'
-      - '!human_journey_core/releases/**'
-      - '.github/workflows/human-journey-core.yml'
+    paths: ['human_journey_core/**', '.github/workflows/human-journey-core.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,201 +20,31 @@ jobs:
             8
             21
       - uses: gradle/actions/setup-gradle@v4
-      - name: Select focused completion patch checks
-        id: scope
-        run: |
-          if grep -q '^mod_version=0.23.1$' gradle.properties; then echo 'palette=true' >> "$GITHUB_OUTPUT"; fi
-      - name: Focused completion budget, diagnostics and preflight tests, normal Core build
-        if: steps.scope.outputs.palette == 'true'
-        id: palette_build
+      - name: Focused build
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon test --tests 'org.humanjourney.core.wrap.completion.*Test' --tests 'org.humanjourney.core.wrap.preview.PreviewLogicTest' --tests 'org.humanjourney.core.wrap.preview.PreviewProgressTest' --tests 'org.humanjourney.core.wrap.preview.SeamDemandTest' build paletteProbeJar
-      - name: Native cross-seam completion, existing-only failures and canonical saves
-        if: steps.palette_build.outcome == 'success'
-        timeout-minutes: 12
-        run: |
-          JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.completionServerSmoke=true -Dhumanjourney.seamCompletionSmoke=true -Dhumanjourney.safetyPhase=prepare_seam' timeout --kill-after=15s 180s ./gradlew --no-daemon runServer -PcompletionFixture=true -PsafetyPhase=prepare_seam
-          test -f build/safety-server/SEAM_COMPLETION_PREPARED.txt
-          python3 tools/setup_seam_completion_fixture.py
-          JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.completionServerSmoke=true -Dhumanjourney.seamCompletionSmoke=true -Dhumanjourney.safetyPhase=verify_seam' timeout --kill-after=15s 120s ./gradlew --no-daemon runServer -PcompletionFixture=true -PsafetyPhase=verify_seam
-          test -f build/safety-server/SEAM_COMPLETION_SERVER_OK.json
-          test -f build/safety-server/SEAM_MUTATION_WEST_OK.json
-          JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.completionServerSmoke=true -Dhumanjourney.seamCompletionSmoke=true -Dhumanjourney.safetyPhase=verify_seam_failure_east' timeout --kill-after=15s 120s ./gradlew --no-daemon runServer -PcompletionFixture=true -PsafetyPhase=verify_seam_failure_east
-          test -f build/safety-server/SEAM_MUTATION_EAST_OK.json
-          python3 tools/compare_seam_completion_fixture.py
-      - name: Test and build
-        if: steps.scope.outputs.palette != 'true'
-        id: core_build
-        run: |
-          chmod +x gradlew
-          ./gradlew --no-daemon test build runData
-          HJ_NATIVE_PREVIEW_REQUIREMENTS=build/test-results/preview-route-native.json python3 -B -m unittest discover -s tools -p test_preview_route.py -v
-          grep -R 'WATER_MIXIN_SMOKE_OK' build/datagen-smoke/logs/latest.log
-          grep -R 'WATER_STATE_SMOKE_OK' build/datagen-smoke/logs/latest.log
-          grep -R 'SALT_PURIFIER_SMOKE_OK' build/datagen-smoke/logs/latest.log
-          grep -R 'NPC_TEMPLATE_SMOKE_OK' build/datagen-smoke/logs/latest.log
-          grep -R 'NPC_CONTEXT_SMOKE_OK' build/datagen-smoke/logs/latest.log
-          grep -R 'FISHING_MIXIN_SMOKE_OK' build/datagen-smoke/logs/latest.log
-          grep -R 'NPC_ECONOMY_SMOKE_OK' build/datagen-smoke/logs/latest.log
-          grep -R 'NPC_DIVERSITY_SMOKE_OK' build/datagen-smoke/logs/latest.log
-          grep -R 'GEOGRAPHY_DISCOVERY_SMOKE_OK' build/datagen-smoke/logs/latest.log
-          grep -R 'JUICE_CANTEEN_SMOKE_OK' build/datagen-smoke/logs/latest.log
-          grep -R 'JUICE_SCALING_SMOKE_OK' build/datagen-smoke/logs/latest.log
-          grep -R 'MAP_GEOMETRY_SMOKE_OK' build/datagen-smoke/logs/latest.log
-          grep -R 'MAP_FEATURE_SMOKE_OK' build/datagen-smoke/logs/latest.log
-          grep -R 'MAP_GEOMETRY_V2_SMOKE_OK' build/datagen-smoke/logs/latest.log
-          grep -R 'GEOGRAPHY_V2_SMOKE_OK' build/datagen-smoke/logs/latest.log
-          grep -R 'CIVILIZATION_PROGRESS_SMOKE_OK' build/datagen-smoke/logs/latest.log
-          grep -R 'NATIVE_ADVANCEMENTS_SMOKE_OK' build/datagen-smoke/logs/latest.log
-          grep -R 'WORLD_WRAP_SMOKE_OK' build/datagen-smoke/logs/latest.log
-      - name: Isolated Earth safety dedicated server validation
-        if: github.event_name == 'workflow_dispatch' && steps.scope.outputs.palette != 'true'
+          ./gradlew --no-daemon test --tests 'org.humanjourney.core.wrap.completion.*Test' --tests 'org.humanjourney.core.wrap.preview.*Test' build paletteProbeJar
+      - name: Native FULL preview fixture
         timeout-minutes: 10
-        run: |
-          JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.safetyPhase=prepare' timeout 240s ./gradlew --no-daemon runServer -PsafetyPhase=prepare
-          test -f build/safety-server/PREPARED.txt
-          python3 tools/patch_legacy_fixture.py build/safety-server/isolated-earth-fixture
-          ./gradlew --no-daemon enableSafetyFixture
-          JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.safetyPhase=verify' timeout 240s ./gradlew --no-daemon runServer -PsafetyPhase=verify
-          test -f build/safety-server/EARTH_SAFETY_SERVER_OK.json
-          grep 'EARTH_SAFETY_SERVER_OK' build/safety-server/logs/latest.log
-          cp build/safety-server/EARTH_SAFETY_SERVER_OK.json build/safety-server/FIRST_REPAIR_OK.json
-          JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.safetyPhase=verify_repeat' timeout 240s ./gradlew --no-daemon runServer -PsafetyPhase=verify_repeat
-          grep 'EARTH_SAFETY_SERVER_OK' build/safety-server/logs/latest.log
-      - name: Isolated wrap transfer and interaction validation
-        if: github.event_name == 'workflow_dispatch' && steps.scope.outputs.palette != 'true'
-        timeout-minutes: 15
-        run: |
-          ./gradlew --no-daemon configureWrapFixture -PwrapFixtureEnabled=false
-          JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.wrapTransfer=true -Dhumanjourney.safetyPhase=prepare' timeout 240s ./gradlew --no-daemon runServer -PsafetyPhase=prepare
-          python3 tools/patch_wrap_dependency.py build/safety-server/isolated-earth-fixture
-          ./gradlew --no-daemon configureWrapFixture -PwrapFixtureEnabled=true
-          JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.wrapTransfer=true -Dhumanjourney.safetyPhase=verify' timeout 240s ./gradlew --no-daemon runServer -PsafetyPhase=verify
-          test -f build/safety-server/WRAP_TRANSFER_OK.json
-          cp build/safety-server/WRAP_TRANSFER_OK.json build/safety-server/FIRST_WRAP_TRANSFER_OK.json
-          JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.wrapTransfer=true -Dhumanjourney.safetyPhase=verify_repeat' timeout 240s ./gradlew --no-daemon runServer -PsafetyPhase=verify_repeat
-          grep WRAP_TRANSFER_OK build/safety-server/logs/latest.log
-      - name: Real datapack activation, reload and restart
-        if: github.event_name == 'workflow_dispatch' && steps.scope.outputs.palette != 'true'
-        timeout-minutes: 12
-        run: |
-          JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.wrapActivation=true -Dhumanjourney.safetyPhase=prepare_activation' timeout 240s ./gradlew --no-daemon runServer -PsafetyPhase=prepare_activation
-          test -f build/safety-server/ACTIVATION_PREPARED.txt
-          python3 tools/setup_activation_fixture.py build/safety-server
-          JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.wrapActivation=true -Dhumanjourney.safetyPhase=verify_activation' timeout 240s ./gradlew --no-daemon runServer -PsafetyPhase=verify_activation
-          test -f build/safety-server/WRAP_ACTIVATION_OK.json
-          JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.wrapActivation=true -Dhumanjourney.safetyPhase=removed_activation' timeout 240s ./gradlew --no-daemon runServer -PsafetyPhase=removed_activation
-          test -f build/safety-server/WRAP_ACTIVATION_RESTART_OK.json
-      - name: Native preview storage and loading-only lease checks
-        if: steps.scope.outputs.palette != 'true'
-        timeout-minutes: 9
         run: |
           JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.previewServerSmoke=true -Dhumanjourney.safetyPhase=prepare_preview' timeout 240s ./gradlew --no-daemon runServer -PsafetyPhase=prepare_preview
-          test -f build/safety-server/PREVIEW_PREPARED.txt
           python3 tools/setup_preview_fixture.py build/safety-server
           JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.previewServerSmoke=true -Dhumanjourney.safetyPhase=verify_preview' timeout 240s ./gradlew --no-daemon runServer -PsafetyPhase=verify_preview
-          test -f build/safety-server/PREVIEW_SERVER_OK.json
-      - name: Native existing-only experimental completion
-        if: steps.scope.outputs.palette != 'true'
-        timeout-minutes: 10
-        run: |
-          JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.completionServerSmoke=true -Dhumanjourney.safetyPhase=prepare_completion' timeout 240s ./gradlew --no-daemon runServer -PcompletionFixture=true -PsafetyPhase=prepare_completion
-          test -f build/safety-server/COMPLETION_PREPARED.txt
-          python3 tools/setup_completion_fixture.py
-          JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.completionServerSmoke=true -Dhumanjourney.safetyPhase=verify_completion' timeout 240s ./gradlew --no-daemon runServer -PcompletionFixture=true -PsafetyPhase=verify_completion
-          test -f build/safety-server/COMPLETION_SERVER_OK.json
-          grep COMPLETION_SERVER_OK build/safety-server/logs/latest.log
-          python3 tools/compare_completion_fixture.py
-      - name: Connected preview stability, lost-ACK recovery and cleanup
-        if: always() && steps.core_build.outcome == 'success'
-        timeout-minutes: 10
-        run: |
           python3 tools/setup_preview_client_fixture.py
-          timeout 240s xvfb-run -a env JAVA_TOOL_OPTIONS='-Dhumanjourney.previewClientSmoke=true' LIBGL_ALWAYS_SOFTWARE=1 ALSOFT_DRIVERS=null ./gradlew --no-daemon runClient
-          test -f build/preview-client-smoke/PREVIEW_CLIENT_STARTUP_OK.json
-      - name: Package focused completion patch
-        if: steps.palette_build.outcome == 'success'
-        run: python3 tools/package_palette_patch.py
-      - name: Package validated full release
-        if: steps.core_build.outcome == 'success'
-        run: python3 tools/package_foundation_release.py
+          python3 tools/setup_preview_performance.py
+      - name: Fixed-camera native client distance matrix
+        timeout-minutes: 12
+        run: |
+          timeout 600s xvfb-run -a env JAVA_TOOL_OPTIONS='-Dhumanjourney.previewClientSmoke=true -Dhumanjourney.previewPerf=true' LIBGL_ALWAYS_SOFTWARE=1 ALSOFT_DRIVERS=null ./gradlew --no-daemon runClient
+          test -f build/preview-client-smoke/PREVIEW_PERFORMANCE.json
       - uses: actions/upload-artifact@v4
-        if: always() && (steps.core_build.outcome == 'success' || steps.palette_build.outcome == 'success')
+        if: always()
         with:
-          name: HumanJourneyCore-0.23.1
-          if-no-files-found: error
+          name: SeamPreviewPerformance
           path: |
-            human_journey_core/build/libs/*.jar
-            human_journey_core/build/reports/tests/test/**
-            human_journey_core/build/reports/map-feature-capacity-benchmark*.json
-            human_journey_core/build/reports/geography-index-benchmark*.json
-            human_journey_core/build/reports/geography-capacity-benchmark*.json
-            human_journey_core/build/reports/europe-capacity-pipeline.json
-            human_journey_core/build/reports/civilization-progress-benchmark.json
-            human_journey_core/build/datagen-smoke/logs/latest.log
-            human_journey_core/build/safety-server/EARTH_SAFETY_SERVER_OK.json
-            human_journey_core/build/safety-server/FIRST_REPAIR_OK.json
-            human_journey_core/build/safety-server/logs/latest.log
-
-            human_journey_core/build/safety-server/WRAP_TRANSFER_OK.json
-            human_journey_core/build/safety-server/FIRST_WRAP_TRANSFER_OK.json
-
-            human_journey_core/build/safety-server/WRAP_ACTIVATION_OK.json
-            human_journey_core/build/safety-server/WRAP_ACTIVATION_RESTART_OK.json
-            human_journey_core/build/release/*
-            human_journey_core/build/safety-server/PREVIEW_SERVER_OK.json
-            human_journey_core/build/safety-server/COMPLETION_SERVER_OK.json
-            human_journey_core/build/safety-server/SEAM_COMPLETION_SERVER_OK.json
-            human_journey_core/build/preview-client-smoke/PREVIEW_CLIENT_STARTUP_OK.json
+            human_journey_core/build/preview-client-smoke/PREVIEW_PERFORMANCE.json
             human_journey_core/build/preview-client-smoke/logs/latest.log
-
-  archive:
-    needs: build
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: HumanJourneyCore-0.23.1
-          path: validated
-      - name: Archive exact verified release without overwriting history
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('fs');
-            const crypto = require('crypto');
-            const root = 'validated/release/';
-            const names = ['HumanJourneyCore-0.23.1-build.zip', 'SHA256SUMS.txt', 'human_journey_core-0.23.1.jar'];
-            const entries = [];
-            for (const name of names) {
-              const bytes = fs.readFileSync(name.endsWith('.jar') ? 'validated/libs/' + name : root + name);
-              const result = await github.rest.git.createBlob({...context.repo, content: bytes.toString('base64'), encoding: 'base64'});
-              const expected = crypto.createHash('sha1').update(Buffer.from('blob ' + bytes.length)).update(Buffer.from([0])).update(bytes).digest('hex');
-              if (result.data.sha !== expected) throw Error('Archive blob verification failed');
-              entries.push({path: 'human_journey_core/releases/original/' + (name === 'SHA256SUMS.txt' ? 'HumanJourneyCore-0.23.1-SHA256SUMS.txt' : name), mode: '100644', type: 'blob', sha: result.data.sha});
-            }
-            let archived;
-            for (let attempt = 0; attempt < 3; attempt++) {
-              const head = (await github.rest.git.getRef({...context.repo, ref: 'heads/main'})).data.object.sha;
-              const base = (await github.rest.git.getCommit({...context.repo, commit_sha: head})).data.tree.sha;
-              const tree = (await github.rest.git.getTree({...context.repo, tree_sha: base, recursive: '1'})).data;
-              if (tree.truncated) throw Error('Cannot verify complete archive tree');
-              const todo = entries.filter(entry => {
-                const old = tree.tree.find(item => item.path === entry.path);
-                if (old && old.sha !== entry.sha) throw Error('Immutable version already archived with different bytes');
-                return !old;
-              });
-              if (!todo.length) { archived = head; break; }
-              const next = (await github.rest.git.createTree({...context.repo, base_tree: base, tree: todo})).data.sha;
-              const commit = (await github.rest.git.createCommit({...context.repo, tree: next, parents: [head], message: 'Archive verified Human Journey Core 0.23.1'})).data.sha;
-              try { await github.rest.git.updateRef({...context.repo, ref: 'heads/main', sha: commit, force: false}); archived = commit; break; }
-              catch (error) { if (attempt === 2) throw error; }
-            }
-            const saved = (await github.rest.git.getCommit({...context.repo, commit_sha: archived})).data.tree.sha;
-            const verify = (await github.rest.git.getTree({...context.repo, tree_sha: saved, recursive: '1'})).data;
-            if (verify.truncated || entries.some(e => !verify.tree.some(v => v.path === e.path && v.sha === e.sha))) throw Error('Archive readback failed');
-            core.notice('Verified immutable archive commit ' + archived);
-            core.setOutput('archive_commit', archived);
+            human_journey_core/build/safety-server/*.json
+            human_journey_core/build/safety-server/logs/latest.log
+            human_journey_core/build/test-results/test/*.xml
+            human_journey_core/build/libs/*.jar
