@@ -7,11 +7,11 @@ public final class PreviewServer{
  private record Policy(boolean enabled,String error){}
  private static final ResourceLocation ID=ResourceLocation.fromNamespaceAndPath("human_journey","core/wrap_preview.json");
  private static MinecraftServer server;private static Policy policy=new Policy(false,""),pending;private static boolean exclusive;private static PreviewPool pool;
- private static final Map<UUID,Session> sessions=new LinkedHashMap<>();private static final ArrayDeque<String> events=new ArrayDeque<>();private static String last="OFF";private static long tick,serial;
+ private static final Map<UUID,Session> sessions=new LinkedHashMap<>();private static final ArrayDeque<String> events=new ArrayDeque<>();private static String last="OFF";private static long tick,serial;private static int slicesThisTick;
  private static void event(String text){events.addLast(tick+":"+text);while(events.size()>12)events.removeFirst();}
  private static final class Stream{final long began=System.nanoTime();final PreviewPolicy.Cell cell;final byte[] data;final long revision;final PreviewTransfer delivery;Stream(PreviewPolicy.Cell c,PreviewPool.Entry e){cell=c;data=e.data;revision=e.revision;delivery=new PreviewTransfer(++serial,data.length,tick);}}
  private static final class Session{
-  final ServerPlayer player;final UUID id=UUID.randomUUID();long epoch,ackAt,planAt,clientGeneration=-1,retries,abandoned,resyncs,blockedUntil;boolean fatal;String failure="",lastFailure="",event="NEW_SESSION";int radius;double previousX,previousZ;boolean positioned;Map<PreviewPool.Key,Integer> preparation=Map.of();
+  int slicesThisTick;final ServerPlayer player;final UUID id=UUID.randomUUID();long epoch,ackAt,planAt,clientGeneration=-1,retries,abandoned,resyncs,blockedUntil;boolean fatal;String failure="",lastFailure="",event="NEW_SESSION";int radius;double previousX,previousZ;boolean positioned;Map<PreviewPool.Key,Integer> preparation=Map.of();
   org.humanjourney.core.wrap.virtual.CoordinateFrame frame;Set<PreviewPolicy.Cell> cells=Set.of(),advertised=Set.of();Map<PreviewPolicy.Cell,Long> sent=new HashMap<>(),suppressed=new HashMap<>(),deliveredAt=new HashMap<>();Stream stream;PreviewNetwork.Report report;
   Session(ServerPlayer p){player=p;frame=org.humanjourney.core.wrap.virtual.CoordinateFrame.begin(id);ackAt=tick;}
  }
@@ -37,7 +37,7 @@ public final class PreviewServer{
   if(!q.supported()){s.fatal=true;s.failure=q.error().isEmpty()?"CLIENT_PREVIEW_UNSUPPORTED":q.error();s.stream=null;plan(s,s.failure,false);return;}
   s.frame=s.frame.acknowledge(q.session(),q.epoch());
   if(!q.error().isEmpty()){if(q.error().startsWith("SNAPSHOT_REJECTED")){if(s.stream!=null&&s.stream.delivery.id==q.receivingTransfer())abandon(s,q.error());return;}s.fatal=true;s.failure=q.error();plan(s,s.failure,false);return;}
-  if(s.stream!=null){var d=s.stream.delivery;d.progress(q.receivingTransfer(),q.receivedFragments(),tick);if(d.accepts(q.acknowledgedTransfer())){PreviewMetrics.elapsed(PreviewMetrics.Phase.DISPATCH_ACK,s.stream.began);s.sent.put(s.stream.cell,s.stream.revision);s.deliveredAt.put(s.stream.cell,tick);s.stream=null;s.failure="";s.event="SNAPSHOT_ACKED";}}
+  if(s.stream!=null){var d=s.stream.delivery;d.progress(q.receivingTransfer(),q.receivedFragments(),tick);if(d.accepts(q.acknowledgedTransfer())){PreviewMetrics.elapsed(PreviewMetrics.Phase.DISPATCH_ACK,s.stream.began);s.sent.put(s.stream.cell,s.stream.revision);s.deliveredAt.put(s.stream.cell,tick);s.stream=null;s.failure="";s.event="SNAPSHOT_ACKED";deliver(s);}}
  }
  private static Set<PreviewPolicy.Cell> available(Session s){return s.cells.stream().filter(c->{var e=pool==null?null:pool.get(new PreviewPool.Key(c.canonicalX(),c.z()));return e==null||e.failure.isEmpty();}).collect(java.util.stream.Collectors.toUnmodifiableSet());}
  private static List<PreviewPolicy.Cell> ordered(Session s,Set<PreviewPolicy.Cell> cells){return cells.stream().sorted(Comparator.comparingInt((PreviewPolicy.Cell c)->Math.abs(c.aliasX()-s.player.chunkPosition().x)+Math.abs(c.z()-s.player.chunkPosition().z)).thenComparingInt(PreviewPolicy.Cell::aliasX).thenComparingInt(PreviewPolicy.Cell::z)).toList();}
@@ -78,26 +78,27 @@ public final class PreviewServer{
   }
   for(var id:List.copyOf(sessions.keySet()))if(!present.contains(id))remove(id,"RETREAT_DISCONNECT_DIMENSION_OR_DEATH");
   var owners=new ArrayList<Map<PreviewPool.Key,Integer>>();var visible=new HashSet<PreviewPool.Key>();for(var s:sessions.values())if(!s.fatal&&(s.frame.acknowledged()||s.report!=null)){owners.add(s.preparation);for(var c:s.cells)visible.add(new PreviewPool.Key(c.canonicalX(),c.z()));}
-  pool.reconcilePrioritized(owners,visible,tick);pool.tick(tick);int slices=0;
-  for(var s:sessions.values()){
-   status(s);if(s.fatal||!s.frame.acknowledged()||tick-s.ackAt>600||tick<s.blockedUntil)continue;
+  pool.reconcilePrioritized(owners,visible,tick);pool.tick(tick);slicesThisTick=0;for(var session:sessions.values())session.slicesThisTick=0;
+  for(var s:sessions.values()){status(s);deliver(s);}
+  last="VISUAL_ONLY_BOUNDARY_HELD";PreviewMetrics.elapsed(PreviewMetrics.Phase.PREVIEW_TICK,workAt);
+ }
+ private static void deliver(Session s){
+   if(pool==null||s.fatal||!s.frame.acknowledged()||tick-s.ackAt>600||tick<s.blockedUntil||slicesThisTick>=8||s.slicesThisTick>=4)return;
    if(s.stream==null){
     if(!available(s).equals(s.advertised))plan(s,"INITIAL_SOURCE_REJECTIONS_ONLY",true);
     for(var c:s.cells.stream().sorted(Comparator.comparingInt((PreviewPolicy.Cell c)->s.sent.containsKey(c)?1:0).thenComparingLong(c->s.deliveredAt.getOrDefault(c,Long.MIN_VALUE)).thenComparingInt(c->Math.abs(c.aliasX()-s.player.chunkPosition().x)+Math.abs(c.z()-s.player.chunkPosition().z))).toList()){var e=pool.get(new PreviewPool.Key(c.canonicalX(),c.z()));if(s.advertised.contains(c)&&e!=null&&e.ready()&&tick>=s.suppressed.getOrDefault(c,0L)&&s.sent.getOrDefault(c,0L)<e.revision){s.stream=new Stream(c,e);s.event="SNAPSHOT_DISPATCH";break;}}
    }
-   var stream=s.stream;if(stream==null)continue;var d=stream.delivery;String priorStage=d.stage();var decision=d.poll(tick);
-   if(decision==PreviewTransfer.Decision.ABANDON){abandon(s,"CHUNK_ACK_RETRY_LIMIT_"+d.stage());continue;}
+   var stream=s.stream;if(stream==null)return;var d=stream.delivery;String priorStage=d.stage();var decision=d.poll(tick);
+   if(decision==PreviewTransfer.Decision.ABANDON){abandon(s,"CHUNK_ACK_RETRY_LIMIT_"+d.stage());return;}
    if(decision==PreviewTransfer.Decision.RETRY){s.retries++;s.event="CHUNK_ACK_RETRY_"+priorStage+" id="+d.id;event(s.event);}
    int local=0;
-   while(d.index<d.count&&slices<8&&local<4){
+   while(d.index<d.count&&slicesThisTick<8&&s.slicesThisTick<4){
     int index=d.next(tick),from=index*PreviewPolicy.SLICE;var c=stream.cell;byte[] data=Arrays.copyOfRange(stream.data,from,Math.min(stream.data.length,from+PreviewPolicy.SLICE));
     try{PreviewNetwork.part(s.player,new PreviewNetwork.Part(s.id,s.epoch,d.id,c.canonicalX(),c.z(),c.aliasX(),stream.revision,index,d.count,stream.data.length,data));}
     catch(RuntimeException error){abandon(s,"SNAPSHOT_SEND_FAILED_RETAINED");s.blockedUntil=tick+200;break;}
-    slices++;local++;if(s.stream!=stream)break;
+    slicesThisTick++;s.slicesThisTick++;local++;if(s.stream!=stream)break;
    }
   }
-  last="VISUAL_ONLY_BOUNDARY_HELD";PreviewMetrics.elapsed(PreviewMetrics.Phase.PREVIEW_TICK,workAt);
- }
  private static void stopViews(String reason){for(var id:List.copyOf(sessions.keySet()))remove(id,reason);if(pool!=null){pool.close();pool=null;}}
  public static void close(){stopViews("SERVER_STOP_OR_RESTART");server=null;pending=null;exclusive=false;tick=serial=0;policy=new Policy(false,"");last="OFF";}
  /** Read-only current player view, or aggregate when invoked by the server console. */

@@ -11,7 +11,7 @@ public final class PreviewPool implements AutoCloseable{
   public boolean temporary(){return !delayReason.isEmpty();}
   public boolean ready(){return ticket&&failure.isEmpty()&&data!=null;}
  }
- private final Backend backend;private final Map<Key,Entry> entries=new LinkedHashMap<>();private long bytes;private long sequence;private int turn,ownerCount=1;private int demanded;private long resourceUntil;
+ private final Backend backend;private final Map<Key,Entry> entries=new LinkedHashMap<>();private long bytes;private long sequence;private int turn,snapshotTurn,ownerCount=1;private int demanded;private long resourceUntil;
  public PreviewPool(Backend backend){this.backend=backend;}
  public Entry get(Key k){return entries.get(k);}public int size(){return entries.size();}public long bytes(){return bytes;}public int tickets(){return (int)entries.values().stream().filter(e->e.ticket).count();}
  public int prefetchedCount(){return (int)entries.values().stream().filter(e->e.prepared&&!e.visible).count();}
@@ -63,8 +63,9 @@ public final class PreviewPool implements AutoCloseable{
    }catch(Exception error){refreshFailure(e,"PREPARATION_FAILED:"+error.getClass().getSimpleName(),now);}
   }
   int serialized=0;long snapshotBudgetAt=System.nanoTime();
-  var order=entries.values().stream().filter(e->e.visible&&e.ticket&&e.failure.isEmpty()&&now>=e.nextSnapshot).sorted(Comparator.comparingInt((Entry e)->e.data==null?0:1).thenComparingInt(e->e.data==null?e.priority:0).thenComparingLong(e->e.lastSnapshot)).toList();
-  for(var e:order){
+  var order=new ArrayList<>(entries.values().stream().filter(e->e.visible&&e.ticket&&e.failure.isEmpty()&&now>=e.nextSnapshot).sorted(Comparator.comparingInt((Entry e)->e.data==null?0:1).thenComparingInt(e->e.data==null?e.priority:0).thenComparingLong(e->e.lastSnapshot)).toList());
+  while(!order.isEmpty()){
+   Entry e=null;for(int d=0;d<ownerCount&&e==null;d++){int owner=(snapshotTurn+d)%ownerCount;e=order.stream().filter(v->v.owners.contains(owner)).findFirst().orElse(null);if(e!=null)snapshotTurn=(owner+1)%ownerCount;}if(e==null)e=order.getFirst();order.remove(e);
    if(serialized>=4||(serialized>0&&System.nanoTime()-snapshotBudgetAt>=2_000_000L))break;
    try{
     if(!backend.ready(e.key))continue;

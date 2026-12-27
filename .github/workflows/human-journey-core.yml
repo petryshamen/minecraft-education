@@ -51,6 +51,11 @@ jobs:
           timeout 600s xvfb-run -a env JAVA_TOOL_OPTIONS='-Dhumanjourney.previewClientSmoke=true -Dhumanjourney.previewPerf=true' LIBGL_ALWAYS_SOFTWARE=1 ALSOFT_DRIVERS=null ./gradlew --no-daemon runClient
           test -f build/preview-client-smoke/PREVIEW_PERFORMANCE.json
           python3 -c 'import json; r=json.load(open("build/preview-client-smoke/PREVIEW_PERFORMANCE.json")); assert len(r["rows"])==6; assert all(x["all_eligible_ready"] and x["visible_nonempty_alias_sections"]>0 and x["camera_fixed"] for x in r["rows"]),r'
+      - name: Connected stability, retry, retreat and native-isolation regression
+        timeout-minutes: 8
+        run: |
+          timeout 300s xvfb-run -a env JAVA_TOOL_OPTIONS='-Dhumanjourney.previewClientSmoke=true' LIBGL_ALWAYS_SOFTWARE=1 ALSOFT_DRIVERS=null ./gradlew --no-daemon runClient
+          test -f build/preview-client-smoke/PREVIEW_CLIENT_STARTUP_OK.json
       - name: Package measured release
         run: python3 tools/package_palette_patch.py
       - uses: actions/upload-artifact@v4
@@ -59,6 +64,7 @@ jobs:
           name: HumanJourneyCore-0.24.0
           path: |
             human_journey_core/build/preview-client-smoke/PREVIEW_PERFORMANCE.json
+            human_journey_core/build/preview-client-smoke/PREVIEW_CLIENT_STARTUP_OK.json
             human_journey_core/build/preview-client-smoke/logs/latest.log
             human_journey_core/build/safety-server/*.json
             human_journey_core/build/safety-server/logs/latest.log

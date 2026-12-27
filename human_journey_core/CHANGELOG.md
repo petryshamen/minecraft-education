@@ -1,3 +1,11 @@
+# 0.24.0 — Seam Preview performance and visibility
+- Add event-driven section/frustum notifications for newly installed alias terrain.
+- Pump the next snapshot on valid ACK within unchanged per-player/global bandwidth limits.
+- Adapt bounded prefetch to movement and measured preparation time; retain visible requests before speculation.
+- Prioritize and fairly schedule initial snapshots; support two disjoint distance-8 footprints with a bounded 384-entry pool.
+- Add phase timings, native two-owner 4/6/8 measurements and fixed-camera connected-client validation.
+- Preserve single native completion concurrency, all existing-only/write/protection guards and canonical storage.
+
 # 0.23.1 — Queued-write proof fencing
 
 - Fence proof reuse before and after native write submission and on completion, including validation that starts during submission. Preserve all progressive-loading features and safety limits.
