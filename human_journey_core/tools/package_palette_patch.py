@@ -25,7 +25,8 @@ stability=json.loads((root/'build/preview-client-smoke/PREVIEW_CLIENT_STARTUP_OK
 assert all(stability.get(k) for k in ['stationary_stability','ack_recovery','atomic_refresh','retreat_reapproach','native_light_unchanged_after_cleanup','datapack_disable_cleanup'])
 native_preview=json.loads((root/'build/safety-server/PREVIEW_SERVER_OK.json').read_text())
 scheduler=json.loads((root/'build/reports/preview-scheduler-before-after.json').read_text())
-report=dict(stability=stability,native_preview=native_preview,performance=performance,scheduler=scheduler,seam=seam,version=version,commit=os.environ['GITHUB_SHA'],focused=counts,suites=suites,
+moving=json.loads((root/'build/reports/preview-moving-before-after.json').read_text())
+report=dict(moving=moving,stability=stability,native_preview=native_preview,performance=performance,scheduler=scheduler,seam=seam,version=version,commit=os.environ['GITHUB_SHA'],focused=counts,suites=suites,
     normal_core_build=True,root_pack_mcmeta=64,terrain_completion_executed='synthetic native Forge fixtures only',gameplay_tested=False,
     native_dfu_versions=[2730,2860,4440],existing_only_guards_unchanged=True)
 (out/'verification.json').write_text(json.dumps(report,indent=2),encoding='utf-8')

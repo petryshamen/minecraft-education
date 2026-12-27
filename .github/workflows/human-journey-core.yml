@@ -75,6 +75,7 @@ jobs:
             human_journey_core/build/libs/*.jar
             human_journey_core/build/release/*
             human_journey_core/build/reports/preview-scheduler-before-after.json
+            human_journey_core/build/reports/preview-moving-before-after.json
 
   archive:
     needs: build
