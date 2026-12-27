@@ -81,13 +81,13 @@ public final class CompletionServer{
     return value.error();
    });
   },ForkJoinPool.commonPool());
-  return chain.thenApply(error->{job.proofPassed=error.isEmpty();return error;});
+  return chain.thenApply(error->{org.humanjourney.core.wrap.preview.PreviewMetrics.elapsed(org.humanjourney.core.wrap.preview.PreviewMetrics.Phase.COMPLETION_PROOF,job.began);job.proofPassed=error.isEmpty();return error;});
  }
  public static void tick(MinecraftServer current){
   if(server!=current)return;tick++;
   if(pending!=null&&active==null){CompletionProofs.clear();failQueued("EXPERIMENT_RELOADED");policy=pending;pending=null;halted=false;last=policy.enabled()?"READY_EXPERIMENT_WORLD_MODIFYING":"OFF";}
   if(!enabled()&&active==null){failQueued("EXPERIMENT_DISABLED");return;}
-  if(active==null&&!queued.isEmpty()){active=queued.values().iterator().next();queued.remove(active.target);org.humanjourney.core.wrap.preview.PreviewMetrics.elapsed(org.humanjourney.core.wrap.preview.PreviewMetrics.Phase.QUEUE,active.queuedAt);active.began=System.nanoTime();lastTarget=active.target.toString();lastFailure="";remember(active,"PROVING","");active.proof=prove(active);last="PROVING "+active.target;}
+  if(active==null&&!queued.isEmpty()){active=queued.values().iterator().next();queued.remove(active.target);org.humanjourney.core.wrap.preview.PreviewMetrics.elapsed(org.humanjourney.core.wrap.preview.PreviewMetrics.Phase.COMPLETION_QUEUE,active.queuedAt);active.began=System.nanoTime();lastTarget=active.target.toString();lastFailure="";remember(active,"PROVING","");active.proof=prove(active);last="PROVING "+active.target;}
   Job j=active;if(j==null)return;
   if(j.unsafe&&!unsafeLatched){unsafeLatched=true;halted=true;unsafeTargets.add(j.target.toLong());failQueued("COMPLETION_UNSAFE_HALTED");}
   if(j.done){if(tick>=j.releaseAt)release(j);return;}

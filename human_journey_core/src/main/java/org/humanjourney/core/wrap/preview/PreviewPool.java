@@ -51,7 +51,7 @@ public final class PreviewPool implements AutoCloseable{
  }
  public void tick(long now){
   int proving=(int)entries.values().stream().filter(e->e.proof!=null&&!e.proof.isDone()).count();
-  while(proving<PreviewPolicy.MAX_PROOFS){var e=next(now);if(e==null)break;try{e.delayReason="";e.proofStarted=System.nanoTime();PreviewMetrics.elapsed(PreviewMetrics.Phase.QUEUE,e.started);e.proof=backend.prove(e.key);e.proof.whenComplete((v,x)->PreviewMetrics.elapsed(PreviewMetrics.Phase.PROOF,e.proofStarted));e.proofAt=now;proving++;}catch(Exception error){defer(e,"PROOF_SUBMISSION_FAILED",now);break;}}
+  while(proving<PreviewPolicy.MAX_PROOFS){var e=next(now);if(e==null)break;try{e.delayReason="";final long attemptAt=System.nanoTime();e.proofStarted=attemptAt;PreviewMetrics.elapsed(PreviewMetrics.Phase.PREVIEW_QUEUE,e.started);e.proof=backend.prove(e.key);e.proof.whenComplete((v,x)->PreviewMetrics.elapsed(PreviewMetrics.Phase.PROOF,attemptAt));e.proofAt=now;proving++;}catch(Exception error){defer(e,"PROOF_SUBMISSION_FAILED",now);break;}}
   for(var e:entries.values()){
    if(!e.failure.isEmpty()){if(now>=e.nextFailureCheck){e.nextFailureCheck=now+200;if(!backend.failureCurrent(e.key,e.failure)){e.failure="";e.proof=null;e.prepared=false;e.nextProof=now;}}continue;}
    try{

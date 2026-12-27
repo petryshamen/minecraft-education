@@ -2,7 +2,7 @@ package org.humanjourney.core.wrap.preview;
 import java.util.*;
 /** Bounded monotonic phase samples. Not a profiler and not a claim of visible pixels. */
 public final class PreviewMetrics{
- public enum Phase{DISK_DFU,VALIDATION,PROOF,QUEUE,NATIVE,SNAPSHOT,EQUIVALENCE,DISPATCH_ACK,CLIENT_QUEUE,DECODE,INSTALL,MESH_LATENCY,MESH_COMPILE,MESH_INSTALL,PREVIEW_TICK,FRAME}
+ public enum Phase{DISK_DFU,VALIDATION,PROOF,PREVIEW_QUEUE,COMPLETION_QUEUE,COMPLETION_PROOF,NATIVE,SNAPSHOT,EQUIVALENCE,DISPATCH_ACK,CLIENT_QUEUE,DECODE,INSTALL,MESH_LATENCY,MESH_COMPILE,MESH_INSTALL,PREVIEW_TICK,FRAME}
  public record Sample(long count,double mean_ms,double max_ms){}
  private static final class Counter{long count,total,max;}
  private static final EnumMap<Phase,Counter> values=new EnumMap<>(Phase.class);
