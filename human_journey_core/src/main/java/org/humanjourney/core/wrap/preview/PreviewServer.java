@@ -9,7 +9,7 @@ public final class PreviewServer{
  private static MinecraftServer server;private static Policy policy=new Policy(false,""),pending;private static boolean exclusive;private static PreviewPool pool;
  private static final Map<UUID,Session> sessions=new LinkedHashMap<>();private static final ArrayDeque<String> events=new ArrayDeque<>();private static String last="OFF";private static long tick,serial;
  private static void event(String text){events.addLast(tick+":"+text);while(events.size()>12)events.removeFirst();}
- private static final class Stream{final PreviewPolicy.Cell cell;final byte[] data;final long revision;final PreviewTransfer delivery;Stream(PreviewPolicy.Cell c,PreviewPool.Entry e){cell=c;data=e.data;revision=e.revision;delivery=new PreviewTransfer(++serial,data.length,tick);}}
+ private static final class Stream{final long began=System.nanoTime();final PreviewPolicy.Cell cell;final byte[] data;final long revision;final PreviewTransfer delivery;Stream(PreviewPolicy.Cell c,PreviewPool.Entry e){cell=c;data=e.data;revision=e.revision;delivery=new PreviewTransfer(++serial,data.length,tick);}}
  private static final class Session{
   final ServerPlayer player;final UUID id=UUID.randomUUID();long epoch,ackAt,planAt,clientGeneration=-1,retries,abandoned,resyncs,blockedUntil;boolean fatal;String failure="",lastFailure="",event="NEW_SESSION";int radius;double previousX,previousZ;boolean positioned;Map<PreviewPool.Key,Integer> preparation=Map.of();
   org.humanjourney.core.wrap.virtual.CoordinateFrame frame;Set<PreviewPolicy.Cell> cells=Set.of(),advertised=Set.of();Map<PreviewPolicy.Cell,Long> sent=new HashMap<>(),suppressed=new HashMap<>(),deliveredAt=new HashMap<>();Stream stream;PreviewNetwork.Report report;
@@ -37,7 +37,7 @@ public final class PreviewServer{
   if(!q.supported()){s.fatal=true;s.failure=q.error().isEmpty()?"CLIENT_PREVIEW_UNSUPPORTED":q.error();s.stream=null;plan(s,s.failure,false);return;}
   s.frame=s.frame.acknowledge(q.session(),q.epoch());
   if(!q.error().isEmpty()){if(q.error().startsWith("SNAPSHOT_REJECTED")){if(s.stream!=null&&s.stream.delivery.id==q.receivingTransfer())abandon(s,q.error());return;}s.fatal=true;s.failure=q.error();plan(s,s.failure,false);return;}
-  if(s.stream!=null){var d=s.stream.delivery;d.progress(q.receivingTransfer(),q.receivedFragments(),tick);if(d.accepts(q.acknowledgedTransfer())){s.sent.put(s.stream.cell,s.stream.revision);s.deliveredAt.put(s.stream.cell,tick);s.stream=null;s.failure="";s.event="SNAPSHOT_ACKED";}}
+  if(s.stream!=null){var d=s.stream.delivery;d.progress(q.receivingTransfer(),q.receivedFragments(),tick);if(d.accepts(q.acknowledgedTransfer())){PreviewMetrics.elapsed(PreviewMetrics.Phase.DISPATCH_ACK,s.stream.began);s.sent.put(s.stream.cell,s.stream.revision);s.deliveredAt.put(s.stream.cell,tick);s.stream=null;s.failure="";s.event="SNAPSHOT_ACKED";}}
  }
  private static Set<PreviewPolicy.Cell> available(Session s){return s.cells.stream().filter(c->{var e=pool==null?null:pool.get(new PreviewPool.Key(c.canonicalX(),c.z()));return e==null||e.failure.isEmpty();}).collect(java.util.stream.Collectors.toUnmodifiableSet());}
  private static List<PreviewPolicy.Cell> ordered(Session s,Set<PreviewPolicy.Cell> cells){return cells.stream().sorted(Comparator.comparingInt((PreviewPolicy.Cell c)->Math.abs(c.aliasX()-s.player.chunkPosition().x)+Math.abs(c.z()-s.player.chunkPosition().z)).thenComparingInt(PreviewPolicy.Cell::aliasX).thenComparingInt(PreviewPolicy.Cell::z)).toList();}
@@ -55,13 +55,13 @@ public final class PreviewServer{
   s.player.displayClientMessage(Component.literal("HJ seam preview: "+ready+"/"+s.cells.size()+" ready; "+rejected+" rejected; "+preparing+" preparing; cached="+(s.report==null?0:s.report.cached())+" stale="+stale+" | "+state+" / boundary held."),true);
  }
  public static void tick(MinecraftServer current){
-  if(server!=current)return;tick++;
+  if(server!=current)return;long workAt=System.nanoTime();tick++;
   if(pending!=null&&!SafetyRuntime.busy()&&!org.humanjourney.core.wrap.completion.CompletionServer.busy()){var next=pending;pending=null;if(!next.equals(policy)){stopViews("POLICY_CHANGED");policy=next;}else event("RELOAD_UNCHANGED_RETAINED");}
   boolean wanted=eligible(policy);if(!wanted||!policy.error.isEmpty()){if(!sessions.isEmpty()||pool!=null)stopViews(policy.error.isEmpty()?"PREVIEW_DISABLED":policy.error);exclusive=wanted;last=wanted?"HELD "+policy.error:"OFF";return;}exclusive=true;
   if(pool==null)pool=new PreviewPool(new PreviewBackend(current.overworld()));var present=new HashSet<UUID>();
   for(var p:current.getPlayerList().getPlayers()){
    if(!p.isAlive()||p.level().dimension()!=Level.OVERWORLD)continue;int cx=p.chunkPosition().x,cz=p.chunkPosition().z;
-   if(cx< -768||cx>=768||cz< -384||cz>=384||Math.min(cx+768,767-cx)>SeamDemand.approachChunks(PreviewPolicy.MAX_VIEW))continue;
+   if(cx< -768||cx>=768||cz< -384||cz>=384||Math.min(cx+768,767-cx)>48)continue;
    present.add(p.getUUID());var s=sessions.get(p.getUUID());
    if(s==null){if(sessions.size()>=PreviewPolicy.MAX_PLAYERS){if(tick%100==0)p.displayClientMessage(Component.literal("HJ seam preview: player budget (2); boundary held."),true);continue;}s=new Session(p);sessions.put(p.getUUID(),s);event("SESSION_START");}
    if(!PreviewNetwork.available(p)){s.fatal=true;s.failure="CLIENT_PREVIEW_CHANNEL_MISSING";continue;}
@@ -73,7 +73,7 @@ public final class PreviewServer{
    double vx=s.positioned?p.getX()-s.previousX:p.getDeltaMovement().x,vz=s.positioned?p.getZ()-s.previousZ:p.getDeltaMovement().z;
    s.previousX=p.getX();s.previousZ=p.getZ();s.positioned=true;
    var currentCells=new HashSet<PreviewPolicy.Cell>(s.cells);currentCells.addAll(footprint);
-   s.preparation=SeamDemand.plan(p.getX(),p.getZ(),vx,vz,radius,currentCells,org.humanjourney.core.wrap.completion.CompletionServer.accepts(current.overworld()));
+   s.preparation=SeamDemand.plan(p.getX(),p.getZ(),vx,vz,radius,currentCells,org.humanjourney.core.wrap.completion.CompletionServer.accepts(current.overworld()),SeamDemand.leadTicks(PreviewMetrics.meanMillis(PreviewMetrics.Phase.NATIVE,1000),PreviewMetrics.meanMillis(PreviewMetrics.Phase.PROOF,300)));
 
   }
   for(var id:List.copyOf(sessions.keySet()))if(!present.contains(id))remove(id,"RETREAT_DISCONNECT_DIMENSION_OR_DEATH");
@@ -96,7 +96,7 @@ public final class PreviewServer{
     slices++;local++;if(s.stream!=stream)break;
    }
   }
-  last="VISUAL_ONLY_BOUNDARY_HELD";
+  last="VISUAL_ONLY_BOUNDARY_HELD";PreviewMetrics.elapsed(PreviewMetrics.Phase.PREVIEW_TICK,workAt);
  }
  private static void stopViews(String reason){for(var id:List.copyOf(sessions.keySet()))remove(id,reason);if(pool!=null){pool.close();pool=null;}}
  public static void close(){stopViews("SERVER_STOP_OR_RESTART");server=null;pending=null;exclusive=false;tick=serial=0;policy=new Policy(false,"");last="OFF";}
@@ -123,7 +123,7 @@ public final class PreviewServer{
    String transfer=s.stream==null?"none":"id="+s.stream.delivery.id+" sent="+s.stream.delivery.index+"/"+s.stream.delivery.count+" client_received="+s.stream.delivery.received+" state="+s.stream.delivery.stage()+" retries="+s.stream.delivery.retries+" ack_age="+(tick-Math.max(s.stream.delivery.sentAt,s.stream.delivery.progressAt));
    details.add("canonicalXZ="+s.player.getX()+","+s.player.getZ()+" epoch="+s.epoch+" footprint="+s.cells.size()+" radius="+s.radius+" ready="+ready+" rejected="+bad+" preparing="+preparing+" retained_stale="+stale+" max_prepare_ms="+latency+" failure="+s.failure+" last_failure="+s.lastFailure+" event="+s.event+" retry_total="+s.retries+" abandoned_snapshots="+s.abandoned+" cache_resyncs="+s.resyncs+" heartbeat_age="+(tick-s.ackAt)+" transfer={"+transfer+"} client="+s.report+" problems="+problems);
   }
-  return org.humanjourney.core.wrap.completion.CompletionServer.diagnostics()+" | visual_elements=terrain+water entities=unsupported block_entities=unsupported snapshots=atomic-retained-refresh protocol=2 preview="+last+" exclusive="+exclusive+" activation=datapack-only sessions="+sessions.size()+" canonical_leases="+(pool==null?0:pool.size())+" storage_reads="+PreviewBackend.activeReads()+" loading_only_tickets="+(pool==null?0:pool.tickets())+" serialized_cache_bytes="+(pool==null?0:pool.bytes())+" events="+events+" "+details;
+  return org.humanjourney.core.wrap.completion.CompletionServer.diagnostics()+" | visual_elements=terrain+water entities=unsupported block_entities=unsupported snapshots=atomic-retained-refresh protocol=2 preview="+last+" exclusive="+exclusive+" activation=datapack-only sessions="+sessions.size()+" canonical_leases="+(pool==null?0:pool.size())+" storage_reads="+PreviewBackend.activeReads()+" loading_only_tickets="+(pool==null?0:pool.tickets())+" serialized_cache_bytes="+(pool==null?0:pool.bytes())+" events="+events+" adaptive_lead_ticks="+SeamDemand.leadTicks(PreviewMetrics.meanMillis(PreviewMetrics.Phase.NATIVE,1000),PreviewMetrics.meanMillis(PreviewMetrics.Phase.PROOF,300))+" phase_timings="+PreviewMetrics.snapshot()+" server_mspt="+(server==null?0:server.getAverageTickTimeNanos()/1000000.0)+" heap_used="+(Runtime.getRuntime().totalMemory()-Runtime.getRuntime().freeMemory())+" heap_max="+Runtime.getRuntime().maxMemory()+" "+details;
  }
  public static String preparationSummary(){return pool==null?"deferred=0 blocked=0 temporary=0 prefetched=0":"prefetched="+pool.prefetchedCount()+" deferred="+pool.deferredCount()+" blocked="+pool.blockedCount()+" temporary="+pool.temporaryCount();}
  private PreviewServer(){}

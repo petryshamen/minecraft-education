@@ -119,7 +119,7 @@ public final class SafetyServerValidationSeamCompletion{
   var c=level.getChunkSource().getChunkNow(WEST.x,WEST.z);
   // Record successful checks before deliberately injecting the native failure.
   server.saveAllChunks(false,true,true);
-  var result=new LinkedHashMap<String,Object>();result.put("checks",checks);result.put("count",checks.size());result.put("diagnostics",diag);result.put("extent",counters);result.put("elapsed_ms",(System.nanoTime()-began)/1000000);result.put("packets",sizes);result.put("client_gameplay_tested",false);result.put("semantics_pending",true);
+  var result=new LinkedHashMap<String,Object>();result.put("checks",checks);result.put("count",checks.size());result.put("diagnostics",diag);result.put("extent",counters);result.put("elapsed_ms",(System.nanoTime()-began)/1000000);result.put("packets",sizes);result.put("client_gameplay_tested",false);result.put("semantics_pending",true);result.put("phase_timings",org.humanjourney.core.wrap.preview.PreviewMetrics.snapshot());result.put("server_mspt",server.getAverageTickTimeNanos()/1000000.0);result.put("heap_used",Runtime.getRuntime().totalMemory()-Runtime.getRuntime().freeMemory());
   Files.writeString(Path.of("SEAM_COMPLETION_SERVER_OK.json"),new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(result));
   failureStarted=true;failed=CompletionServer.request(level,new ChunkPos(-768,240));
  }

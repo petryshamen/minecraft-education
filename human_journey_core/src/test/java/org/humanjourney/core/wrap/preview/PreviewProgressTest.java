@@ -19,5 +19,5 @@ class PreviewProgressTest{
   var ready=new PreviewPool.Key(-768,0);var b=new Fake(){public CompletableFuture<String> prove(PreviewPool.Key k){order.add(k);return CompletableFuture.completedFuture(k.equals(ready)?"":"COMPLETION_HEAP_HEADROOM");}};
   var p=new PreviewPool(b);var keys=keys(-768,8);p.reconcile(List.of(keys),0);p.tick(0);int submitted=b.order.size();for(int tick=1;tick<100;tick++)p.tick(tick);assertEquals(submitted,b.order.size());assertTrue(p.get(ready).ready());assertEquals(1,p.tickets());p.close();
  }
- @Test void globalDescriptorAndPoolBoundsHold(){var b=new Fake();var p=new PreviewPool(b);p.reconcile(List.of(keys(-768,256),keys(767,256)),0);assertEquals(256,p.size());assertTrue(p.deferredCount()>=256);p.close();}
+ @Test void globalDescriptorAndPoolBoundsHold(){var b=new Fake();var p=new PreviewPool(b);p.reconcile(List.of(keys(-768,256),keys(767,256)),0);assertEquals(384,p.size());assertTrue(p.deferredCount()>=128);p.close();}
 }

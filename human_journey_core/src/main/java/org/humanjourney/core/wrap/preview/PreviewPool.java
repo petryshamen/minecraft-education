@@ -5,7 +5,7 @@ public final class PreviewPool implements AutoCloseable{
  public record Key(int x,int z){}
  public interface Backend{CompletableFuture<String> prove(Key k);void acquire(Key k);boolean ready(Key k);byte[] snapshot(Key k);void release(Key k);default boolean preparing(Key key){return false;}default boolean failureCurrent(Key key,String error){return true;}default boolean equivalent(byte[] a,byte[] b){return Arrays.equals(a,b);}}
  public static final class Entry{
-  public final Key key;public int references;public String failure="";public byte[] data;public long revision,readyMillis,refreshFailures;public String refreshError="",lastRefreshFailure="",delayReason="";public boolean visible=true,prepared;public int priority;private Set<Integer> owners=Set.of();private long nextProof,proofAt,nextFailureCheck;private int delays;public long staleSince;private int consecutiveFailures;private long nextSnapshot;private long began,started,lastSnapshot=-1000000;private CompletableFuture<String> proof;private boolean ticket;
+  public final Key key;public int references;public String failure="";public byte[] data;public long revision,readyMillis,refreshFailures;public String refreshError="",lastRefreshFailure="",delayReason="";public boolean visible=true,prepared;public int priority;private Set<Integer> owners=Set.of();private long nextProof,proofAt,nextFailureCheck;private int delays;public long staleSince;private int consecutiveFailures;private long nextSnapshot;private long proofStarted;private long began,started,lastSnapshot=-1000000;private CompletableFuture<String> proof;private boolean ticket;
   Entry(Key k,long now){key=k;began=now;started=System.nanoTime();}
   public boolean deferred(){return failure.isEmpty()&&!ready()&&!prepared&&proof==null;}
   public boolean temporary(){return !delayReason.isEmpty();}
@@ -51,7 +51,7 @@ public final class PreviewPool implements AutoCloseable{
  }
  public void tick(long now){
   int proving=(int)entries.values().stream().filter(e->e.proof!=null&&!e.proof.isDone()).count();
-  while(proving<PreviewPolicy.MAX_PROOFS){var e=next(now);if(e==null)break;try{e.delayReason="";e.proof=backend.prove(e.key);e.proofAt=now;proving++;}catch(Exception error){defer(e,"PROOF_SUBMISSION_FAILED",now);break;}}
+  while(proving<PreviewPolicy.MAX_PROOFS){var e=next(now);if(e==null)break;try{e.delayReason="";e.proofStarted=System.nanoTime();PreviewMetrics.elapsed(PreviewMetrics.Phase.QUEUE,e.started);e.proof=backend.prove(e.key);e.proof.whenComplete((v,x)->PreviewMetrics.elapsed(PreviewMetrics.Phase.PROOF,e.proofStarted));e.proofAt=now;proving++;}catch(Exception error){defer(e,"PROOF_SUBMISSION_FAILED",now);break;}}
   for(var e:entries.values()){
    if(!e.failure.isEmpty()){if(now>=e.nextFailureCheck){e.nextFailureCheck=now+200;if(!backend.failureCurrent(e.key,e.failure)){e.failure="";e.proof=null;e.prepared=false;e.nextProof=now;}}continue;}
    try{
@@ -62,13 +62,13 @@ public final class PreviewPool implements AutoCloseable{
     else if(e.data!=null&&e.refreshError.isEmpty()){e.refreshError="SOURCE_NOT_READY_RETAINED";e.lastRefreshFailure=e.refreshError;e.refreshFailures++;e.staleSince=now;}
    }catch(Exception error){refreshFailure(e,"PREPARATION_FAILED:"+error.getClass().getSimpleName(),now);}
   }
-  int serialized=0;
-  var order=entries.values().stream().filter(e->e.visible&&e.ticket&&e.failure.isEmpty()&&now>=e.nextSnapshot).sorted(Comparator.comparingLong(e->e.lastSnapshot)).toList();
+  int serialized=0;long snapshotBudgetAt=System.nanoTime();
+  var order=entries.values().stream().filter(e->e.visible&&e.ticket&&e.failure.isEmpty()&&now>=e.nextSnapshot).sorted(Comparator.comparingInt((Entry e)->e.data==null?0:1).thenComparingInt(e->e.data==null?e.priority:0).thenComparingLong(e->e.lastSnapshot)).toList();
   for(var e:order){
-   if(serialized>=2)break;
+   if(serialized>=4||(serialized>0&&System.nanoTime()-snapshotBudgetAt>=2_000_000L))break;
    try{
     if(!backend.ready(e.key))continue;
-    serialized++;e.lastSnapshot=now;e.nextSnapshot=now+40;byte[] data=backend.snapshot(e.key);
+    serialized++;e.lastSnapshot=now;e.nextSnapshot=now+40;long snapshotAt=System.nanoTime();byte[] data=backend.snapshot(e.key);PreviewMetrics.elapsed(PreviewMetrics.Phase.SNAPSHOT,snapshotAt);
     if(data.length>PreviewPolicy.MAX_PACKET||data.length==0){refreshFailure(e,"NATIVE_PACKET_BUDGET",now);continue;}
     if(e.data!=null&&backend.equivalent(data,e.data)){e.refreshError="";e.consecutiveFailures=0;continue;}
     long next=bytes-(e.data==null?0:e.data.length)+data.length;
