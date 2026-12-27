@@ -22,7 +22,7 @@ public final class PreviewServer{
  public static final class Reload implements PreparableReloadListener{
   public CompletableFuture<Void> reload(PreparationBarrier barrier,ResourceManager manager,Executor background,Executor game){MinecraftServer owner=server;return CompletableFuture.supplyAsync(()->read(manager),background).thenCompose(barrier::wait).thenAcceptAsync(p->{if(owner!=null&&server==owner)pending=p;},game);}
  }
- public static void start(MinecraftServer value){close();server=value;policy=read(value.getResourceManager());exclusive=eligible(policy);last=exclusive?"VISUAL_ONLY_BOUNDARY_HELD":"OFF";}
+ public static void start(MinecraftServer value){close();PreviewMetrics.clear();server=value;policy=read(value.getResourceManager());exclusive=eligible(policy);last=exclusive?"VISUAL_ONLY_BOUNDARY_HELD":"OFF";}
  private static boolean eligible(Policy p){return (p.enabled||!p.error.isEmpty())&&WrapActivation.physicalSelected()&&EarthProtection.ready();}
  public static boolean enabledForCompletion(){return server!=null&&exclusive&&policy.enabled&&policy.error.isEmpty()&&pending==null;}
  public static boolean blocksPhysical(){return exclusive||(server!=null&&pending!=null&&(pending.enabled||!pending.error.isEmpty()));}
