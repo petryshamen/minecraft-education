@@ -1,3 +1,7 @@
+# Human Journey Core 0.24.0 — Seam Preview performance and visibility
+
+Experimental, datapack-only visual preview; matching client/server JARs required (preview protocol 3). Adaptive bounded prefetch, immediate ACK-driven delivery within unchanged bandwidth limits, incremental section/frustum notifications and bounded support for two distance-8 footprints. Native completion concurrency and all terrain/write safeguards remain unchanged. See [measurements, limits, installation and manual checks](docs/SEAM-PERFORMANCE.md). No production enablement or automatic installation.
+
 # Human Journey Core 0.20.3 — experimental seam terrain preview
 
 0.20.3 retains ready aliases during transient refresh/heartbeat delays, recovers bounded missing ACKs and invalidates neighbouring meshes on snapshot replacement. Preview protocol 2 requires matching 0.20.3 client/server. The saved-FULL test route and report checker remain available. Native terrain/water aliases beyond either Earth X edge, isolated from gameplay and normal client storage. Disabled by default; requires only a separate enabled test-world preview pack alongside the valid World Wrap manifest. No custom JVM launch arguments are needed. Rendering hooks are installed at startup but remain dormant outside an active preview. **No seamless movement, alias interactions, entity mirroring or Xaero map repetition.** Read [activation, limits and manual tests](docs/SEAM-VIEW-PREVIEW.md). Existing schema 2 PHYSICAL operation is preserved when preview is off.

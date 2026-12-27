@@ -4,7 +4,7 @@ import net.minecraft.client.Minecraft;import net.minecraft.client.multiplayer.Cl
 import org.humanjourney.core.wrap.preview.*;
 /** Renderer-only alias storage. Never inserts into ClientChunkCache.Storage or posts chunk-load events. */
 public final class PreviewClient{
- private static final class Entry{final LevelChunk chunk;final int bytes;final long revision;final PreviewLightSnapshot light;final boolean lit=true;Entry(LevelChunk c,int b,long r,PreviewLightSnapshot l){chunk=c;bytes=b;revision=r;light=l;}}
+ private static final class Entry{final LevelChunk chunk;final int bytes;final long revision;final PreviewLightSnapshot light;final boolean lit=true;final long installed=System.nanoTime();final Set<Integer> meshed=java.util.concurrent.ConcurrentHashMap.newKeySet();Entry(LevelChunk c,int b,long r,PreviewLightSnapshot l){chunk=c;bytes=b;revision=r;light=l;}}
  private static final Map<Long,Entry> CACHE=new ConcurrentHashMap<>();private static Set<PreviewPolicy.Cell> allowed=Set.of();private static final PreviewAssembly assembly=new PreviewAssembly();
  private static org.humanjourney.core.wrap.virtual.CoordinateFrame frame;
  private static UUID session;private static long epoch,ticks,lastPlan,lastAck,bytes;private static volatile ClientLevel owner;private static int radius;private static String failure="";
@@ -13,19 +13,20 @@ public final class PreviewClient{
  private static void event(String value){EVENTS.addLast(value);while(EVENTS.size()>6)EVENTS.removeFirst();}
  private static String recent(){String s=EVENTS.toString();return s.length()>160?s.substring(s.length()-160):s;}
  private static void invalidate(long key){DIRTY.add(key);}
- private static void flushDirty(int limit){var mc=Minecraft.getInstance();if(owner==null||owner!=mc.level){DIRTY.clear();return;}int n=0;for(var key:List.copyOf(DIRTY)){if(n++>=limit)break;DIRTY.remove(key);for(int y=owner.getMinSectionY();y<=owner.getMaxSectionY();y++)mc.levelRenderer.setSectionDirtyWithNeighbors(ChunkPos.getX(key),y,ChunkPos.getZ(key));invalidations++;event("INVALIDATE_NEIGHBORS:"+ChunkPos.getX(key)+","+ChunkPos.getZ(key));}}
- private static void maintenance(){ticks++;var mc=Minecraft.getInstance();if(owner!=null&&(owner!=mc.level||mc.player==null||mc.getConnection()==null)){event("WORLD_CHANGE_OR_DISCONNECT");clear();}if(owner!=null){if(ticks-lastPlan>120&&!heartbeatLate){heartbeatLate=true;event("HEARTBEAT_LATE_RETAINED");}if(ticks%40==0)report(lastAck,true,"");}flushDirty(2);}
+ private static void visibilityChanged(){var renderer=Minecraft.getInstance().levelRenderer;if(renderer instanceof PreviewHooks.Visibility v)v.hjPreview$changed();}
+ private static void flushDirty(int limit){var mc=Minecraft.getInstance();if(owner==null||owner!=mc.level){DIRTY.clear();return;}int n=0;for(var key:List.copyOf(DIRTY)){if(n++>=limit)break;DIRTY.remove(key);for(int y=owner.getMinSectionY();y<=owner.getMaxSectionY();y++){mc.levelRenderer.setSectionDirtyWithNeighbors(ChunkPos.getX(key),y,ChunkPos.getZ(key));var installed=CACHE.get(key);if(installed!=null&&!installed.chunk.getSections()[y-owner.getMinSectionY()].hasOnlyAir())mc.levelRenderer.onSectionBecomingNonEmpty(SectionPos.asLong(ChunkPos.getX(key),y,ChunkPos.getZ(key)));}visibilityChanged();invalidations++;event("INVALIDATE_NEIGHBORS:"+ChunkPos.getX(key)+","+ChunkPos.getZ(key));}}
+ private static void maintenance(){ticks++;var mc=Minecraft.getInstance();if(owner!=null&&(owner!=mc.level||mc.player==null||mc.getConnection()==null)){event("WORLD_CHANGE_OR_DISCONNECT");clear();}if(owner!=null){if(ticks-lastPlan>120&&!heartbeatLate){heartbeatLate=true;event("HEARTBEAT_LATE_RETAINED");}if(ticks%40==0)report(lastAck,true,"");}flushDirty(4);}
 
  public static void register(){
   if(Boolean.getBoolean("humanjourney.previewClientSmoke"))com.mojang.logging.LogUtils.getLogger().info("PREVIEW_CLIENT_REGISTERED activation=datapack-only");
   PreviewNetwork.receiver(PreviewClient::plan,PreviewClient::part);
-  if(Boolean.getBoolean("humanjourney.previewClientSmoke"))TickEvent.RenderTickEvent.Post.BUS.addListener(e->PreviewClientSmoke.tick());
+  if(Boolean.getBoolean("humanjourney.previewClientSmoke"))TickEvent.RenderTickEvent.Post.BUS.addListener(e->{if(Boolean.getBoolean("humanjourney.previewPerf"))PreviewPerformanceSmoke.tick();else PreviewClientSmoke.tick();});
   TickEvent.ClientTickEvent.Post.BUS.addListener(e->maintenance());
  }
  private static String support(){
   for(String mod:List.of("sodium","embeddium","rubidium","oculus","iris","optifine"))if(net.minecraftforge.fml.ModList.get().isLoaded(mod))return "UNSUPPORTED_RENDERER_"+mod;
   try{
-   if(!PreviewHooks.Regions.class.isAssignableFrom(Class.forName("net.minecraft.client.renderer.chunk.RenderRegionCache"))||!PreviewHooks.Sections.class.isAssignableFrom(Class.forName("net.minecraft.client.renderer.chunk.SectionRenderDispatcher$RenderSection"))||!PreviewHooks.EmptySections.class.isAssignableFrom(Class.forName("net.minecraft.client.multiplayer.ClientChunkCache"))||!PreviewHooks.Tint.class.isAssignableFrom(Class.forName("net.minecraft.client.renderer.chunk.RenderSectionRegion")))return "NATIVE_PREVIEW_HOOKS_MISSING";
+   if(!PreviewHooks.Visibility.class.isAssignableFrom(Class.forName("net.minecraft.client.renderer.LevelRenderer"))||!PreviewHooks.Visibility.class.isAssignableFrom(Class.forName("net.minecraft.client.renderer.SectionOcclusionGraph"))||!PreviewHooks.Regions.class.isAssignableFrom(Class.forName("net.minecraft.client.renderer.chunk.RenderRegionCache"))||!PreviewHooks.Sections.class.isAssignableFrom(Class.forName("net.minecraft.client.renderer.chunk.SectionRenderDispatcher$RenderSection"))||!PreviewHooks.EmptySections.class.isAssignableFrom(Class.forName("net.minecraft.client.multiplayer.ClientChunkCache"))||!PreviewHooks.Tint.class.isAssignableFrom(Class.forName("net.minecraft.client.renderer.chunk.RenderSectionRegion")))return "NATIVE_PREVIEW_HOOKS_MISSING";
   }catch(ClassNotFoundException e){return "NATIVE_PREVIEW_CLASSES_MISSING";}
   return "";
  }
@@ -54,7 +55,7 @@ public final class PreviewClient{
    receivingTransfer=p.transfer();receivedFragments=p.index()+1;
    if(p.index()==0||p.index()==p.count()-1||ticks-progressReportAt>=20){progressReportAt=ticks;report(lastAck,true,"");}
    byte[] data=assembly.accept(p.transfer(),p.index(),p.count(),p.length(),p.data());if(data==null)return;
-   var nativePacket=PreviewPackets.decode(data,owner.registryAccess());
+   long decodeAt=System.nanoTime();var nativePacket=PreviewPackets.decode(data,owner.registryAccess());PreviewMetrics.elapsed(PreviewMetrics.Phase.DECODE,decodeAt);PreviewMetrics.add(PreviewMetrics.Phase.CLIENT_QUEUE,queueMillis*1000000);long installAt=System.nanoTime();
    if(nativePacket.getX()!=cell.canonicalX()||nativePacket.getZ()!=cell.z())throw new IllegalArgumentException("canonical packet mismatch");
    long key=ChunkPos.asLong(cell.aliasX(),cell.z());var old=CACHE.get(key);
    if(old!=null&&old.revision>=p.revision()){duplicateDeliveries++;lastAck=p.transfer();report(lastAck,true,"");return;}
@@ -65,7 +66,7 @@ public final class PreviewClient{
    try{chunk.replaceWithPacketData(read,nativePacket.getChunkData().getHeightmaps(),consumer->{});}finally{read.release();}
    var light=PreviewLightSnapshot.decode(nativePacket.getLightData(),owner.getLightEngine().getMinLightSection(),owner.getLightEngine().getLightSectionCount());
    var entry=new Entry(chunk,data.length,p.revision(),light);bytes=next;CACHE.put(key,entry);
-   invalidate(key);Minecraft.getInstance().levelRenderer.onChunkReadyToRender(chunk.getPos());if(old!=null)refreshInstalls++;event((old==null?"INSTALL:":"REFRESH:")+cell.aliasX()+","+cell.z()+" rev="+p.revision());lastAck=p.transfer();report(lastAck,true,"");
+   PreviewMetrics.elapsed(PreviewMetrics.Phase.INSTALL,installAt);invalidate(key);Minecraft.getInstance().levelRenderer.onChunkReadyToRender(chunk.getPos());if(old!=null)refreshInstalls++;event((old==null?"INSTALL:":"REFRESH:")+cell.aliasX()+","+cell.z()+" rev="+p.revision());lastAck=p.transfer();report(lastAck,true,"");
   }catch(Exception error){assembly.clear();rejectedTransfer=p.transfer();refreshFailures++;String detail=error instanceof IllegalArgumentException&&error.getMessage()!=null?error.getMessage():error.getClass().getSimpleName();String reason="SNAPSHOT_REJECTED:"+detail.substring(0,Math.min(90,detail.length()));event(reason+"_CACHED_RETAINED");report(lastAck,true,reason);}
  }
  public static LevelChunk renderChunk(int x,int z){if(owner==null||owner!=Minecraft.getInstance().level)return null;var e=CACHE.get(ChunkPos.asLong(x,z));if(e==null||!e.lit)return null;LOOKUPS.incrementAndGet();return e.chunk;}
@@ -73,7 +74,7 @@ public final class PreviewClient{
  public static java.util.Map<Long,PreviewLightSnapshot> captureLights(int minX,int minZ){if(owner==null||owner!=Minecraft.getInstance().level)return java.util.Map.of();var result=new HashMap<Long,PreviewLightSnapshot>();for(int x=minX;x<minX+3;x++)for(int z=minZ;z<minZ+3;z++){long key=ChunkPos.asLong(x,z);var e=CACHE.get(key);if(e!=null)result.put(key,e.light);}return java.util.Map.copyOf(result);}
  public static boolean owns(int x,int z){return ready(x,z);}
  public static boolean ready(int x,int z){if(owner==null||owner!=Minecraft.getInstance().level)return false;var e=CACHE.get(ChunkPos.asLong(x,z));return e!=null&&e.lit;}
- public static void mesh(long section){if(ready(SectionPos.x(section),SectionPos.z(section)))MESHES.incrementAndGet();}
+ public static void mesh(long section){var entry=CACHE.get(ChunkPos.asLong(SectionPos.x(section),SectionPos.z(section)));if(entry!=null&&ready(SectionPos.x(section),SectionPos.z(section))){MESHES.incrementAndGet();if(entry.meshed.add(SectionPos.y(section)))PreviewMetrics.elapsed(PreviewMetrics.Phase.MESH_LATENCY,entry.installed);visibilityChanged();}}
  public static it.unimi.dsi.fastutil.longs.LongOpenHashSet emptySections(it.unimi.dsi.fastutil.longs.LongOpenHashSet original){
   if(CACHE.isEmpty()||owner==null||owner!=Minecraft.getInstance().level)return original;var result=new it.unimi.dsi.fastutil.longs.LongOpenHashSet(original);
   for(var e:CACHE.values())if(e.lit){var p=e.chunk.getPos();var sections=e.chunk.getSections();for(int i=0;i<sections.length;i++){long section=SectionPos.asLong(p.x,e.chunk.getSectionYFromSectionIndex(i),p.z);if(sections[i].hasOnlyAir())result.add(section);else result.remove(section);}}
@@ -84,8 +85,8 @@ public final class PreviewClient{
  }
  private static void report(long transfer,boolean supported,String error){
   if(session==null||Minecraft.getInstance().getConnection()==null)return;
-  long ack=transfer;if(Boolean.getBoolean("humanjourney.previewClientSmoke")&&PreviewClientSmoke.suppressAck(transfer))ack=0;
-  PreviewNetwork.report(new PreviewNetwork.Report(session,epoch,supported,ack,CACHE.size(),bytes,LOOKUPS.get(),MESHES.get(),error,generation,receivingTransfer,receivedFragments,removals,resets,invalidations,refreshFailures,recent(),queueMillis));
+  long ack=transfer;if(Boolean.getBoolean("humanjourney.previewClientSmoke")&&!Boolean.getBoolean("humanjourney.previewPerf")&&PreviewClientSmoke.suppressAck(transfer))ack=0;
+  PreviewNetwork.report(new PreviewNetwork.Report(session,epoch,supported,ack,CACHE.size(),bytes,LOOKUPS.get(),MESHES.get(),error,generation,receivingTransfer,receivedFragments,removals,resets,invalidations,refreshFailures,recent(),queueMillis,PreviewMetrics.clientSummary()));
  }
  private static void fail(String reason){event("FATAL:"+reason);if(session!=null)report(0,false,reason);clear();com.mojang.logging.LogUtils.getLogger().warn("[HJ seam preview] {}",reason);}
  public static void clear(){if(session!=null||!CACHE.isEmpty())resets++;generation++;for(var key:List.copyOf(CACHE.keySet()))remove(key);flushDirty(Integer.MAX_VALUE);assembly.clear();allowed=Set.of();owner=null;session=null;frame=null;epoch=bytes=lastAck=receivingTransfer=rejectedTransfer=0;receivedFragments=0;failure="";heartbeatLate=false;}

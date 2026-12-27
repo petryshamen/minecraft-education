@@ -1,0 +1,1006 @@
+{
+  "source_commit": "5065fa5df52c7337cd6fd940ef0287eee0633943",
+  "workflow_run": 52036613903,
+  "url": "https://github.com/petryshamen/minecraft-education/actions/runs/52036613903",
+  "baseline": {
+    "version": "0.23.1",
+    "source_commit": "5cacd019c56719476da92c47cc49bc362481f41f",
+    "workflow_run": 52035870740,
+    "url": "https://github.com/petryshamen/minecraft-education/actions/runs/52035870740",
+    "scenario": "Native FULL synthetic fixture; fixed camera; one connected integrated client; 30 FPS cap; software renderer",
+    "native_carvers_completion_in_this_matrix": false,
+    "rows": [
+      {
+        "distance": 4,
+        "direction": "east",
+        "expected": 55,
+        "cached": 55,
+        "visible_nonempty_alias_sections": 32,
+        "first_ready_ms": 4850.790796,
+        "frame_mean_ms": 36.872177351351354,
+        "frame_max_ms": 72.475069,
+        "server_mspt": 6.14337,
+        "heap_used": 592496728,
+        "phases": {
+          "decode": {
+            "count": 55,
+            "mean_ms": 0.06416321818181818,
+            "max_ms": 0.428942
+          },
+          "dispatch_ack": {
+            "count": 55,
+            "mean_ms": 46.82920050909091,
+            "max_ms": 318.190709
+          },
+          "equivalence": {
+            "count": 165,
+            "mean_ms": 0.01630198181818182,
+            "max_ms": 2.305584
+          },
+          "install": {
+            "count": 55,
+            "mean_ms": 0.3379712545454545,
+            "max_ms": 2.74186
+          },
+          "preview_tick": {
+            "count": 213,
+            "mean_ms": 1.283959427230047,
+            "max_ms": 16.226018
+          },
+          "proof": {
+            "count": 55,
+            "mean_ms": 24.104570563636365,
+            "max_ms": 47.813123
+          },
+          "queue": {
+            "count": 55,
+            "mean_ms": 161.81238954545455,
+            "max_ms": 345.652492
+          },
+          "snapshot": {
+            "count": 220,
+            "mean_ms": 0.28825833636363635,
+            "max_ms": 8.26328
+          }
+        }
+      },
+      {
+        "distance": 4,
+        "direction": "west",
+        "expected": 55,
+        "cached": 55,
+        "visible_nonempty_alias_sections": 7,
+        "first_ready_ms": 3009.595823,
+        "frame_mean_ms": 34.24115902285714,
+        "frame_max_ms": 72.682039,
+        "server_mspt": 4.238406,
+        "heap_used": 461424728,
+        "phases": {
+          "decode": {
+            "count": 110,
+            "mean_ms": 0.05469865454545455,
+            "max_ms": 0.428942
+          },
+          "dispatch_ack": {
+            "count": 110,
+            "mean_ms": 32.349249572727274,
+            "max_ms": 318.190709
+          },
+          "equivalence": {
+            "count": 275,
+            "mean_ms": 0.01080578909090909,
+            "max_ms": 2.305584
+          },
+          "install": {
+            "count": 110,
+            "mean_ms": 0.29147912727272723,
+            "max_ms": 2.74186
+          },
+          "preview_tick": {
+            "count": 334,
+            "mean_ms": 1.068879026946108,
+            "max_ms": 16.226018
+          },
+          "proof": {
+            "count": 110,
+            "mean_ms": 25.274514372727275,
+            "max_ms": 47.813123
+          },
+          "queue": {
+            "count": 110,
+            "mean_ms": 167.60563701818182,
+            "max_ms": 354.921739
+          },
+          "snapshot": {
+            "count": 385,
+            "mean_ms": 0.21733704935064935,
+            "max_ms": 8.26328
+          }
+        }
+      },
+      {
+        "distance": 6,
+        "direction": "east",
+        "expected": 105,
+        "cached": 105,
+        "visible_nonempty_alias_sections": 12,
+        "first_ready_ms": 5482.271945,
+        "frame_mean_ms": 34.16503226720648,
+        "frame_max_ms": 65.124188,
+        "server_mspt": 4.350171,
+        "heap_used": 649719000,
+        "phases": {
+          "decode": {
+            "count": 215,
+            "mean_ms": 0.042884613953488374,
+            "max_ms": 0.428942
+          },
+          "dispatch_ack": {
+            "count": 215,
+            "mean_ms": 24.809241055813953,
+            "max_ms": 318.190709
+          },
+          "equivalence": {
+            "count": 502,
+            "mean_ms": 0.006598633466135459,
+            "max_ms": 2.305584
+          },
+          "install": {
+            "count": 215,
+            "mean_ms": 0.2624527488372093,
+            "max_ms": 2.74186
+          },
+          "preview_tick": {
+            "count": 504,
+            "mean_ms": 1.0096326825396826,
+            "max_ms": 16.226018
+          },
+          "proof": {
+            "count": 215,
+            "mean_ms": 23.425488427906977,
+            "max_ms": 47.813123
+          },
+          "queue": {
+            "count": 215,
+            "mean_ms": 232.14946399534884,
+            "max_ms": 645.686675
+          },
+          "snapshot": {
+            "count": 717,
+            "mean_ms": 0.15196335983263598,
+            "max_ms": 8.26328
+          }
+        }
+      },
+      {
+        "distance": 6,
+        "direction": "west",
+        "expected": 105,
+        "cached": 105,
+        "visible_nonempty_alias_sections": 11,
+        "first_ready_ms": 5485.872647,
+        "frame_mean_ms": 33.81539684,
+        "frame_max_ms": 59.666465,
+        "server_mspt": 4.693191,
+        "heap_used": 718325848,
+        "phases": {
+          "decode": {
+            "count": 320,
+            "mean_ms": 0.037945015625,
+            "max_ms": 0.428942
+          },
+          "dispatch_ack": {
+            "count": 320,
+            "mean_ms": 22.211623496875,
+            "max_ms": 318.190709
+          },
+          "equivalence": {
+            "count": 734,
+            "mean_ms": 0.004970320163487738,
+            "max_ms": 2.305584
+          },
+          "install": {
+            "count": 320,
+            "mean_ms": 0.252392775,
+            "max_ms": 2.74186
+          },
+          "preview_tick": {
+            "count": 674,
+            "mean_ms": 0.9718209821958457,
+            "max_ms": 16.226018
+          },
+          "proof": {
+            "count": 320,
+            "mean_ms": 21.517776146875,
+            "max_ms": 47.813123
+          },
+          "queue": {
+            "count": 320,
+            "mean_ms": 257.9245826375,
+            "max_ms": 648.622957
+          },
+          "snapshot": {
+            "count": 1054,
+            "mean_ms": 0.12744192884250474,
+            "max_ms": 8.26328
+          }
+        }
+      },
+      {
+        "distance": 8,
+        "direction": "east",
+        "expected": 171,
+        "cached": 171,
+        "visible_nonempty_alias_sections": 8,
+        "first_ready_ms": 8886.595364,
+        "frame_mean_ms": 34.2120756849711,
+        "frame_max_ms": 73.440599,
+        "server_mspt": 3.727647,
+        "heap_used": 606011608,
+        "phases": {
+          "decode": {
+            "count": 491,
+            "mean_ms": 0.033406892057026474,
+            "max_ms": 0.428942
+          },
+          "dispatch_ack": {
+            "count": 491,
+            "mean_ms": 20.51821305498982,
+            "max_ms": 318.190709
+          },
+          "equivalence": {
+            "count": 1037,
+            "mean_ms": 0.003955324011571841,
+            "max_ms": 2.305584
+          },
+          "install": {
+            "count": 491,
+            "mean_ms": 0.2483816904276986,
+            "max_ms": 2.74186
+          },
+          "preview_tick": {
+            "count": 912,
+            "mean_ms": 1.0459395504385964,
+            "max_ms": 20.1071
+          },
+          "proof": {
+            "count": 491,
+            "mean_ms": 20.61996184928717,
+            "max_ms": 56.631726
+          },
+          "queue": {
+            "count": 491,
+            "mean_ms": 355.49627698370676,
+            "max_ms": 1095.411419
+          },
+          "snapshot": {
+            "count": 1528,
+            "mean_ms": 0.10846647643979057,
+            "max_ms": 8.26328
+          }
+        }
+      },
+      {
+        "distance": 8,
+        "direction": "west",
+        "expected": 171,
+        "cached": 171,
+        "visible_nonempty_alias_sections": 10,
+        "first_ready_ms": 8647.804423,
+        "frame_mean_ms": 33.72818373333333,
+        "frame_max_ms": 74.651267,
+        "server_mspt": 3.455003,
+        "heap_used": 877863304,
+        "phases": {
+          "decode": {
+            "count": 662,
+            "mean_ms": 0.030009305135951663,
+            "max_ms": 0.428942
+          },
+          "dispatch_ack": {
+            "count": 662,
+            "mean_ms": 19.529137803625378,
+            "max_ms": 318.190709
+          },
+          "equivalence": {
+            "count": 1332,
+            "mean_ms": 0.0033883490990990993,
+            "max_ms": 2.305584
+          },
+          "install": {
+            "count": 662,
+            "mean_ms": 0.2390475483383686,
+            "max_ms": 2.74186
+          },
+          "preview_tick": {
+            "count": 1146,
+            "mean_ms": 1.0220719991273997,
+            "max_ms": 20.1071
+          },
+          "proof": {
+            "count": 662,
+            "mean_ms": 18.628868265861026,
+            "max_ms": 56.631726
+          },
+          "queue": {
+            "count": 662,
+            "mean_ms": 396.1096849456194,
+            "max_ms": 1095.411419
+          },
+          "snapshot": {
+            "count": 1994,
+            "mean_ms": 0.0970885220661986,
+            "max_ms": 8.26328
+          }
+        }
+      }
+    ]
+  },
+  "comparison": [
+    {
+      "distance": 4,
+      "baseline_ms": 3930.1933095000004,
+      "candidate_ms": 2597.3991385,
+      "reduction_percent": 33.91166963157745,
+      "visible_baseline": [
+        32,
+        7
+      ],
+      "visible_candidate": [
+        32,
+        32
+      ]
+    },
+    {
+      "distance": 6,
+      "baseline_ms": 5484.072296,
+      "candidate_ms": 3522.7787125,
+      "reduction_percent": 35.76345236970232,
+      "visible_baseline": [
+        12,
+        11
+      ],
+      "visible_candidate": [
+        62,
+        62
+      ]
+    },
+    {
+      "distance": 8,
+      "baseline_ms": 8767.199893500001,
+      "candidate_ms": 5606.6694525,
+      "reduction_percent": 36.049485347576216,
+      "visible_baseline": [
+        8,
+        10
+      ],
+      "visible_candidate": [
+        96,
+        96
+      ]
+    }
+  ],
+  "candidate_rows": [
+    {
+      "distance": 4,
+      "direction": "east",
+      "first_ready_ms": 3313.583504,
+      "cached": 55,
+      "visible_nonempty_alias_sections": 32,
+      "frame_mean_ms": 33.789792730337076,
+      "frame_max_ms": 60.961612,
+      "server_mspt": 5.040788,
+      "heap_used": 432531416,
+      "phases": {
+        "client_queue": {
+          "count": 55,
+          "mean_ms": 51.67272727272727,
+          "max_ms": 200
+        },
+        "decode": {
+          "count": 55,
+          "mean_ms": 0.041604490909090915,
+          "max_ms": 0.110073
+        },
+        "dispatch_ack": {
+          "count": 55,
+          "mean_ms": 54.54701449090909,
+          "max_ms": 203.328531
+        },
+        "equivalence": {
+          "count": 119,
+          "mean_ms": 0.015279168067226892,
+          "max_ms": 1.496264
+        },
+        "install": {
+          "count": 55,
+          "mean_ms": 0.24811285454545456,
+          "max_ms": 2.352254
+        },
+        "mesh_compile": {
+          "count": 41,
+          "mean_ms": 13.324339097560976,
+          "max_ms": 94.483783
+        },
+        "mesh_install": {
+          "count": 40,
+          "mean_ms": 0.002826625,
+          "max_ms": 0.019523
+        },
+        "mesh_latency": {
+          "count": 32,
+          "mean_ms": 2376.970637625,
+          "max_ms": 2972.949782
+        },
+        "preview_queue": {
+          "count": 55,
+          "mean_ms": 151.4561686181818,
+          "max_ms": 306.770569
+        },
+        "preview_tick": {
+          "count": 161,
+          "mean_ms": 1.3899921180124224,
+          "max_ms": 35.065703
+        },
+        "proof": {
+          "count": 55,
+          "mean_ms": 28.80384350909091,
+          "max_ms": 50.889023
+        },
+        "snapshot": {
+          "count": 174,
+          "mean_ms": 0.3677089195402299,
+          "max_ms": 34.439581
+        }
+      }
+    },
+    {
+      "distance": 4,
+      "direction": "west",
+      "first_ready_ms": 1881.214773,
+      "cached": 55,
+      "visible_nonempty_alias_sections": 32,
+      "frame_mean_ms": 33.928028013986015,
+      "frame_max_ms": 56.40981,
+      "server_mspt": 5.05607,
+      "heap_used": 746637400,
+      "phases": {
+        "client_queue": {
+          "count": 110,
+          "mean_ms": 39.72727272727273,
+          "max_ms": 200
+        },
+        "decode": {
+          "count": 110,
+          "mean_ms": 0.036247581818181815,
+          "max_ms": 0.110073
+        },
+        "dispatch_ack": {
+          "count": 110,
+          "mean_ms": 42.799274200000006,
+          "max_ms": 203.328531
+        },
+        "equivalence": {
+          "count": 233,
+          "mean_ms": 0.009208227467811159,
+          "max_ms": 1.496264
+        },
+        "install": {
+          "count": 110,
+          "mean_ms": 0.20632953636363638,
+          "max_ms": 2.352254
+        },
+        "mesh_compile": {
+          "count": 161,
+          "mean_ms": 5.922292217391305,
+          "max_ms": 94.483783
+        },
+        "mesh_install": {
+          "count": 156,
+          "mean_ms": 0.021959544871794873,
+          "max_ms": 3.051645
+        },
+        "mesh_latency": {
+          "count": 64,
+          "mean_ms": 1258.173794609375,
+          "max_ms": 2972.949782
+        },
+        "preview_queue": {
+          "count": 110,
+          "mean_ms": 151.94194115454548,
+          "max_ms": 306.770569
+        },
+        "preview_tick": {
+          "count": 260,
+          "mean_ms": 1.1474241884615384,
+          "max_ms": 35.065703
+        },
+        "proof": {
+          "count": 110,
+          "mean_ms": 20.276808690909093,
+          "max_ms": 50.889023
+        },
+        "snapshot": {
+          "count": 343,
+          "mean_ms": 0.2565336005830904,
+          "max_ms": 34.439581
+        }
+      }
+    },
+    {
+      "distance": 6,
+      "direction": "east",
+      "first_ready_ms": 3570.734979,
+      "cached": 105,
+      "visible_nonempty_alias_sections": 62,
+      "frame_mean_ms": 33.76645976804124,
+      "frame_max_ms": 55.921873,
+      "server_mspt": 2.658144,
+      "heap_used": 520070024,
+      "phases": {
+        "client_queue": {
+          "count": 215,
+          "mean_ms": 35.29302325581396,
+          "max_ms": 200
+        },
+        "decode": {
+          "count": 215,
+          "mean_ms": 0.029379986046511625,
+          "max_ms": 0.110073
+        },
+        "dispatch_ack": {
+          "count": 215,
+          "mean_ms": 37.79205037209302,
+          "max_ms": 203.328531
+        },
+        "equivalence": {
+          "count": 481,
+          "mean_ms": 0.005634268191268191,
+          "max_ms": 1.496264
+        },
+        "install": {
+          "count": 215,
+          "mean_ms": 0.17365353488372093,
+          "max_ms": 2.352254
+        },
+        "mesh_compile": {
+          "count": 451,
+          "mean_ms": 2.97981289135255,
+          "max_ms": 94.483783
+        },
+        "mesh_install": {
+          "count": 438,
+          "mean_ms": 0.008885561643835617,
+          "max_ms": 3.051645
+        },
+        "mesh_latency": {
+          "count": 126,
+          "mean_ms": 687.8099737380953,
+          "max_ms": 2972.949782
+        },
+        "preview_queue": {
+          "count": 215,
+          "mean_ms": 228.22870567906975,
+          "max_ms": 648.064192
+        },
+        "preview_tick": {
+          "count": 392,
+          "mean_ms": 0.9837074489795918,
+          "max_ms": 35.065703
+        },
+        "proof": {
+          "count": 215,
+          "mean_ms": 15.057310976744185,
+          "max_ms": 50.889023
+        },
+        "snapshot": {
+          "count": 696,
+          "mean_ms": 0.15751133045977012,
+          "max_ms": 34.439581
+        }
+      }
+    },
+    {
+      "distance": 6,
+      "direction": "west",
+      "first_ready_ms": 3474.822446,
+      "cached": 105,
+      "visible_nonempty_alias_sections": 62,
+      "frame_mean_ms": 33.81320845026178,
+      "frame_max_ms": 78.008611,
+      "server_mspt": 3.802466,
+      "heap_used": 800114776,
+      "phases": {
+        "client_queue": {
+          "count": 320,
+          "mean_ms": 33.425,
+          "max_ms": 200
+        },
+        "decode": {
+          "count": 320,
+          "mean_ms": 0.027089228124999996,
+          "max_ms": 0.110073
+        },
+        "dispatch_ack": {
+          "count": 320,
+          "mean_ms": 35.740601043750004,
+          "max_ms": 203.328531
+        },
+        "equivalence": {
+          "count": 723,
+          "mean_ms": 0.004511246196403872,
+          "max_ms": 1.496264
+        },
+        "install": {
+          "count": 320,
+          "mean_ms": 0.168232646875,
+          "max_ms": 2.352254
+        },
+        "mesh_compile": {
+          "count": 734,
+          "mean_ms": 2.345487403269755,
+          "max_ms": 94.483783
+        },
+        "mesh_install": {
+          "count": 713,
+          "mean_ms": 0.005812806451612903,
+          "max_ms": 3.051645
+        },
+        "mesh_latency": {
+          "count": 188,
+          "mean_ms": 497.6714262712766,
+          "max_ms": 2972.949782
+        },
+        "preview_queue": {
+          "count": 320,
+          "mean_ms": 251.51538616875,
+          "max_ms": 648.064192
+        },
+        "preview_tick": {
+          "count": 522,
+          "mean_ms": 0.9011877279693487,
+          "max_ms": 35.065703
+        },
+        "proof": {
+          "count": 320,
+          "mean_ms": 14.8454997,
+          "max_ms": 50.889023
+        },
+        "snapshot": {
+          "count": 1043,
+          "mean_ms": 0.12237847459252157,
+          "max_ms": 34.439581
+        }
+      }
+    },
+    {
+      "distance": 8,
+      "direction": "east",
+      "first_ready_ms": 5726.041328,
+      "cached": 171,
+      "visible_nonempty_alias_sections": 96,
+      "frame_mean_ms": 33.75145582170543,
+      "frame_max_ms": 58.366201,
+      "server_mspt": 2.833287,
+      "heap_used": 611371096,
+      "phases": {
+        "client_queue": {
+          "count": 491,
+          "mean_ms": 32.54786150712831,
+          "max_ms": 200
+        },
+        "decode": {
+          "count": 491,
+          "mean_ms": 0.023000812627291246,
+          "max_ms": 0.110073
+        },
+        "dispatch_ack": {
+          "count": 491,
+          "mean_ms": 34.61827617311609,
+          "max_ms": 203.328531
+        },
+        "equivalence": {
+          "count": 1242,
+          "mean_ms": 0.00354343961352657,
+          "max_ms": 1.496264
+        },
+        "install": {
+          "count": 491,
+          "mean_ms": 0.1584458981670061,
+          "max_ms": 2.352254
+        },
+        "mesh_compile": {
+          "count": 1165,
+          "mean_ms": 1.972834347639485,
+          "max_ms": 94.483783
+        },
+        "mesh_install": {
+          "count": 1136,
+          "mean_ms": 0.0038801021126760567,
+          "max_ms": 3.051645
+        },
+        "mesh_latency": {
+          "count": 284,
+          "mean_ms": 362.90789377112674,
+          "max_ms": 2972.949782
+        },
+        "preview_queue": {
+          "count": 491,
+          "mean_ms": 336.66738357841143,
+          "max_ms": 1030.969485
+        },
+        "preview_tick": {
+          "count": 697,
+          "mean_ms": 0.8927096700143473,
+          "max_ms": 35.065703
+        },
+        "proof": {
+          "count": 491,
+          "mean_ms": 12.655793232179226,
+          "max_ms": 50.889023
+        },
+        "snapshot": {
+          "count": 1733,
+          "mean_ms": 0.09463844431621465,
+          "max_ms": 34.439581
+        }
+      }
+    },
+    {
+      "distance": 8,
+      "direction": "west",
+      "first_ready_ms": 5487.297577,
+      "cached": 171,
+      "visible_nonempty_alias_sections": 96,
+      "frame_mean_ms": 33.63721459920635,
+      "frame_max_ms": 51.064193,
+      "server_mspt": 3.471124,
+      "heap_used": 585168760,
+      "phases": {
+        "client_queue": {
+          "count": 662,
+          "mean_ms": 31.75679758308157,
+          "max_ms": 200
+        },
+        "decode": {
+          "count": 662,
+          "mean_ms": 0.021183027190332326,
+          "max_ms": 0.110073
+        },
+        "dispatch_ack": {
+          "count": 662,
+          "mean_ms": 33.66855934743202,
+          "max_ms": 203.328531
+        },
+        "equivalence": {
+          "count": 1737,
+          "mean_ms": 0.0031306062176165803,
+          "max_ms": 1.496264
+        },
+        "install": {
+          "count": 662,
+          "mean_ms": 0.15057376737160122,
+          "max_ms": 2.352254
+        },
+        "mesh_compile": {
+          "count": 1605,
+          "mean_ms": 1.7923783034267913,
+          "max_ms": 94.483783
+        },
+        "mesh_install": {
+          "count": 1563,
+          "mean_ms": 0.0029955233525271914,
+          "max_ms": 3.051645
+        },
+        "mesh_latency": {
+          "count": 380,
+          "mean_ms": 298.81339112105263,
+          "max_ms": 2972.949782
+        },
+        "preview_queue": {
+          "count": 662,
+          "mean_ms": 380.94443993655585,
+          "max_ms": 1046.241511
+        },
+        "preview_tick": {
+          "count": 867,
+          "mean_ms": 0.8804140934256056,
+          "max_ms": 35.065703
+        },
+        "proof": {
+          "count": 662,
+          "mean_ms": 12.514107382175228,
+          "max_ms": 50.889023
+        },
+        "snapshot": {
+          "count": 2399,
+          "mean_ms": 0.08382436306794498,
+          "max_ms": 34.439581
+        }
+      }
+    }
+  ],
+  "scheduler": {
+    "scenario": "171 immutable 8KiB FULL snapshots, immediate fake I/O",
+    "baseline_ticks": 85,
+    "candidate_ticks": 42,
+    "actual_native_timing": false
+  },
+  "moving": {
+    "scenario": "two disjoint distance-8 windows move one Z chunk per 20 ticks; fake immutable FULL backend",
+    "demand_samples": 171000,
+    "baseline_ready_samples": 107999,
+    "candidate_ready_samples": 154342,
+    "actual_gameplay": false
+  },
+  "native_two_owner": [
+    {
+      "distance": 4,
+      "owners": 2,
+      "unique_columns": 110,
+      "ready": 110,
+      "elapsed_ms": 1542.104056,
+      "encoded_bytes": 1703866,
+      "owned_tickets": 110,
+      "heap_used": 411238136,
+      "server_mspt": 2.604362,
+      "phases": {
+        "preview_queue": {
+          "count": 115,
+          "mean_ms": 304.31394073913043,
+          "max_ms": 642.610092
+        },
+        "preview_tick": {
+          "count": 39,
+          "mean_ms": 0.08652076923076923,
+          "max_ms": 1.422675
+        },
+        "proof": {
+          "count": 115,
+          "mean_ms": 22.51441274782609,
+          "max_ms": 119.548448
+        },
+        "snapshot": {
+          "count": 112,
+          "mean_ms": 0.21660316071428573,
+          "max_ms": 4.73222
+        }
+      }
+    },
+    {
+      "distance": 6,
+      "owners": 2,
+      "unique_columns": 210,
+      "ready": 210,
+      "elapsed_ms": 2694.263768,
+      "encoded_bytes": 3253392,
+      "owned_tickets": 210,
+      "heap_used": 470471288,
+      "server_mspt": 1.850541,
+      "phases": {
+        "equivalence": {
+          "count": 2,
+          "mean_ms": 0.0141895,
+          "max_ms": 0.021037
+        },
+        "preview_queue": {
+          "count": 325,
+          "mean_ms": 513.24618424,
+          "max_ms": 1295.022449
+        },
+        "preview_tick": {
+          "count": 94,
+          "mean_ms": 0.0608653085106383,
+          "max_ms": 1.422675
+        },
+        "proof": {
+          "count": 325,
+          "mean_ms": 15.051054243076923,
+          "max_ms": 119.548448
+        },
+        "snapshot": {
+          "count": 324,
+          "mean_ms": 0.12274776543209877,
+          "max_ms": 4.73222
+        }
+      }
+    },
+    {
+      "distance": 8,
+      "owners": 2,
+      "unique_columns": 342,
+      "ready": 342,
+      "elapsed_ms": 4393.148988,
+      "encoded_bytes": 5296806,
+      "owned_tickets": 342,
+      "heap_used": 467481992,
+      "server_mspt": 0.787229,
+      "phases": {
+        "equivalence": {
+          "count": 5,
+          "mean_ms": 0.011891200000000001,
+          "max_ms": 0.021037
+        },
+        "preview_queue": {
+          "count": 667,
+          "mean_ms": 782.2063430869565,
+          "max_ms": 2093.730908
+        },
+        "preview_tick": {
+          "count": 183,
+          "mean_ms": 0.052177661202185796,
+          "max_ms": 1.422675
+        },
+        "proof": {
+          "count": 667,
+          "mean_ms": 11.596821175412295,
+          "max_ms": 119.548448
+        },
+        "snapshot": {
+          "count": 669,
+          "mean_ms": 0.09004670254110612,
+          "max_ms": 4.73222
+        }
+      }
+    }
+  ],
+  "native_completion_phases": {
+    "completion_proof": {
+      "count": 21,
+      "mean_ms": 114.64879157142857,
+      "max_ms": 397.611899
+    },
+    "completion_queue": {
+      "count": 21,
+      "mean_ms": 2119.300878428571,
+      "max_ms": 3444.173255
+    },
+    "disk_dfu": {
+      "count": 8783,
+      "mean_ms": 0.1947437678469771,
+      "max_ms": 102.887777
+    },
+    "equivalence": {
+      "count": 15,
+      "mean_ms": 0.008530466666666665,
+      "max_ms": 0.024174
+    },
+    "native": {
+      "count": 19,
+      "mean_ms": 181.65312405263157,
+      "max_ms": 350.298552
+    },
+    "preview_queue": {
+      "count": 16,
+      "mean_ms": 1121.1286644375,
+      "max_ms": 3846.29404
+    },
+    "preview_tick": {
+      "count": 198,
+      "mean_ms": 0.07251711111111112,
+      "max_ms": 2.473982
+    },
+    "proof": {
+      "count": 16,
+      "mean_ms": 2880.3544125,
+      "max_ms": 3743.433155
+    },
+    "snapshot": {
+      "count": 31,
+      "mean_ms": 0.37877206451612905,
+      "max_ms": 5.567251
+    },
+    "validation": {
+      "count": 8781,
+      "mean_ms": 0.029185581710511332,
+      "max_ms": 1.870128
+    }
+  },
+  "focused": {
+    "tests": 168,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "manual_gameplay_acceptance": false
+}

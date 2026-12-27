@@ -1,0 +1,334 @@
+{
+  "version": "0.23.1",
+  "source_commit": "5cacd019c56719476da92c47cc49bc362481f41f",
+  "workflow_run": 52035870740,
+  "url": "https://github.com/petryshamen/minecraft-education/actions/runs/52035870740",
+  "scenario": "Native FULL synthetic fixture; fixed camera; one connected integrated client; 30 FPS cap; software renderer",
+  "native_carvers_completion_in_this_matrix": false,
+  "rows": [
+    {
+      "distance": 4,
+      "direction": "east",
+      "expected": 55,
+      "cached": 55,
+      "visible_nonempty_alias_sections": 32,
+      "first_ready_ms": 4850.790796,
+      "frame_mean_ms": 36.872177351351354,
+      "frame_max_ms": 72.475069,
+      "server_mspt": 6.14337,
+      "heap_used": 592496728,
+      "phases": {
+        "decode": {
+          "count": 55,
+          "mean_ms": 0.06416321818181818,
+          "max_ms": 0.428942
+        },
+        "dispatch_ack": {
+          "count": 55,
+          "mean_ms": 46.82920050909091,
+          "max_ms": 318.190709
+        },
+        "equivalence": {
+          "count": 165,
+          "mean_ms": 0.01630198181818182,
+          "max_ms": 2.305584
+        },
+        "install": {
+          "count": 55,
+          "mean_ms": 0.3379712545454545,
+          "max_ms": 2.74186
+        },
+        "preview_tick": {
+          "count": 213,
+          "mean_ms": 1.283959427230047,
+          "max_ms": 16.226018
+        },
+        "proof": {
+          "count": 55,
+          "mean_ms": 24.104570563636365,
+          "max_ms": 47.813123
+        },
+        "queue": {
+          "count": 55,
+          "mean_ms": 161.81238954545455,
+          "max_ms": 345.652492
+        },
+        "snapshot": {
+          "count": 220,
+          "mean_ms": 0.28825833636363635,
+          "max_ms": 8.26328
+        }
+      }
+    },
+    {
+      "distance": 4,
+      "direction": "west",
+      "expected": 55,
+      "cached": 55,
+      "visible_nonempty_alias_sections": 7,
+      "first_ready_ms": 3009.595823,
+      "frame_mean_ms": 34.24115902285714,
+      "frame_max_ms": 72.682039,
+      "server_mspt": 4.238406,
+      "heap_used": 461424728,
+      "phases": {
+        "decode": {
+          "count": 110,
+          "mean_ms": 0.05469865454545455,
+          "max_ms": 0.428942
+        },
+        "dispatch_ack": {
+          "count": 110,
+          "mean_ms": 32.349249572727274,
+          "max_ms": 318.190709
+        },
+        "equivalence": {
+          "count": 275,
+          "mean_ms": 0.01080578909090909,
+          "max_ms": 2.305584
+        },
+        "install": {
+          "count": 110,
+          "mean_ms": 0.29147912727272723,
+          "max_ms": 2.74186
+        },
+        "preview_tick": {
+          "count": 334,
+          "mean_ms": 1.068879026946108,
+          "max_ms": 16.226018
+        },
+        "proof": {
+          "count": 110,
+          "mean_ms": 25.274514372727275,
+          "max_ms": 47.813123
+        },
+        "queue": {
+          "count": 110,
+          "mean_ms": 167.60563701818182,
+          "max_ms": 354.921739
+        },
+        "snapshot": {
+          "count": 385,
+          "mean_ms": 0.21733704935064935,
+          "max_ms": 8.26328
+        }
+      }
+    },
+    {
+      "distance": 6,
+      "direction": "east",
+      "expected": 105,
+      "cached": 105,
+      "visible_nonempty_alias_sections": 12,
+      "first_ready_ms": 5482.271945,
+      "frame_mean_ms": 34.16503226720648,
+      "frame_max_ms": 65.124188,
+      "server_mspt": 4.350171,
+      "heap_used": 649719000,
+      "phases": {
+        "decode": {
+          "count": 215,
+          "mean_ms": 0.042884613953488374,
+          "max_ms": 0.428942
+        },
+        "dispatch_ack": {
+          "count": 215,
+          "mean_ms": 24.809241055813953,
+          "max_ms": 318.190709
+        },
+        "equivalence": {
+          "count": 502,
+          "mean_ms": 0.006598633466135459,
+          "max_ms": 2.305584
+        },
+        "install": {
+          "count": 215,
+          "mean_ms": 0.2624527488372093,
+          "max_ms": 2.74186
+        },
+        "preview_tick": {
+          "count": 504,
+          "mean_ms": 1.0096326825396826,
+          "max_ms": 16.226018
+        },
+        "proof": {
+          "count": 215,
+          "mean_ms": 23.425488427906977,
+          "max_ms": 47.813123
+        },
+        "queue": {
+          "count": 215,
+          "mean_ms": 232.14946399534884,
+          "max_ms": 645.686675
+        },
+        "snapshot": {
+          "count": 717,
+          "mean_ms": 0.15196335983263598,
+          "max_ms": 8.26328
+        }
+      }
+    },
+    {
+      "distance": 6,
+      "direction": "west",
+      "expected": 105,
+      "cached": 105,
+      "visible_nonempty_alias_sections": 11,
+      "first_ready_ms": 5485.872647,
+      "frame_mean_ms": 33.81539684,
+      "frame_max_ms": 59.666465,
+      "server_mspt": 4.693191,
+      "heap_used": 718325848,
+      "phases": {
+        "decode": {
+          "count": 320,
+          "mean_ms": 0.037945015625,
+          "max_ms": 0.428942
+        },
+        "dispatch_ack": {
+          "count": 320,
+          "mean_ms": 22.211623496875,
+          "max_ms": 318.190709
+        },
+        "equivalence": {
+          "count": 734,
+          "mean_ms": 0.004970320163487738,
+          "max_ms": 2.305584
+        },
+        "install": {
+          "count": 320,
+          "mean_ms": 0.252392775,
+          "max_ms": 2.74186
+        },
+        "preview_tick": {
+          "count": 674,
+          "mean_ms": 0.9718209821958457,
+          "max_ms": 16.226018
+        },
+        "proof": {
+          "count": 320,
+          "mean_ms": 21.517776146875,
+          "max_ms": 47.813123
+        },
+        "queue": {
+          "count": 320,
+          "mean_ms": 257.9245826375,
+          "max_ms": 648.622957
+        },
+        "snapshot": {
+          "count": 1054,
+          "mean_ms": 0.12744192884250474,
+          "max_ms": 8.26328
+        }
+      }
+    },
+    {
+      "distance": 8,
+      "direction": "east",
+      "expected": 171,
+      "cached": 171,
+      "visible_nonempty_alias_sections": 8,
+      "first_ready_ms": 8886.595364,
+      "frame_mean_ms": 34.2120756849711,
+      "frame_max_ms": 73.440599,
+      "server_mspt": 3.727647,
+      "heap_used": 606011608,
+      "phases": {
+        "decode": {
+          "count": 491,
+          "mean_ms": 0.033406892057026474,
+          "max_ms": 0.428942
+        },
+        "dispatch_ack": {
+          "count": 491,
+          "mean_ms": 20.51821305498982,
+          "max_ms": 318.190709
+        },
+        "equivalence": {
+          "count": 1037,
+          "mean_ms": 0.003955324011571841,
+          "max_ms": 2.305584
+        },
+        "install": {
+          "count": 491,
+          "mean_ms": 0.2483816904276986,
+          "max_ms": 2.74186
+        },
+        "preview_tick": {
+          "count": 912,
+          "mean_ms": 1.0459395504385964,
+          "max_ms": 20.1071
+        },
+        "proof": {
+          "count": 491,
+          "mean_ms": 20.61996184928717,
+          "max_ms": 56.631726
+        },
+        "queue": {
+          "count": 491,
+          "mean_ms": 355.49627698370676,
+          "max_ms": 1095.411419
+        },
+        "snapshot": {
+          "count": 1528,
+          "mean_ms": 0.10846647643979057,
+          "max_ms": 8.26328
+        }
+      }
+    },
+    {
+      "distance": 8,
+      "direction": "west",
+      "expected": 171,
+      "cached": 171,
+      "visible_nonempty_alias_sections": 10,
+      "first_ready_ms": 8647.804423,
+      "frame_mean_ms": 33.72818373333333,
+      "frame_max_ms": 74.651267,
+      "server_mspt": 3.455003,
+      "heap_used": 877863304,
+      "phases": {
+        "decode": {
+          "count": 662,
+          "mean_ms": 0.030009305135951663,
+          "max_ms": 0.428942
+        },
+        "dispatch_ack": {
+          "count": 662,
+          "mean_ms": 19.529137803625378,
+          "max_ms": 318.190709
+        },
+        "equivalence": {
+          "count": 1332,
+          "mean_ms": 0.0033883490990990993,
+          "max_ms": 2.305584
+        },
+        "install": {
+          "count": 662,
+          "mean_ms": 0.2390475483383686,
+          "max_ms": 2.74186
+        },
+        "preview_tick": {
+          "count": 1146,
+          "mean_ms": 1.0220719991273997,
+          "max_ms": 20.1071
+        },
+        "proof": {
+          "count": 662,
+          "mean_ms": 18.628868265861026,
+          "max_ms": 56.631726
+        },
+        "queue": {
+          "count": 662,
+          "mean_ms": 396.1096849456194,
+          "max_ms": 1095.411419
+        },
+        "snapshot": {
+          "count": 1994,
+          "mean_ms": 0.0970885220661986,
+          "max_ms": 8.26328
+        }
+      }
+    }
+  ]
+}

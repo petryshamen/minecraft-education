@@ -8,7 +8,10 @@
     "PreviewRegionMixin",
     "PreviewSectionMixin",
     "PreviewEmptyMixin",
-    "PreviewTintMixin"
+    "PreviewTintMixin",
+    "PreviewVisibilityMixin",
+    "PreviewRendererMixin",
+    "PreviewCompilerMixin"
   ],
   "injectors": {
     "defaultRequire": 1
