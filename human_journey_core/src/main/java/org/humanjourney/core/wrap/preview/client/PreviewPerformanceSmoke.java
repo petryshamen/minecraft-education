@@ -2,7 +2,7 @@ package org.humanjourney.core.wrap.preview.client;
 import java.nio.file.*;import java.util.*;import net.minecraft.client.Minecraft;import net.minecraft.core.SectionPos;import org.humanjourney.core.wrap.preview.*;
 /** Disposable native connected-client benchmark. Software-rendered CI, not manual visual acceptance. */
 public final class PreviewPerformanceSmoke{
- private static final List<Map<String,Object>> rows=new ArrayList<>();private static int trial=-1;private static boolean done;private static long start=System.nanoTime(),at,readyAt,frames,priorFrame;private static long frameTotal,frameMax;private static double yaw,pitch;private static String problem="";
+ private static final List<Map<String,Object>> rows=new ArrayList<>();private static int trial=-1;private static boolean done;private static long start=System.nanoTime(),at,readyAt,frames,priorFrame,firstAll;private static long frameTotal,frameMax;private static double yaw,pitch;private static String problem="";
  private static int distance(){return new int[]{4,4,6,6,8,8}[trial];}
  private static boolean east(){return trial%2==0;}
  private static int visibleAliases(Minecraft mc)throws Exception{
@@ -11,7 +11,7 @@ public final class PreviewPerformanceSmoke{
   return count;
  }
  private static void begin(Minecraft mc){
-  trial++;at=System.nanoTime();readyAt=frames=frameTotal=frameMax=priorFrame=0;problem="";PreviewClient.clear();
+  trial++;at=System.nanoTime();firstAll=0;readyAt=frames=frameTotal=frameMax=priorFrame=0;problem="";PreviewClient.clear();
   mc.options.renderDistance().set(distance());mc.options.broadcastOptions();
   var server=mc.getSingleplayerServer();var id=mc.player.getUUID();
   server.execute(()->{server.getPlayerList().setViewDistance(distance());var p=server.getPlayerList().getPlayer(id);p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);p.getAbilities().flying=true;p.onUpdateAbilities();var pose=new net.minecraft.world.entity.PositionMoveRotation(new net.minecraft.world.phys.Vec3(east()?12284:-12284,server.overworld().getMinY()+8,100),net.minecraft.world.phys.Vec3.ZERO,east()?-90:90,20);p.teleportSetPosition(pose,Set.of());p.connection.teleport(pose,Set.of());p.connection.resetPosition();});
@@ -29,9 +29,9 @@ public final class PreviewPerformanceSmoke{
    if(position&&readyAt==0){yaw=mc.player.getYRot();pitch=mc.player.getXRot();readyAt=now;}
    if(readyAt>0&&(mc.player.getYRot()!=yaw||mc.player.getXRot()!=pitch))throw new IllegalStateException("camera changed during fixed-camera trial");
    boolean all=position&&obs.get("cached")==expected&&obs.get("pending_invalidations")==0;
-   int visible=all?visibleAliases(mc):0;
-   if((all&&visible>0&&now-readyAt>8_000_000_000L)||now-at>65_000_000_000L){
-    var server=mc.getSingleplayerServer();var row=new LinkedHashMap<String,Object>();row.put("distance",distance());row.put("direction",east()?"east":"west");row.put("expected",expected);row.put("cached",obs.get("cached"));row.put("visible_nonempty_alias_sections",visible);row.put("camera_fixed",true);row.put("all_eligible_ready",all);row.put("elapsed_ms",(now-at)/1000000.0);row.put("frame_mean_ms",frames==0?0:frameTotal/1000000.0/frames);row.put("frame_max_ms",frameMax/1000000.0);row.put("server_mspt",server.getAverageTickTimeNanos()/1000000.0);row.put("heap_used",Runtime.getRuntime().totalMemory()-Runtime.getRuntime().freeMemory());row.put("observations",obs);row.put("phases",PreviewMetrics.snapshot());row.put("server",PreviewServer.diagnostics());rows.add(row);
+   int visible=all?visibleAliases(mc):0;if(all&&firstAll==0)firstAll=now;
+   if((all&&visible>0&&firstAll>0&&now-firstAll>3_000_000_000L)||now-at>65_000_000_000L){
+    var server=mc.getSingleplayerServer();var row=new LinkedHashMap<String,Object>();row.put("distance",distance());row.put("direction",east()?"east":"west");row.put("expected",expected);row.put("cached",obs.get("cached"));row.put("visible_nonempty_alias_sections",visible);row.put("camera_fixed",true);row.put("all_eligible_ready",all);row.put("first_ready_ms",firstAll==0?-1:(firstAll-at)/1000000.0);row.put("elapsed_ms",(now-at)/1000000.0);row.put("frame_mean_ms",frames==0?0:frameTotal/1000000.0/frames);row.put("frame_max_ms",frameMax/1000000.0);row.put("server_mspt",server.getAverageTickTimeNanos()/1000000.0);row.put("heap_used",Runtime.getRuntime().totalMemory()-Runtime.getRuntime().freeMemory());row.put("observations",obs);row.put("phases",PreviewMetrics.snapshot());row.put("server",PreviewServer.diagnostics());rows.add(row);
     com.mojang.logging.LogUtils.getLogger().info("PREVIEW_PERFORMANCE_ROW {}",new com.google.gson.Gson().toJson(row));
     if(trial<5){begin(mc);return;}
     var report=Map.of("rows",rows,"software_renderer",true,"manual_visual_acceptance",false,"complete",rows.size()==6);
