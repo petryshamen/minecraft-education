@@ -1,10 +1,10 @@
 """Expand ONLY the disposable native FULL fixture for distance 4/6/8 measurements."""
 from pathlib import Path
-import importlib.util,struct,zlib,math
-root=Path('build/preview-client-smoke/saves/preview-fixture').resolve()
-assert root.parts[-4:]==('preview-client-smoke','saves','preview-fixture')[-4:] if False else root.name=='preview-fixture'
-assert root.is_relative_to(Path('build/preview-client-smoke').resolve())
-assert (Path('build/safety-server')/'PREVIEW_SERVER_OK.json').is_file()
+import importlib.util,struct,zlib,math,sys
+server='--server' in sys.argv
+root=Path('build/safety-server/isolated-earth-fixture' if server else 'build/preview-client-smoke/saves/preview-fixture').resolve()
+assert root.is_relative_to(Path('build/safety-server' if server else 'build/preview-client-smoke').resolve())
+assert (Path('build/safety-server')/('PREVIEW_PREPARED.txt' if server else 'PREVIEW_SERVER_OK.json')).is_file()
 spec=importlib.util.spec_from_file_location('lab',Path('../tools/earth_completion_lab/lab.py').resolve());lab=importlib.util.module_from_spec(spec);spec.loader.exec_module(lab)
 record=lab.record(root,-768,6);assert record['nbt']['Status']=='minecraft:full'
 raw=lab.inflate(record['raw'][5:],record['raw'][4])

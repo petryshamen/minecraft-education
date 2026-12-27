@@ -86,7 +86,7 @@ public final class PreviewClient{
  private static void report(long transfer,boolean supported,String error){
   if(session==null||Minecraft.getInstance().getConnection()==null)return;
   long ack=transfer;if(Boolean.getBoolean("humanjourney.previewClientSmoke")&&PreviewClientSmoke.suppressAck(transfer))ack=0;
-  PreviewNetwork.report(new PreviewNetwork.Report(session,epoch,supported,ack,CACHE.size(),bytes,LOOKUPS.get(),MESHES.get(),error,generation,receivingTransfer,receivedFragments,removals,resets,invalidations,refreshFailures,recent(),queueMillis));
+  PreviewNetwork.report(new PreviewNetwork.Report(session,epoch,supported,ack,CACHE.size(),bytes,LOOKUPS.get(),MESHES.get(),error,generation,receivingTransfer,receivedFragments,removals,resets,invalidations,refreshFailures,recent(),queueMillis,PreviewMetrics.clientSummary()));
  }
  private static void fail(String reason){event("FATAL:"+reason);if(session!=null)report(0,false,reason);clear();com.mojang.logging.LogUtils.getLogger().warn("[HJ seam preview] {}",reason);}
  public static void clear(){if(session!=null||!CACHE.isEmpty())resets++;generation++;for(var key:List.copyOf(CACHE.keySet()))remove(key);flushDirty(Integer.MAX_VALUE);assembly.clear();allowed=Set.of();owner=null;session=null;frame=null;epoch=bytes=lastAck=receivingTransfer=rejectedTransfer=0;receivedFragments=0;failure="";heartbeatLate=false;}

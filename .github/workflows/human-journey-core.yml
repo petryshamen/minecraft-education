@@ -41,6 +41,7 @@ jobs:
         run: |
           JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.previewServerSmoke=true -Dhumanjourney.safetyPhase=prepare_preview' timeout 240s ./gradlew --no-daemon runServer -PsafetyPhase=prepare_preview
           python3 tools/setup_preview_fixture.py build/safety-server
+          python3 tools/setup_preview_performance.py --server
           JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.previewServerSmoke=true -Dhumanjourney.safetyPhase=verify_preview' timeout 240s ./gradlew --no-daemon runServer -PsafetyPhase=verify_preview
           python3 tools/setup_preview_client_fixture.py
           python3 tools/setup_preview_performance.py

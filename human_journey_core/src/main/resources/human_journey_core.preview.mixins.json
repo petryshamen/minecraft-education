@@ -10,7 +10,8 @@
     "PreviewEmptyMixin",
     "PreviewTintMixin",
     "PreviewVisibilityMixin",
-    "PreviewRendererMixin"
+    "PreviewRendererMixin",
+    "PreviewCompilerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

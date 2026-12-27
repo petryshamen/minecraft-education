@@ -3,6 +3,7 @@ import java.util.*;import java.nio.*;import java.nio.file.*;import net.minecraft
 import org.humanjourney.core.wrap.preview.*;import org.humanjourney.core.wrap.activation.WrapActivation;
 /** DEV ONLY. Disposable CI flat world, native storage/tickets/codec; no graphical gameplay. */
 public final class SafetyServerValidationPreview{
+ private static final List<Map<String,Object>> performance=new ArrayList<>();private static PreviewPool bench;private static Set<PreviewPool.Key> wanted;private static int benchTrial;private static long benchAt;
  private static MinecraftServer server;private static PreviewPool pool;private static int ticks,phase,acquires,releases;private static long generation;private static Set<String> before;private static final List<String> checks=new ArrayList<>();
  private static final PreviewPool.Key WEST=new PreviewPool.Key(-768,6),EAST=new PreviewPool.Key(767,6),PARTIAL=new PreviewPool.Key(600,200),MISSING=new PreviewPool.Key(-500,200),CORRUPT=new PreviewPool.Key(-600,200);
  private static void check(boolean value,String name){if(!value)throw new IllegalStateException(name);checks.add(name);}
@@ -33,11 +34,25 @@ public final class SafetyServerValidationPreview{
     check(level.getChunkSource().getChunkNow(key.x(),key.z())==source&&source.getPos().x==key.x(),"canonical chunk identity remains unchanged");check(level.getChunkSource().getChunkNow(aliasX,key.z())!=alias,"alias never installed in authoritative chunk source");check(alias.getBlockEntities().isEmpty(),"preview block-entity replicas excluded");check(!level.isPositionEntityTicking(new BlockPos(key.x()*16+1,64,key.z()*16+1)),"loading-only preview does not start distant entity simulation");
    }
    check(ExtentDiagnostics.terrainGenerationSteps()==generation,"preview loading performs zero terrain generation");
+   if(!benchmark(level))return;
    long bytes=pool.bytes(),latency=Math.max(pool.get(WEST).readyMillis,pool.get(EAST).readyMillis);pool.reconcile(List.of(Set.of(WEST)),ticks);check(pool.size()==1&&pool.get(WEST).references==1,"retreat/disconnect releases unwanted/shared references");pool.close();check(acquires==releases&&pool.tickets()==0&&pool.bytes()==0,"all preview-owned tickets and snapshot bytes cleaned");
    server.saveAllChunks(false,true,true);check(outsideRecords().equals(before),"no new outside chunk records or alias saves");
-   var result=Map.of("count",checks.size(),"checks",checks,"canonical_packet_bytes",bytes,"max_prepare_ms",latency,"terrain_generation_steps",ExtentDiagnostics.terrainGenerationSteps()-generation,"owned_tickets_after_cleanup",pool.tickets(),"client_visual_acceptance",false);
+   var result=Map.of("performance",performance,"count",checks.size(),"checks",checks,"canonical_packet_bytes",bytes,"max_prepare_ms",latency,"terrain_generation_steps",ExtentDiagnostics.terrainGenerationSteps()-generation,"owned_tickets_after_cleanup",pool.tickets(),"client_visual_acceptance",false);
    Files.writeString(Path.of("PREVIEW_SERVER_OK.json"),new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(result));com.mojang.logging.LogUtils.getLogger().info("PREVIEW_SERVER_OK {} checks",checks.size());server.halt(false);server=null;
   }
+ }
+ private static boolean benchmark(net.minecraft.server.level.ServerLevel level){
+  if(benchTrial>=3)return true;
+  int radius=new int[]{4,6,8}[benchTrial];
+  if(bench==null){
+   bench=new PreviewPool(new PreviewBackend(level));var east=new HashSet<PreviewPool.Key>();var west=new HashSet<PreviewPool.Key>();
+   for(var c:PreviewPolicy.footprint(767,6,radius))east.add(new PreviewPool.Key(c.canonicalX(),c.z()));
+   for(var c:PreviewPolicy.footprint(-768,6,radius))west.add(new PreviewPool.Key(c.canonicalX(),c.z()));
+   wanted=new HashSet<>(east);wanted.addAll(west);bench.reconcile(List.of(east,west),ticks);benchAt=System.nanoTime();
+  }
+  bench.tick(ticks);if(!wanted.stream().allMatch(k->bench.get(k)!=null&&bench.get(k).ready()))return false;
+  var row=new LinkedHashMap<String,Object>();row.put("distance",radius);row.put("owners",2);row.put("unique_columns",wanted.size());row.put("ready",wanted.size());row.put("elapsed_ms",(System.nanoTime()-benchAt)/1000000.0);row.put("encoded_bytes",bench.bytes());row.put("owned_tickets",bench.tickets());row.put("heap_used",Runtime.getRuntime().totalMemory()-Runtime.getRuntime().freeMemory());row.put("server_mspt",server.getAverageTickTimeNanos()/1000000.0);row.put("phases",PreviewMetrics.snapshot());performance.add(row);
+  bench.close();check(bench.tickets()==0&&bench.bytes()==0,"distance "+radius+" two-owner leases cleaned");bench=null;benchTrial++;return benchTrial>=3;
  }
  private static boolean equivalent(net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket a,net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket b){
   if(a.getX()!=b.getX()||a.getZ()!=b.getZ()||!a.getChunkData().getHeightmaps().keySet().equals(b.getChunkData().getHeightmaps().keySet()))return false;
