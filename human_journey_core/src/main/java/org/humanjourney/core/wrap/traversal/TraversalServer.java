@@ -38,8 +38,8 @@ public final class TraversalServer{
  private static boolean ready(Session s){
   var p=s.player;if(Math.abs(p.getX())<12280){s.closeLeases();return false;}
   var opposite=new ChunkPos(p.getX()>0?-768:767,p.chunkPosition().z);
-  if(!halo(p.level(),p.chunkPosition())||!halo(p.level(),opposite)){note(s,"HELD_FULL_LIFECYCLE_HALO_NOT_READY");return false;}
   if(s.a!=null&&(s.zChunk!=opposite.z||ticks-s.leasesAt>=200))s.closeLeases();
+  if(!halo(p.level(),p.chunkPosition())||!halo(p.level(),opposite)){note(s,"HELD_FULL_LIFECYCLE_HALO_NOT_READY");return false;}
   if(s.a==null){double target=p.getX()>0?-12287.999:12287.999;var source=clipped(p.getBoundingBox());var dest=clipped(p.getBoundingBox().move(target-p.getX(),0,0));s.a=ExistingDestination.source(p.level(),List.of(source));s.b=new ExistingDestination(p.level(),List.of(dest));s.zChunk=opposite.z;s.leasesAt=ticks;}
   if(s.a.failed()||s.b.failed()){note(s,"HELD_LIFECYCLE_PROOF "+s.a.failure+" "+s.b.failure);if(ticks%40==0)s.closeLeases();return false;}
   if(!s.a.ready()||!s.b.ready()){note(s,"HELD_NATIVE_ENTITY_LIFECYCLE_LOADING");return false;}

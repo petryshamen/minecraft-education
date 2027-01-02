@@ -114,16 +114,20 @@ public final class TraversalClient{
   try{
    var cell=new PreviewPolicy.Cell(p.canonicalX(),p.z(),p.aliasX());if(!allowed.contains(cell))throw new IllegalArgumentException("unrequested native alias");
    receiving=p.transfer();fragments=p.index()+1;byte[] data=assembly.accept(p.transfer(),p.index(),p.count(),p.length(),p.data());if(data==null)return true;
-   int x=TraversalMath.chunkAlias(p.canonicalX(),Minecraft.getInstance().player.getX());long key=ChunkPos.asLong(x,p.z());var prior=aliases.get(key);
+   int x=TraversalMath.chunkAlias(p.canonicalX(),Minecraft.getInstance().player.getX());long key=ChunkPos.asLong(x,p.z());
+   // An old preview transfer may arrive after COMMIT: current canonical columns belong to vanilla.
+   if(inCurrentCanonical(x)){lastAck=p.transfer();report("");return true;}
+   var prior=aliases.get(key);
    if(prior!=null&&prior.revision()>=p.revision()){if(prior.appliedAt>=0&&ticks>prior.appliedAt){lastAck=p.transfer();report("");}return true;}
    long count=bytes-(prior==null?0:prior.bytes())+data.length;if(count>PreviewPolicy.CLIENT_BYTES||aliases.size()>=PreviewPolicy.MAX_CHUNKS&&prior==null)throw new IllegalArgumentException("native alias budget");
    var nativePacket=TraversalPackets.snapshot(data,x);if(nativePacket.getZ()!=p.z())throw new IllegalArgumentException("snapshot Z mismatch");
-   var installed=new Column(p.canonicalX(),p.z(),p.revision(),data.length);aliases.put(key,installed);bytes=count;
+   var installed=new Column(p.canonicalX(),p.z(),p.revision(),data.length);
    replay(()->Minecraft.getInstance().getConnection().handleLevelChunkWithLight(nativePacket));
    if(owner.getChunkSource().getChunk(x,p.z(),net.minecraft.world.level.chunk.status.ChunkStatus.FULL,false)==null)throw new IllegalArgumentException("native cache rejected alias");
+   aliases.put(key,installed);bytes=count;
    var level=owner;level.queueLightUpdate(()->{if(level==owner&&aliases.get(key)==installed){installed.appliedAt=ticks;for(int sy=level.getMinSectionY();sy<=level.getMaxSectionY();sy++)Minecraft.getInstance().levelRenderer.onSectionBecomingNonEmpty(SectionPos.asLong(x,sy,p.z()));if(Minecraft.getInstance().levelRenderer instanceof PreviewHooks.Visibility visibility)visibility.hjPreview$changed();}});
    pendingAck=p.transfer();pendingKey=key;pendingAckEpoch=previewEpoch;pendingAckSession=previewSession;
-  }catch(RuntimeException e){assembly.clear();reason="SNAPSHOT_REJECTED:"+e.getClass().getSimpleName();report(reason);}
+  }catch(RuntimeException e){assembly.clear();String detail=String.valueOf(e.getMessage());reason="SNAPSHOT_REJECTED:"+e.getClass().getSimpleName()+":"+detail.substring(0,Math.min(100,detail.length()));report(reason);}
   return true;
  }
  private static void report(String error){if(previewSession!=null)PreviewNetwork.report(new PreviewNetwork.Report(previewSession,previewEpoch,true,lastAck,aliases.size(),bytes,projected,meshes,error,generation,receiving,fragments,0,0,0,0,"NATIVE_TRAVERSAL_PROJECTION",0));}

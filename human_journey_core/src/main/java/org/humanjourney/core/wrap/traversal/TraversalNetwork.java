@@ -4,7 +4,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;import net.minecraft.networ
 /** Optional exact-version protocol. All movement decisions remain server authoritative. */
 public final class TraversalNetwork{
  public static final int HELLO=0,COMMIT=1,RELEASE=2,HELD=3,OFF=4;
- public record Control(UUID session,long epoch,long chart,int kind,TraversalMath.Pose pose,String reason){public Control{Objects.requireNonNull(session);Objects.requireNonNull(pose);if(epoch<0||Math.abs(chart)>TraversalMath.MAX_CHART||kind<0||kind>4||reason.length()>160)throw new IllegalArgumentException("invalid traversal control");}}
+ public record Control(UUID session,long epoch,long chart,int kind,TraversalMath.Pose pose,String reason){public Control{Objects.requireNonNull(session);Objects.requireNonNull(pose);if(epoch<0||(chart< -TraversalMath.MAX_CHART||chart>TraversalMath.MAX_CHART)||kind<0||kind>4||reason.length()>160)throw new IllegalArgumentException("invalid traversal control");}}
  public record Response(UUID session,long epoch,long sequence,int kind,TraversalMath.Pose pose,String error){public Response{Objects.requireNonNull(session);Objects.requireNonNull(pose);if(epoch<0||sequence<0||kind<0||kind>3||error.length()>160)throw new IllegalArgumentException("invalid traversal response");}}
  private static SimpleChannel channel;private static Consumer<Control> receiver=p->{};
  public static void receiver(Consumer<Control> value){receiver=value;}

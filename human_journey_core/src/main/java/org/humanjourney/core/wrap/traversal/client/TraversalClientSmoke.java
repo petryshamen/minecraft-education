@@ -94,7 +94,7 @@ public final class TraversalClientSmoke{
    if(stage==35){if(!taskDone||Math.abs(mc.player.getZ()-100)>.2||Math.abs(mc.player.getX()-12287.4)>.2)return;baselineCrossings=crossings();key(mc,true);stage=36;return;}
    if(stage==36){
     if(crossings()<=baselineCrossings)return;key(mc,false);check(TraversalClient.chart()==1,"death cleanup starts in nonzero frame");
-    task(mc,()->{var p=server.getPlayerList().getPlayer(mc.player.getUUID());p.setHealth(0);p.die(p.damageSources().genericKill());});stage=37;return;
+    task(mc,()->{var p=server.getPlayerList().getPlayer(mc.player.getUUID());server.getPlayerList().saveAll();try{Files.copy(server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).resolve("playerdata").resolve(p.getUUID()+".dat"),Path.of("TRAVERSAL_CANONICAL_PLAYER.dat"));Files.writeString(Path.of("TRAVERSAL_CANONICAL_PLAYER_EXPECTED.json"),new com.google.gson.Gson().toJson(Map.of("x",p.getX(),"y",p.getY(),"z",p.getZ(),"client_chart_at_save",1)));}catch(java.io.IOException error){throw new RuntimeException(error);}p.setHealth(0);p.die(p.damageSources().genericKill());});stage=37;return;
    }
    if(stage==37){if(!taskDone||mc.player.isAlive()||view.leases()!=0)return;check(!TraversalServer.busy(),"death clears pending server transaction and leases");mc.player.respawn();stage=38;return;}
    if(stage==38){

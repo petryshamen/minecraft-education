@@ -67,7 +67,7 @@ jobs:
 
   archive:
     needs: build
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/core/unmounted-traversal-0250'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -83,6 +83,8 @@ jobs:
             const fs = require('fs');
             const crypto = require('crypto');
             const root = 'validated/release/';
+            const branch = context.ref.replace(/^refs\/heads\//, '');
+            if (!['main', 'core/unmounted-traversal-0250'].includes(branch)) throw Error('Unapproved archive branch');
             const names = ['HumanJourneyCore-0.25.0-build.zip', 'SHA256SUMS.txt', 'human_journey_core-0.25.0.jar'];
             const entries = [];
             for (const name of names) {
@@ -94,7 +96,7 @@ jobs:
             }
             let archived;
             for (let attempt = 0; attempt < 3; attempt++) {
-              const head = (await github.rest.git.getRef({...context.repo, ref: 'heads/main'})).data.object.sha;
+              const head = (await github.rest.git.getRef({...context.repo, ref: 'heads/' + branch})).data.object.sha;
               const base = (await github.rest.git.getCommit({...context.repo, commit_sha: head})).data.tree.sha;
               const tree = (await github.rest.git.getTree({...context.repo, tree_sha: base, recursive: '1'})).data;
               if (tree.truncated) throw Error('Cannot verify complete archive tree');
@@ -106,7 +108,7 @@ jobs:
               if (!todo.length) { archived = head; break; }
               const next = (await github.rest.git.createTree({...context.repo, base_tree: base, tree: todo})).data.sha;
               const commit = (await github.rest.git.createCommit({...context.repo, tree: next, parents: [head], message: 'Archive verified Human Journey Core 0.25.0'})).data.sha;
-              try { await github.rest.git.updateRef({...context.repo, ref: 'heads/main', sha: commit, force: false}); archived = commit; break; }
+              try { await github.rest.git.updateRef({...context.repo, ref: 'heads/' + branch, sha: commit, force: false}); archived = commit; break; }
               catch (error) { if (attempt === 2) throw error; }
             }
             const saved = (await github.rest.git.getCommit({...context.repo, commit_sha: archived})).data.tree.sha;

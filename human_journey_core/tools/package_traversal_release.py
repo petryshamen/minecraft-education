@@ -27,9 +27,16 @@ assert not client['loading_screen_during_crossings'] and not client['world_and_p
 assert cleanup['owned_tickets']==0 and not cleanup['busy']
 assert native['terrain_generation_steps']==0 and native['owned_tickets_after_cleanup']==0
 assert len([s for s in native['checks'] if 'collision' in s])>=4
+import importlib.util
+spec=importlib.util.spec_from_file_location('lab',root.parent/'tools/earth_completion_lab/lab.py');lab=importlib.util.module_from_spec(spec);spec.loader.exec_module(lab)
+saved=lab.read_nbt(root/'build/traversal-client-smoke/TRAVERSAL_CANONICAL_PLAYER.dat')
+expected=json.loads((root/'build/traversal-client-smoke/TRAVERSAL_CANONICAL_PLAYER_EXPECTED.json').read_text())
+pos=saved['Pos'];assert -12288<=pos[0]<12288 and expected['client_chart_at_save']==1
+assert all(abs(pos[i]-expected[k])<1e-8 for i,k in enumerate(['x','y','z']))
+saved_summary=dict(pos=pos,client_chart_at_save=1,canonical=True)
 preview=json.loads((root/'build/preview-client-smoke/PREVIEW_CLIENT_STARTUP_OK.json').read_text())
 assert all(preview.get(k) for k in ['stationary_stability','ack_recovery','atomic_refresh','retreat_reapproach','native_light_unchanged_after_cleanup','datapack_disable_cleanup'])
-report=dict(preview_without_traversal=preview,version=version,commit=os.environ['GITHUB_SHA'],focused=counts,suites=suites,native_server=native,connected_client=client,cleanup=cleanup,
+report=dict(saved_player=saved_summary,preview_without_traversal=preview,version=version,commit=os.environ['GITHUB_SHA'],focused=counts,suites=suites,native_server=native,connected_client=client,cleanup=cleanup,
     runtime_build=True,root_pack_mcmeta=64,test_world='disposable synthetic native Forge fixture only',manual_visual_acceptance=False,
     actual_earth_gameplay_tested=False,production_world_modified=False,installed_to_mods=False)
 (out/'verification.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
