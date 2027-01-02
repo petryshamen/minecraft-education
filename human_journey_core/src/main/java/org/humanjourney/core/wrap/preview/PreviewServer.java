@@ -56,7 +56,7 @@ public final class PreviewServer{
  }
  public static void tick(MinecraftServer current){
   if(server!=current)return;long workAt=System.nanoTime();tick++;
-  if(pending!=null&&!SafetyRuntime.busy()&&!org.humanjourney.core.wrap.completion.CompletionServer.busy()){var next=pending;pending=null;if(!next.equals(policy)){stopViews("POLICY_CHANGED");policy=next;}else event("RELOAD_UNCHANGED_RETAINED");}
+  if(pending!=null&&!SafetyRuntime.busy()&&!org.humanjourney.core.wrap.completion.CompletionServer.busy()&&!org.humanjourney.core.wrap.traversal.TraversalServer.busy()){var next=pending;pending=null;if(!next.equals(policy)){stopViews("POLICY_CHANGED");policy=next;}else event("RELOAD_UNCHANGED_RETAINED");}
   boolean wanted=eligible(policy);if(!wanted||!policy.error.isEmpty()){if(!sessions.isEmpty()||pool!=null)stopViews(policy.error.isEmpty()?"PREVIEW_DISABLED":policy.error);exclusive=wanted;last=wanted?"HELD "+policy.error:"OFF";return;}exclusive=true;
   if(pool==null)pool=new PreviewPool(new PreviewBackend(current.overworld()));var present=new HashSet<UUID>();
   for(var p:current.getPlayerList().getPlayers()){
@@ -126,6 +126,8 @@ public final class PreviewServer{
   }
   return org.humanjourney.core.wrap.completion.CompletionServer.diagnostics()+" | visual_elements=terrain+water entities=unsupported block_entities=unsupported snapshots=atomic-retained-refresh protocol=3 preview="+last+" exclusive="+exclusive+" activation=datapack-only sessions="+sessions.size()+" canonical_leases="+(pool==null?0:pool.size())+" storage_reads="+PreviewBackend.activeReads()+" loading_only_tickets="+(pool==null?0:pool.tickets())+" serialized_cache_bytes="+(pool==null?0:pool.bytes())+" events="+events+" adaptive_lead_ticks="+SeamDemand.leadTicks(PreviewMetrics.meanMillis(PreviewMetrics.Phase.NATIVE,1000),PreviewMetrics.meanMillis(PreviewMetrics.Phase.PROOF,300))+" phase_timings="+PreviewMetrics.snapshot()+" server_mspt="+(server==null?0:server.getAverageTickTimeNanos()/1000000.0)+" heap_used="+(Runtime.getRuntime().totalMemory()-Runtime.getRuntime().freeMemory())+" heap_max="+Runtime.getRuntime().maxMemory()+" "+details;
  }
+ public static void resetClient(UUID player){remove(player,"TRAVERSAL_RECEIVER_RESET");}
+ public static boolean traversalSnapshotCurrent(UUID player,PreviewPool.Key key){var s=sessions.get(player);if(s==null||pool==null||s.fatal)return false;var cell=s.cells.stream().filter(c->c.canonicalX()==key.x()&&c.z()==key.z()).findFirst().orElse(null);if(cell==null)return false;var e=pool.get(key);return e!=null&&s.sent.getOrDefault(cell,0L)==e.revision&&pool.currentSnapshot(key);}
  public static String preparationSummary(){return pool==null?"deferred=0 blocked=0 temporary=0 prefetched=0":"prefetched="+pool.prefetchedCount()+" deferred="+pool.deferredCount()+" blocked="+pool.blockedCount()+" temporary="+pool.temporaryCount();}
  private PreviewServer(){}
 }

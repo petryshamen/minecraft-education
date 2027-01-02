@@ -9,5 +9,5 @@ public abstract class PreviewSectionMixin implements PreviewHooks.Sections{
  @Inject(method="doesChunkExistAt",at=@At("HEAD"),cancellable=true)
  private void hjPreview$neighbors(long section,CallbackInfoReturnable<Boolean> ci){int x=SectionPos.x(section),z=SectionPos.z(section);if(PreviewClient.ready(x,z))ci.setReturnValue(true);}
  @Inject(method="setSectionMesh",at=@At("RETURN"))
- private void hjPreview$mesh(CallbackInfo ci){if(hjPreview$meshAt>0)PreviewMetrics.elapsed(PreviewMetrics.Phase.MESH_INSTALL,hjPreview$meshAt);PreviewClient.mesh(sectionNode);}
+ private void hjPreview$mesh(CallbackInfo ci){if(hjPreview$meshAt>0)PreviewMetrics.elapsed(PreviewMetrics.Phase.MESH_INSTALL,hjPreview$meshAt);PreviewClient.mesh(sectionNode);org.humanjourney.core.wrap.traversal.client.TraversalClient.mesh(sectionNode);}
 }

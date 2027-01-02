@@ -1,0 +1,18 @@
+package org.humanjourney.core.wrap.traversal;
+import java.util.*;import org.junit.jupiter.api.*;import static org.junit.jupiter.api.Assertions.*;import org.humanjourney.core.wrap.virtual.*;
+class TraversalMathTest{
+ static final UUID ID=UUID.randomUUID();static CoordinateFrame frame(long chart,long epoch){return new CoordinateFrame(ID,epoch,chart,true);}static TraversalMath.Pose p(double x){return new TraversalMath.Pose(x,70,100,-90,15);}
+ @Test void eastCanonicalAndContinuousPresentation(){var v=TraversalMath.crossing(frame(0,0),p(12287.8),p(12288.125));assertEquals(-12287.875,v.canonical().x());assertEquals(1,v.frame().chart());assertEquals(1,v.frame().epoch());assertEquals(12288.125,v.frame().present(CoordinateSpace.EARTH,v.canonical().x()));}
+ @Test void westCanonicalAndContinuousPresentation(){var v=TraversalMath.crossing(frame(0,0),p(-12287.8),p(-12288.125));assertEquals(12287.875,v.canonical().x());assertEquals(-1,v.frame().chart());assertEquals(-12288.125,v.frame().present(CoordinateSpace.EARTH,v.canonical().x()));}
+ @Test void yzAndLookArePreserved(){var req=new TraversalMath.Pose(12288.25,70.5,100.5,45,-30);var v=TraversalMath.crossing(frame(0,0),p(12287.8),req);assertEquals(req.y(),v.canonical().y());assertEquals(req.z(),v.canonical().z());assertEquals(req.yaw(),v.canonical().yaw());assertEquals(req.pitch(),v.canonical().pitch());}
+ @Test void repeatedOppositeCrossingsReturnChart(){var v=TraversalMath.crossing(frame(0,0),p(12287.8),p(12288.125));var next=TraversalMath.crossing(v.frame().acknowledge(ID,1),p(-12287.8),p(12287.875));assertEquals(0,next.frame().chart());assertEquals(12287.875,next.canonical().x());assertEquals(2,next.frame().epoch());}
+ @Test void noUnacknowledgedFrame(){assertThrows(IllegalArgumentException.class,()->TraversalMath.crossing(new CoordinateFrame(ID,0,0,false),p(12287.8),p(12288.1)));}
+ @Test void arbitraryTeleportIsRejected(){assertThrows(IllegalArgumentException.class,()->TraversalMath.crossing(frame(0,0),p(0),p(12288.1)));}
+ @Test void excessOvershootIsRejected(){assertThrows(IllegalArgumentException.class,()->TraversalMath.crossing(frame(0,0),p(12287.9),p(12292)));}
+ @Test void excessVerticalAdvanceRejected(){assertThrows(IllegalArgumentException.class,()->TraversalMath.crossing(frame(0,0),p(12287.9),new TraversalMath.Pose(12288.1,100,100,0,0)));}
+ @Test void chartLimitIsBounded(){assertThrows(IllegalArgumentException.class,()->TraversalMath.crossing(frame(16,12),p(12287.9),p(12288.1+16*24576)));}
+ @Test void chunkAndBlockProjectionAreCanonicalAndNearest(){assertEquals(768,TraversalMath.chunkAlias(-768,12288));assertEquals(767,TraversalMath.chunkAlias(767,12288));assertEquals(-769,TraversalMath.chunkAlias(767,-12288));assertEquals(-12288,TraversalMath.canonicalBlock(12288));assertEquals(12288,TraversalMath.blockAlias(-12288,12288));}
+ @Test void rejectNonFiniteAndInvalidLook(){assertThrows(IllegalArgumentException.class,()->p(Double.NaN));assertThrows(IllegalArgumentException.class,()->new TraversalMath.Pose(1,1,1,0,91));}
+ @Test void framesFenceOldSessionAndEpoch(){assertThrows(IllegalArgumentException.class,()->frame(1,2).requirePacket(ID,1));assertThrows(IllegalArgumentException.class,()->frame(1,2).requirePacket(UUID.randomUUID(),2));}
+ @Test void sourceAndTargetAabbSplitPreservesWidth(){var b=new net.minecraft.world.phys.AABB(-12288.2,60,100,-12287.6,62,100.6);var parts=TraversalServer.split(b);assertEquals(2,parts.size());assertEquals(b.getXsize(),parts.stream().mapToDouble(net.minecraft.world.phys.AABB::getXsize).sum(),1e-9);assertTrue(parts.stream().allMatch(v->v.minX>=-12288&&v.maxX<=12288));}
+}
