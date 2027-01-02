@@ -52,7 +52,7 @@ public final class PreviewServer{
   if(tick%100!=0)return;int ready=0,rejected=0,preparing=0,stale=0;
   for(var c:s.cells){var e=pool==null?null:pool.get(new PreviewPool.Key(c.canonicalX(),c.z()));if(e==null){preparing++;continue;}if(!e.failure.isEmpty())rejected++;else if(e.ready()){ready++;if(!e.refreshError.isEmpty())stale++;}else preparing++;}
   String state=s.fatal?"STOPPED "+s.failure:tick-s.ackAt>600?"CLIENT_SILENT_RETAINED":s.failure.isEmpty()?"ACTIVE":s.failure;
-  s.player.displayClientMessage(Component.literal("HJ seam preview: "+ready+"/"+s.cells.size()+" ready; "+rejected+" rejected; "+preparing+" preparing; cached="+(s.report==null?0:s.report.cached())+" stale="+stale+" | "+state+" / boundary held."),true);
+  s.player.displayClientMessage(Component.literal("HJ seam preview: "+ready+"/"+s.cells.size()+" ready; "+rejected+" rejected; "+preparing+" preparing; cached="+(s.report==null?0:s.report.cached())+" stale="+stale+" | "+state+" / "+(org.humanjourney.core.wrap.traversal.TraversalServer.owns(s.player)?"unmounted traversal experiment.":"boundary held.")),true);
  }
  public static void tick(MinecraftServer current){
   if(server!=current)return;long workAt=System.nanoTime();tick++;
@@ -114,7 +114,7 @@ public final class PreviewServer{
    }
    if(session.report!=null){reports++;cached+=session.report.cached();meshes+=session.report.meshes();if(!session.report.error().isEmpty())failure=session.report.error();}
   }
-  return "Preview: mode="+last+" exclusive="+exclusive+" sessions="+selected.size()+" scope="+(player==null?"all":"self")
+  return "Preview: mode="+(org.humanjourney.core.wrap.traversal.TraversalServer.active()?"UNMOUNTED_TRAVERSAL_EXPERIMENT":last)+" exclusive="+exclusive+" sessions="+selected.size()+" scope="+(player==null?"all":"self")
    +"\nready="+ready+" rejected="+rejected+" preparing="+preparing+" cache="+(reports==0?"unknown":Integer.toString(cached))+" meshes="+(reports==0?"unknown":Long.toString(meshes))+" client_reports="+reports+"/"+selected.size()
    +"\nscheduling_global: "+preparationSummary()+" last_failure="+(failure.isEmpty()?"none":failure);
  }

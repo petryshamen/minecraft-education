@@ -20,7 +20,7 @@ public final class PreviewClient{
  public static void register(){
   if(Boolean.getBoolean("humanjourney.previewClientSmoke"))com.mojang.logging.LogUtils.getLogger().info("PREVIEW_CLIENT_REGISTERED activation=datapack-only");
   PreviewNetwork.receiver(PreviewClient::plan,PreviewClient::part);
-  if(Boolean.getBoolean("humanjourney.previewClientSmoke"))TickEvent.RenderTickEvent.Post.BUS.addListener(e->{if(Boolean.getBoolean("humanjourney.previewPerf"))PreviewPerformanceSmoke.tick();else PreviewClientSmoke.tick();});
+  if(Boolean.getBoolean("humanjourney.previewClientSmoke")&&!Boolean.getBoolean("humanjourney.traversalClientSmoke"))TickEvent.RenderTickEvent.Post.BUS.addListener(e->{if(Boolean.getBoolean("humanjourney.previewPerf"))PreviewPerformanceSmoke.tick();else PreviewClientSmoke.tick();});
   TickEvent.ClientTickEvent.Post.BUS.addListener(e->maintenance());
  }
  private static String support(){

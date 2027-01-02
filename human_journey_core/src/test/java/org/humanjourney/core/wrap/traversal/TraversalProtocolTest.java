@@ -1,0 +1,8 @@
+package org.humanjourney.core.wrap.traversal;
+import io.netty.buffer.Unpooled;import net.minecraft.network.RegistryFriendlyByteBuf;import net.minecraft.core.RegistryAccess;import java.util.*;import org.junit.jupiter.api.*;import static org.junit.jupiter.api.Assertions.*;
+class TraversalProtocolTest{
+ @Test void controlRoundTrip(){var b=new RegistryFriendlyByteBuf(Unpooled.buffer(),RegistryAccess.EMPTY);try{for(int kind=0;kind<=4;kind++){var p=new TraversalNetwork.Control(UUID.randomUUID(),3,1,kind,new TraversalMath.Pose(-12287.9,70,100,45,-10),"fixture");TraversalNetwork.CONTROL.encode(b,p);assertEquals(p,TraversalNetwork.CONTROL.decode(b));}assertFalse(b.isReadable());}finally{b.release();}}
+ @Test void responseRoundTrip(){var b=new RegistryFriendlyByteBuf(Unpooled.buffer(),RegistryAccess.EMPTY);try{var p=new TraversalNetwork.Response(UUID.randomUUID(),3,9,1,new TraversalMath.Pose(12288.1,70,100,-90,0),"");TraversalNetwork.RESPONSE.encode(b,p);assertEquals(p,TraversalNetwork.RESPONSE.decode(b));assertFalse(b.isReadable());}finally{b.release();}}
+ @Test void rejectUnboundedMetadata(){var id=UUID.randomUUID();var pose=new TraversalMath.Pose(1,70,100,0,0);assertThrows(IllegalArgumentException.class,()->new TraversalNetwork.Control(id,0,17,0,pose,""));assertThrows(IllegalArgumentException.class,()->new TraversalNetwork.Control(id,-1,0,0,pose,""));assertThrows(IllegalArgumentException.class,()->new TraversalNetwork.Response(id,0,-1,1,pose,""));assertThrows(IllegalArgumentException.class,()->new TraversalNetwork.Control(id,0,0,9,pose,""));}
+ @Test void normalWorldIsInactive(){assertFalse(TraversalServer.active());assertFalse(TraversalServer.busy());assertFalse(TraversalServer.blocksPhysical());}
+}

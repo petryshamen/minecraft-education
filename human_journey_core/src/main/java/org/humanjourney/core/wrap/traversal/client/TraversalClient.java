@@ -12,7 +12,7 @@ public final class TraversalClient{
  public static boolean replaying(){return replaying;}
  public static void replay(Runnable action){boolean before=replaying;replaying=true;try{action.run();}finally{replaying=before;}}
  private static TraversalMath.Pose pose(){var p=Minecraft.getInstance().player;return new TraversalMath.Pose(p.getX(),p.getY(),p.getZ(),p.getYRot(),p.getXRot());}
- private static void answer(int kind,String error){if(session!=null&&Minecraft.getInstance().getConnection()!=null)TraversalNetwork.response(new TraversalNetwork.Response(session,epoch,sequence,kind,pose(),error.length()>160?error.substring(0,160):error));}
+ private static void answer(int kind,String error){if(kind==2&&Boolean.getBoolean("humanjourney.traversalClientSmoke")&&TraversalClientSmoke.suppressFrameAck(epoch))return;if(session!=null&&Minecraft.getInstance().getConnection()!=null)TraversalNetwork.response(new TraversalNetwork.Response(session,epoch,sequence,kind,pose(),error.length()>160?error.substring(0,160):error));}
  private static String support(){
   for(String mod:List.of("xaeroworldmap","xaerominimap","sodium","embeddium","rubidium","oculus","iris","optifine"))if(net.minecraftforge.fml.ModList.get().isLoaded(mod))return "ISOLATED_NATIVE_CLIENT_REQUIRED_"+mod;
   try{for(var hook:Map.of("net.minecraft.network.Connection",TraversalHooks.Outgoing.class,"net.minecraft.client.multiplayer.ClientPacketListener",TraversalHooks.Incoming.class,"net.minecraft.world.entity.Entity",TraversalHooks.Motion.class,"net.minecraft.client.multiplayer.MultiPlayerGameMode",TraversalHooks.Interactions.class).entrySet())if(!hook.getValue().isAssignableFrom(Class.forName(hook.getKey())))return "TRAVERSAL_HOOK_MISSING";}catch(ClassNotFoundException e){return "TRAVERSAL_CLASS_MISSING";}
@@ -34,7 +34,7 @@ public final class TraversalClient{
   if(p.kind()==TraversalNetwork.OFF){reason=p.reason();if(chart!=0){fail("RECONNECT_REQUIRED_ON_MODE_CHANGE");return;}clear(true);return;}
   if(p.kind()==TraversalNetwork.HELD){reason=p.reason();pending=false;nativeSeen=false;target=null;holds++;holdAtEdge();return;}
   if(p.kind()==TraversalNetwork.COMMIT){
-   if(p.epoch()<=epoch)return;epoch=p.epoch();chart=p.chart();target=p.pose();recovering=p.reason().startsWith("ROLLBACK");pending=true;nativeSeen=false;deadline=ticks+120;reason=p.reason();commits++;
+   if(p.epoch()<=epoch)return;epoch=p.epoch();chart=p.chart();target=p.pose();recovering=p.reason().startsWith("ROLLBACK");pending=true;nativeSeen=false;deadline=ticks+300;reason=p.reason();commits++;
    // Chunks which are now ordinary canonical columns transfer to vanilla ownership.
    for(var key:List.copyOf(aliases.keySet()))if(inCurrentCanonical(ChunkPos.getX(key))){bytes-=aliases.remove(key).bytes();}
    retainFormerNativeColumns();return;
@@ -72,7 +72,7 @@ public final class TraversalClient{
   if(!active())return;var p=Minecraft.getInstance().player;if(pending)return;if(ticks-requestAt<10){holdAtEdge();return;}
   int direction=packet.getX(p.getX())-chart*24576.0>=12288?1:-1;
   if(!localReady(direction)){holdAtEdge();return;}
-  requestAt=ticks;sequence++;pending=true;nativeSeen=false;target=null;deadline=ticks+120;reason="REQUESTED";
+  requestAt=ticks;sequence++;pending=true;nativeSeen=false;target=null;deadline=ticks+300;reason="REQUESTED";
   var q=new TraversalMath.Pose(packet.getX(p.getX()),packet.getY(p.getY()),packet.getZ(p.getZ()),packet.getYRot(p.getYRot()),packet.getXRot(p.getXRot()));
   TraversalNetwork.response(new TraversalNetwork.Response(session,epoch,sequence,1,q,""));
  }

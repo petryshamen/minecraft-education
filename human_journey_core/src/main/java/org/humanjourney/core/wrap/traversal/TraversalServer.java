@@ -6,7 +6,7 @@ import org.humanjourney.core.wrap.*;import org.humanjourney.core.wrap.safety.*;i
 /** One unmounted player. Native teleport ACK + HJ frame ACK fence each canonical transition. */
 public final class TraversalServer{
  private static final ResourceLocation ID=ResourceLocation.parse("human_journey:core/wrap_traversal.json");
- private static MinecraftServer server;private static TraversalPolicy policy=TraversalPolicy.off(),pending;private static Session session;private static long ticks,crossed,held,failed;private static String last="OFF";
+ private static MinecraftServer server;private static TraversalPolicy policy=TraversalPolicy.off(),pending;private static Session session;private static long ticks,crossed,held,failed,recovered;private static String last="OFF";
  private static final class Session{
   final ServerPlayer player;final UUID id=UUID.randomUUID();CoordinateFrame frame=CoordinateFrame.begin(id);boolean active,unsupported;String reason="WAITING_CLIENT";long sentAt,lastRequest=-1000,sequence,deadline;TraversalMath.Crossing crossing;TraversalMath.Pose source;Vec3 motion=Vec3.ZERO;ExistingDestination a,b;int zChunk;long leasesAt;boolean recovering;
   Session(ServerPlayer p){player=p;}
@@ -17,9 +17,10 @@ public final class TraversalServer{
   public CompletableFuture<Void> reload(PreparationBarrier barrier,ResourceManager m,Executor background,Executor game){var owner=server;return CompletableFuture.supplyAsync(()->read(m),background).thenCompose(barrier::wait).thenAcceptAsync(p->{if(owner!=null&&owner==server)pending=p;},game);}
  }
  public static void start(MinecraftServer s){close();server=s;policy=read(s.getResourceManager());last=policy.enabled()?"WAITING_PREVIEW":"OFF";}
+ public static boolean active(){return session!=null&&owns(session.player);}
  public static boolean busy(){return session!=null&&session.crossing!=null;}
  public static boolean blocksPhysical(){return policy.enabled()||!policy.error().isEmpty()||pending!=null;}
- private static boolean eligible(){return server!=null&&policy.enabled()&&policy.error().isEmpty()&&pending==null&&PreviewServer.enabledForCompletion()&&EarthProtection.ready()&&WrapActivation.physicalSelected();}
+ private static boolean eligible(){return server!=null&&policy.enabled()&&policy.error().isEmpty()&&(PreviewServer.enabledForCompletion()||busy())&&EarthProtection.ready()&&WrapActivation.physicalSelected();}
  public static boolean owns(Entity e){return eligible()&&session!=null&&session.player==e&&session.active&&!session.unsupported&&e.isAlive()&&e.level()==server.overworld()&&!e.isPassenger()&&!e.isVehicle();}
  private static boolean supported(ServerPlayer p){return p.isAlive()&&!p.isPassenger()&&!p.isVehicle()&&!p.isSleeping()&&!p.isFallFlying()&&!p.isSwimming()&&!p.isSpectator()&&p.getBbWidth()<=1&&p.getBbHeight()<=3;}
  private static TraversalMath.Pose pose(ServerPlayer p){return new TraversalMath.Pose(p.getX(),p.getY(),p.getZ(),p.getYRot(),p.getXRot());}
@@ -65,9 +66,9 @@ public final class TraversalServer{
    if(!centre(expected,r.pose().z())||Math.abs(expected-p.getX())>2||Math.abs(r.pose().y()-p.getY())>2||Math.abs(r.pose().z()-p.getZ())>2){recover(s,"FRAME_ACK_POSITION_MISMATCH");return;}
    if(!p.level().isPositionEntityTicking(p.blockPosition()))return;
    s.frame=s.frame.acknowledge(s.id,s.frame.epoch());boolean rollback=s.recovering;s.crossing=null;s.recovering=false;
-   if(!rollback)crossed++;note(s,rollback?"RECOVERED_SOURCE":"CROSSED");send(s,TraversalNetwork.RELEASE,pose(p),s.reason);return;
+   if(!rollback)crossed++;else recovered++;note(s,rollback?"RECOVERED_SOURCE":"CROSSED");send(s,TraversalNetwork.RELEASE,pose(p),s.reason);return;
   }
-  if(r.kind()!=1||s.crossing!=null||r.sequence()<=s.sequence||ticks-s.lastRequest<2)return;
+  if(r.kind()!=1||pending!=null||s.crossing!=null||r.sequence()<=s.sequence||ticks-s.lastRequest<2)return;
   s.sequence=r.sequence();s.lastRequest=ticks;TraversalMath.Crossing move;
   try{move=TraversalMath.crossing(s.frame,pose(p),r.pose());}catch(IllegalArgumentException e){hold(s,"HELD_INVALID_REQUEST "+e.getMessage());return;}
   if(!ready(s)){hold(s,s.reason);return;}
@@ -93,6 +94,7 @@ public final class TraversalServer{
   if(pending!=null&&!busy()){if(session!=null)terminate(session,"TRAVERSAL_POLICY_RELOAD",session.frame.chart()!=0);session=null;policy=pending;pending=null;}
   if(!eligible()){if(session!=null&&!busy()){terminate(session,"TRAVERSAL_DISABLED",session.frame.chart()!=0);session=null;}if(!busy())last=policy.error().isEmpty()?"OFF_OR_PREVIEW_NOT_READY":policy.error();return;}
   if(current.getPlayerList().getPlayerCount()!=1){if(session!=null){terminate(session,"SINGLE_PLAYER_ONLY",session.frame.chart()!=0||busy());session=null;}last="HELD_SINGLE_PLAYER_ONLY";return;}
+  if(current.overworld().getWorldBorder().getMinX()>-12290||current.overworld().getWorldBorder().getMaxX()<12290){if(session!=null)terminate(session,"RESTRICTIVE_VANILLA_WORLD_BORDER",session.frame.chart()!=0);last="HELD_RESTRICTIVE_VANILLA_WORLD_BORDER";return;}
   var p=current.getPlayerList().getPlayers().getFirst();
   if(!p.isAlive()||p.level()!=current.overworld()||!p.connection.isAcceptingMessages()){
    if(session!=null){session.closeLeases();session=null;}last="CLEANED_DEATH_DIMENSION_OR_DISCONNECT";return;
@@ -105,7 +107,7 @@ public final class TraversalServer{
   if(s.crossing!=null){if(ticks>=s.deadline)recover(s,"FRAME_ACK_TIMEOUT");return;}
   if(Math.abs(p.getX())>=12280)ready(s);else{s.closeLeases();if(!s.reason.equals("CROSSED"))note(s,"ACTIVE_CANONICAL_FRAME");}
  }
- public static String status(){var s=session;return "Traversal: requested="+policy.enabled()+" active="+(s!=null&&s.active)+" exclusive="+blocksPhysical()+" crossed="+crossed+" held="+held+" failed="+failed+" state="+last+(s==null?"":" epoch="+s.frame.epoch()+" chart="+s.frame.chart()+" canonical="+s.player.position()+" source_leases="+(s.a==null?"none":s.a.details())+" destination_leases="+(s.b==null?"none":s.b.details()));}
- public static void close(){if(session!=null)session.closeLeases();session=null;server=null;policy=TraversalPolicy.off();pending=null;ticks=crossed=held=failed=0;last="OFF";}
+ public static String status(){var s=session;return "Traversal: requested="+policy.enabled()+" active="+(s!=null&&s.active)+" exclusive="+blocksPhysical()+" crossed="+crossed+" held="+held+" failed="+failed+" recovered="+recovered+" state="+last+(s==null?"":" epoch="+s.frame.epoch()+" chart="+s.frame.chart()+" canonical="+s.player.position()+" source_leases="+(s.a==null?"none":s.a.details())+" destination_leases="+(s.b==null?"none":s.b.details()));}
+ public static void close(){if(session!=null)session.closeLeases();session=null;server=null;policy=TraversalPolicy.off();pending=null;ticks=crossed=held=failed=recovered=0;last="OFF";}
  private TraversalServer(){}
 }

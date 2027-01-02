@@ -27,6 +27,21 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon test --tests 'org.humanjourney.core.wrap.traversal.*Test' --tests 'org.humanjourney.core.wrap.completion.*Test' --tests 'org.humanjourney.core.wrap.preview.*Test' build
+      - name: Native existing-only preview lifecycle and ordinary-mode isolation
+        timeout-minutes: 10
+        run: |
+          JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.previewServerSmoke=true -Dhumanjourney.safetyPhase=prepare_preview' timeout 240s ./gradlew --no-daemon runServer -PsafetyPhase=prepare_preview
+          python3 tools/setup_preview_fixture.py build/safety-server
+          python3 tools/setup_preview_performance.py --server
+          JAVA_TOOL_OPTIONS='-Dhumanjourney.safetyServer=true -Dhumanjourney.previewServerSmoke=true -Dhumanjourney.safetyPhase=verify_preview' timeout 240s ./gradlew --no-daemon runServer -PsafetyPhase=verify_preview
+          test -f build/safety-server/PREVIEW_SERVER_OK.json
+      - name: Connected native unmounted traversal, walking/flight and rollback
+        timeout-minutes: 12
+        run: |
+          python3 tools/setup_traversal_client_fixture.py
+          timeout 600s xvfb-run -a env JAVA_TOOL_OPTIONS='-Dhumanjourney.traversalClientSmoke=true' LIBGL_ALWAYS_SOFTWARE=1 ALSOFT_DRIVERS=null ./gradlew --no-daemon runClient -PtraversalClient=true
+          test -f build/traversal-client-smoke/TRAVERSAL_CLIENT_OK.json
+          test -f build/traversal-client-smoke/TRAVERSAL_SERVER_CLEANUP_OK.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -34,3 +49,7 @@ jobs:
           path: |
             human_journey_core/build/libs/*.jar
             human_journey_core/build/test-results/test/*.xml
+            human_journey_core/build/traversal-client-smoke/*.json
+            human_journey_core/build/traversal-client-smoke/logs/latest.log
+            human_journey_core/build/safety-server/*.json
+            human_journey_core/build/safety-server/logs/latest.log
