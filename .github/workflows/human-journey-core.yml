@@ -42,14 +42,75 @@ jobs:
           timeout 600s xvfb-run -a env JAVA_TOOL_OPTIONS='-Dhumanjourney.traversalClientSmoke=true' LIBGL_ALWAYS_SOFTWARE=1 ALSOFT_DRIVERS=null ./gradlew --no-daemon runClient -PtraversalClient=true
           test -f build/traversal-client-smoke/TRAVERSAL_CLIENT_OK.json
           test -f build/traversal-client-smoke/TRAVERSAL_SERVER_CLEANUP_OK.json
+      - name: Existing render-only preview remains isolated without traversal opt-in
+        timeout-minutes: 8
+        run: |
+          python3 tools/setup_preview_client_fixture.py
+          timeout 300s xvfb-run -a env JAVA_TOOL_OPTIONS='-Dhumanjourney.previewClientSmoke=true' LIBGL_ALWAYS_SOFTWARE=1 ALSOFT_DRIVERS=null ./gradlew --no-daemon runClient
+          test -f build/preview-client-smoke/PREVIEW_CLIENT_STARTUP_OK.json
+      - name: Package validated traversal prototype
+        run: python3 tools/package_traversal_release.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: HumanJourneyCore-0.25.0
           path: |
+            human_journey_core/build/release/*
             human_journey_core/build/libs/*.jar
             human_journey_core/build/test-results/test/*.xml
+            human_journey_core/build/preview-client-smoke/PREVIEW_CLIENT_STARTUP_OK.json
+            human_journey_core/build/preview-client-smoke/logs/latest.log
             human_journey_core/build/traversal-client-smoke/*.json
             human_journey_core/build/traversal-client-smoke/logs/latest.log
             human_journey_core/build/safety-server/*.json
             human_journey_core/build/safety-server/logs/latest.log
+
+  archive:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: HumanJourneyCore-0.25.0
+          path: validated
+      - name: Archive exact verified release without overwriting history
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const crypto = require('crypto');
+            const root = 'validated/release/';
+            const names = ['HumanJourneyCore-0.25.0-build.zip', 'SHA256SUMS.txt', 'human_journey_core-0.25.0.jar'];
+            const entries = [];
+            for (const name of names) {
+              const bytes = fs.readFileSync(name.endsWith('.jar') ? 'validated/libs/' + name : root + name);
+              const result = await github.rest.git.createBlob({...context.repo, content: bytes.toString('base64'), encoding: 'base64'});
+              const expected = crypto.createHash('sha1').update(Buffer.from('blob ' + bytes.length)).update(Buffer.from([0])).update(bytes).digest('hex');
+              if (result.data.sha !== expected) throw Error('Archive blob verification failed');
+              entries.push({path: 'human_journey_core/releases/original/' + (name === 'SHA256SUMS.txt' ? 'HumanJourneyCore-0.25.0-SHA256SUMS.txt' : name), mode: '100644', type: 'blob', sha: result.data.sha});
+            }
+            let archived;
+            for (let attempt = 0; attempt < 3; attempt++) {
+              const head = (await github.rest.git.getRef({...context.repo, ref: 'heads/main'})).data.object.sha;
+              const base = (await github.rest.git.getCommit({...context.repo, commit_sha: head})).data.tree.sha;
+              const tree = (await github.rest.git.getTree({...context.repo, tree_sha: base, recursive: '1'})).data;
+              if (tree.truncated) throw Error('Cannot verify complete archive tree');
+              const todo = entries.filter(entry => {
+                const old = tree.tree.find(item => item.path === entry.path);
+                if (old && old.sha !== entry.sha) throw Error('Immutable version already archived with different bytes');
+                return !old;
+              });
+              if (!todo.length) { archived = head; break; }
+              const next = (await github.rest.git.createTree({...context.repo, base_tree: base, tree: todo})).data.sha;
+              const commit = (await github.rest.git.createCommit({...context.repo, tree: next, parents: [head], message: 'Archive verified Human Journey Core 0.25.0'})).data.sha;
+              try { await github.rest.git.updateRef({...context.repo, ref: 'heads/main', sha: commit, force: false}); archived = commit; break; }
+              catch (error) { if (attempt === 2) throw error; }
+            }
+            const saved = (await github.rest.git.getCommit({...context.repo, commit_sha: archived})).data.tree.sha;
+            const verify = (await github.rest.git.getTree({...context.repo, tree_sha: saved, recursive: '1'})).data;
+            if (verify.truncated || entries.some(e => !verify.tree.some(v => v.path === e.path && v.sha === e.sha))) throw Error('Archive readback failed');
+            core.notice('Verified immutable archive commit ' + archived);
+            core.setOutput('archive_commit', archived);

@@ -1,3 +1,7 @@
+# Human Journey Core 0.25.0 — experimental unmounted seamless traversal
+
+Single-player walking/creative-flight prototype with canonical server storage, continuous native client presentation, bounded acknowledged handoff and safe source recovery. **Use a disposable Earth copy and an isolated profile without Xaero or renderer replacements.** Native terrain, basic block interaction and explicit test-pack activation; no vehicles, entity mirroring or production multiplayer. [Activation, contracts, limits and manual checklist](docs/SEAM-TRAVERSAL.md). No automatic installation or production enablement.
+
 # Human Journey Core 0.24.0 — Seam Preview performance and visibility
 
 Experimental, datapack-only visual preview; matching client/server JARs required (preview protocol 3). Adaptive bounded prefetch, immediate ACK-driven delivery within unchanged bandwidth limits, incremental section/frustum notifications and bounded support for two distance-8 footprints. Native completion concurrency and all terrain/write safeguards remain unchanged. See [measurements, limits, installation and manual checks](docs/SEAM-PERFORMANCE.md). No production enablement or automatic installation.

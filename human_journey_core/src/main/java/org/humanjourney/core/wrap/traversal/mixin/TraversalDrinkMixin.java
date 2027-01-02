@@ -6,5 +6,5 @@ import org.humanjourney.core.wrap.traversal.TraversalMath;import org.humanjourne
 @Mixin(targets="toughasnails.network.DrinkInWorldPacket",remap=false)
 public abstract class TraversalDrinkMixin implements org.humanjourney.core.wrap.traversal.TraversalHooks.Drink{
  @ModifyVariable(method="<init>(Lnet/minecraft/core/BlockPos;)V",at=@At("HEAD"),argsOnly=true,remap=false)
- private BlockPos hjTraversal$drinkPosition(BlockPos p){return TraversalClient.active()&&Minecraft.getInstance().isSameThread()?new BlockPos(TraversalMath.canonicalBlock(p.getX()),p.getY(),p.getZ()):p;}
+ private static BlockPos hjTraversal$drinkPosition(BlockPos p){return TraversalClient.active()&&Minecraft.getInstance().isSameThread()?new BlockPos(TraversalMath.canonicalBlock(p.getX()),p.getY(),p.getZ()):p;}
 }
