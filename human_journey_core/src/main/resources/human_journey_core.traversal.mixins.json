@@ -1,0 +1,17 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "org.humanjourney.core.wrap.traversal.mixin",
+  "plugin": "org.humanjourney.core.wrap.preview.PreviewMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "TraversalIncomingMixin",
+    "TraversalConnectionMixin",
+    "TraversalMotionMixin",
+    "TraversalInteractionsMixin",
+    "TraversalDrinkMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

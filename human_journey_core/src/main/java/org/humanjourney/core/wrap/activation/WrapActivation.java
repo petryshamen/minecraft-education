@@ -54,7 +54,7 @@ public final class WrapActivation {
  }
  public static boolean protectionRequested(){return fixture()?WrapConfig.PROTECTION.get():MACHINE.state().protection();}
  public static boolean physicalSelected(){return MACHINE.state().mode()==WrapManifest.Mode.PHYSICAL;}
- public static boolean physicalActive(){return MACHINE.state().mode()==WrapManifest.Mode.PHYSICAL&&EarthProtection.ready()&&pending==null&&!org.humanjourney.core.wrap.preview.PreviewServer.blocksPhysical();}
+ public static boolean physicalActive(){return MACHINE.state().mode()==WrapManifest.Mode.PHYSICAL&&EarthProtection.ready()&&pending==null&&!org.humanjourney.core.wrap.preview.PreviewServer.blocksPhysical()&&!org.humanjourney.core.wrap.traversal.TraversalServer.blocksPhysical();}
  public static int arrivalInset(){return current.manifest==null?0:current.manifest.arrivalInset();}
  public static void tick(){
   if(server==null||pending==null||SafetyRuntime.busy()||org.humanjourney.core.wrap.completion.CompletionServer.busy())return;

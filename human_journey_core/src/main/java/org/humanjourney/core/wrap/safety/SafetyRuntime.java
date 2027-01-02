@@ -26,10 +26,10 @@ public final class SafetyRuntime {
  public static List<Entity> group(Entity root){var all=new ArrayList<Entity>();var pending=new ArrayDeque<Entity>();pending.push(root);while(!pending.isEmpty()){var e=pending.pop();if(all.size()>=16||all.contains(e))throw new IllegalArgumentException("unsupported/cyclic/>16-member hierarchy");all.add(e);for(var p:e.getPassengers())pending.push(p);}return List.copyOf(all);}
  private static double[] limits(Entity root,List<Entity> group){double minX=0,maxX=0,minZ=0,maxZ=0;for(var e:group){var b=e.getBoundingBox();minX=Math.min(minX,b.minX-root.getX());maxX=Math.max(maxX,b.maxX-root.getX());minZ=Math.min(minZ,b.minZ-root.getZ());maxZ=Math.max(maxZ,b.maxZ-root.getZ());}int pad=SafetyPolicy.BUFFER+1;return new double[]{-12288+pad-minX,12288-pad-maxX,-6144+pad-minZ,6144-pad-maxZ};}
  private static boolean contained(List<Entity> group){return group.stream().allMatch(e->{var b=e.getBoundingBox();return SafetyPolicy.readable(b.minX,b.minZ)&&SafetyPolicy.readable(b.maxX,b.maxZ);});}
- public static boolean rejectPosition(Entity entity,double x,double z){if(!(entity.level() instanceof ServerLevel level)||!EarthProtection.active(level))return false;boolean managed=entity.isAddedToWorld()||(entity instanceof ServerPlayer p&&p.connection!=null)||entity.getSelfAndPassengers().anyMatch(e->e instanceof ServerPlayer p&&p.connection!=null);if(!managed)return false;var box=entity.getBoundingBox().move(x-entity.getX(),0,z-entity.getZ());if(SafetyPolicy.readable(box.minX,box.minZ)&&SafetyPolicy.readable(box.maxX,box.maxZ))return false;state("HELD",entity.getRootVehicle(),"direct whole-footprint position outside protected Earth rejected",entity.getX(),false);return true;}
+ public static boolean rejectPosition(Entity entity,double x,double z){if(org.humanjourney.core.wrap.traversal.TraversalServer.canonicalPosition(entity,x,z))return false;if(!(entity.level() instanceof ServerLevel level)||!EarthProtection.active(level))return false;boolean managed=entity.isAddedToWorld()||(entity instanceof ServerPlayer p&&p.connection!=null)||entity.getSelfAndPassengers().anyMatch(e->e instanceof ServerPlayer p&&p.connection!=null);if(!managed)return false;var box=entity.getBoundingBox().move(x-entity.getX(),0,z-entity.getZ());if(SafetyPolicy.readable(box.minX,box.minZ)&&SafetyPolicy.readable(box.maxX,box.maxZ))return false;state("HELD",entity.getRootVehicle(),"direct whole-footprint position outside protected Earth rejected",entity.getX(),false);return true;}
 
  private static void state(String value,Entity root,String reason,double target,boolean crossed){last=value+" | crossed="+crossed+" | group="+root.getUUID()+" actual="+root.position()+" target="+new Vec3(target,root.getY(),root.getZ())+" | "+reason;long now=root.level().getGameTime();boolean newFailure=value.equals("FAILED")&&!reason.equals(ERRORS.get(root));if(newFailure)ERRORS.put(root,reason);if((crossed&&WrapConfig.LOG_CROSSINGS.get())||newFailure||(!crossed&&now-WARNED.getOrDefault(root,-1000L)>=200)){WARNED.put(root,now);LOG.info("[HJ Earth] {}",last);}}
- public static boolean busy(){return !JOBS.isEmpty()||WrapSync.busy();}
+ public static boolean busy(){return !JOBS.isEmpty()||WrapSync.busy()||org.humanjourney.core.wrap.traversal.TraversalServer.busy();}
  public static String status(){return org.humanjourney.core.wrap.activation.WrapActivation.status()+" | "+EarthProtection.describe()+" wrapping_requested="+org.humanjourney.core.wrap.activation.WrapActivation.physicalActive()+" wrapping_active="+(org.humanjourney.core.wrap.activation.WrapActivation.physicalActive()&&EarthProtection.ready())+" crossing_ready="+(org.humanjourney.core.wrap.activation.WrapActivation.physicalActive()&&EarthProtection.ready())+" "+ExtentDiagnostics.summary()+" jobs="+JOBS.size()+" tickets="+ExistingDestination.ticketCount()+" | "+last+" | Xaero visual wrap: not implemented";}
  private static void request(Entity root,double attempted){
   var level=(ServerLevel)root.level();if(JOBS.containsKey(root))return;
@@ -49,6 +49,7 @@ public final class SafetyRuntime {
   var job=new Job(root,entities,level,canonical,target,recovery);JOBS.put(root,job);state("LOADING",root,"existing-only destination preparation; canonicalX="+canonical+" adjustment="+(target-canonical),target,false);
  }
  public static Vec3 limit(Entity entity,Vec3 motion){
+  var traversal=org.humanjourney.core.wrap.traversal.TraversalServer.limit(entity,motion);if(traversal!=null)return traversal;
   if(!(entity.level() instanceof ServerLevel level)||!EarthProtection.active(level)||entity.getRootVehicle()!=entity)return motion;
   if(WrapSync.moving(entity)||JOBS.containsKey(entity))return Vec3.ZERO;
   List<Entity> all;try{all=group(entity);}catch(RuntimeException e){if(entity instanceof ServerPlayer)return Vec3.ZERO;for(var passenger:entity.getIndirectPassengers())if(passenger instanceof ServerPlayer)return Vec3.ZERO;return motion;}
@@ -67,6 +68,7 @@ public final class SafetyRuntime {
   if(!EarthProtection.active(player.level())||!Double.isFinite(x)||!Double.isFinite(z))return false;var box=player.getBoundingBox().move(x-player.getX(),0,z-player.getZ());if(SafetyPolicy.readable(box.minX,box.minZ)&&SafetyPolicy.readable(box.maxX,box.maxZ))return false;var root=player.getRootVehicle();state("HELD",root,"mounted player report outside Earth; vehicle packets alone control crossings",root.getX(),false);correct(root,group(root));return true;
  }
  public static boolean packet(ServerPlayer player,double proposedX,double proposedZ){
+  if(org.humanjourney.core.wrap.traversal.TraversalServer.owns(player))return org.humanjourney.core.wrap.traversal.TraversalServer.packet(player,proposedX,proposedZ);
   var level=player.level();if(!EarthProtection.active(level)||!Double.isFinite(proposedX)||!Double.isFinite(proposedZ))return false;
   var root=player.getRootVehicle();List<Entity> all;try{all=group(root);}catch(RuntimeException e){state("FAILED",root,e.getMessage(),root.getX(),false);return true;}
   var lim=limits(root,all);boolean outside=proposedX<lim[0]||proposedX>lim[1]||proposedZ<lim[2]||proposedZ>lim[3]||!contained(all);
@@ -88,6 +90,7 @@ public final class SafetyRuntime {
   WrapSync.tickWatches();
   var seen=Collections.newSetFromMap(new IdentityHashMap<Entity,Boolean>());
   for(var player:server.getPlayerList().getPlayers())if(EarthProtection.active(player.level())&&player.isAlive()){
+   if(org.humanjourney.core.wrap.traversal.TraversalServer.owns(player))continue;
    var root=player.getRootVehicle();if(root!=player||Math.abs(player.getX())<12280)DETACHED.remove(player);if(!seen.add(root))continue;
    try{var all=group(root);if(contained(all))ANCHORS.put(root,new Anchor(all,all.stream().map(Entity::getVehicle).toList(),all.stream().map(e->new PositionMoveRotation(e.position(),e.getKnownMovement(),e.getYRot(),e.getXRot())).toList()));else{
     var anchor=ANCHORS.get(root);

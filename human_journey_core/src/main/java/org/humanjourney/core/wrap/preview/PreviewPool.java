@@ -13,6 +13,8 @@ public final class PreviewPool implements AutoCloseable{
  }
  private final Backend backend;private final Map<Key,Entry> entries=new LinkedHashMap<>();private long bytes;private long sequence;private int turn,snapshotTurn,ownerCount=1;private int demanded;private long resourceUntil;
  public PreviewPool(Backend backend){this.backend=backend;}
+ public void refreshSoon(Key key){var e=entries.get(key);if(e!=null)e.nextSnapshot=0;}
+ public boolean currentSnapshot(Key key){var e=entries.get(key);if(e==null||!e.ready()||!backend.ready(key))return false;try{if(backend.equivalent(backend.snapshot(key),e.data))return true;e.nextSnapshot=0;return false;}catch(RuntimeException error){return false;}}
  public Entry get(Key k){return entries.get(k);}public int size(){return entries.size();}public long bytes(){return bytes;}public int tickets(){return (int)entries.values().stream().filter(e->e.ticket).count();}
  public int prefetchedCount(){return (int)entries.values().stream().filter(e->e.prepared&&!e.visible).count();}
  public int deferredCount(){return (int)entries.values().stream().filter(Entry::deferred).count()+Math.max(0,demanded-entries.size());}

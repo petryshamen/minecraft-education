@@ -1,3 +1,8 @@
+# 0.25.0
+- Add explicit test-datapack unmounted walking/creative-flight seam traversal, canonical server authority, continuous native client chunk/player projection and session/epoch/native-teleport acknowledgements.
+- Preserve source/arrival leases, FULL collision readiness, bounded prediction and safe acknowledged source rollback; isolate physical fallback, native padding and ordinary worlds. Add targeted TAN hand-drink coordinate compatibility.
+- Add focused unit/native/connected disposable-world checks and an experimental test pack. No vehicles, entity mirroring, Xaero integration, production deployment or manual visual acceptance.
+
 # 0.24.0 — Seam Preview performance and visibility
 - Add event-driven section/frustum notifications for newly installed alias terrain.
 - Pump the next snapshot on valid ACK within unchanged per-player/global bandwidth limits.

@@ -20,7 +20,7 @@ public final class PreviewClient{
  public static void register(){
   if(Boolean.getBoolean("humanjourney.previewClientSmoke"))com.mojang.logging.LogUtils.getLogger().info("PREVIEW_CLIENT_REGISTERED activation=datapack-only");
   PreviewNetwork.receiver(PreviewClient::plan,PreviewClient::part);
-  if(Boolean.getBoolean("humanjourney.previewClientSmoke"))TickEvent.RenderTickEvent.Post.BUS.addListener(e->{if(Boolean.getBoolean("humanjourney.previewPerf"))PreviewPerformanceSmoke.tick();else PreviewClientSmoke.tick();});
+  if(Boolean.getBoolean("humanjourney.previewClientSmoke")&&!Boolean.getBoolean("humanjourney.traversalClientSmoke"))TickEvent.RenderTickEvent.Post.BUS.addListener(e->{if(Boolean.getBoolean("humanjourney.previewPerf"))PreviewPerformanceSmoke.tick();else PreviewClientSmoke.tick();});
   TickEvent.ClientTickEvent.Post.BUS.addListener(e->maintenance());
  }
  private static String support(){
@@ -31,6 +31,7 @@ public final class PreviewClient{
   return "";
  }
  private static void plan(PreviewNetwork.Plan p){
+  if(org.humanjourney.core.wrap.traversal.client.TraversalClient.previewPlan(p))return;
   var mc=Minecraft.getInstance();if(!p.enabled()){if(session!=null&&session.equals(p.session())&&p.epoch()>=epoch){event("SERVER_STOP:"+p.reason());clear();}return;}
   if(mc.level==null||mc.player==null||mc.level.dimension()!=net.minecraft.world.level.Level.OVERWORLD)return;
   if(session!=null&&session.equals(p.session())&&p.epoch()<epoch)return;
@@ -46,6 +47,7 @@ public final class PreviewClient{
   report(lastAck,true,"");
  }
  private static void part(PreviewNetwork.Part p){
+  if(org.humanjourney.core.wrap.traversal.client.TraversalClient.previewPart(p))return;
   if(owner==null||owner!=Minecraft.getInstance().level||session==null||!session.equals(p.session())||epoch!=p.epoch()||!failure.isEmpty())return;
   try{
    frame.requirePacket(p.session(),p.epoch());queueMillis=Math.min(600000,Math.max(0,(System.nanoTime()-p.decodedAtNanos())/1000000));
@@ -69,14 +71,14 @@ public final class PreviewClient{
    PreviewMetrics.elapsed(PreviewMetrics.Phase.INSTALL,installAt);invalidate(key);Minecraft.getInstance().levelRenderer.onChunkReadyToRender(chunk.getPos());if(old!=null)refreshInstalls++;event((old==null?"INSTALL:":"REFRESH:")+cell.aliasX()+","+cell.z()+" rev="+p.revision());lastAck=p.transfer();report(lastAck,true,"");
   }catch(Exception error){assembly.clear();rejectedTransfer=p.transfer();refreshFailures++;String detail=error instanceof IllegalArgumentException&&error.getMessage()!=null?error.getMessage():error.getClass().getSimpleName();String reason="SNAPSHOT_REJECTED:"+detail.substring(0,Math.min(90,detail.length()));event(reason+"_CACHED_RETAINED");report(lastAck,true,reason);}
  }
- public static LevelChunk renderChunk(int x,int z){if(owner==null||owner!=Minecraft.getInstance().level)return null;var e=CACHE.get(ChunkPos.asLong(x,z));if(e==null||!e.lit)return null;LOOKUPS.incrementAndGet();return e.chunk;}
- public static int brightness(LightLayer layer,net.minecraft.core.BlockPos pos){if(owner==null||owner!=Minecraft.getInstance().level)return -1;var e=CACHE.get(ChunkPos.asLong(pos.getX()>>4,pos.getZ()>>4));return e==null?-1:e.light.value(layer,pos.getX(),pos.getY(),pos.getZ());}
- public static java.util.Map<Long,PreviewLightSnapshot> captureLights(int minX,int minZ){if(owner==null||owner!=Minecraft.getInstance().level)return java.util.Map.of();var result=new HashMap<Long,PreviewLightSnapshot>();for(int x=minX;x<minX+3;x++)for(int z=minZ;z<minZ+3;z++){long key=ChunkPos.asLong(x,z);var e=CACHE.get(key);if(e!=null)result.put(key,e.light);}return java.util.Map.copyOf(result);}
+ public static LevelChunk renderChunk(int x,int z){if(org.humanjourney.core.wrap.traversal.client.TraversalClient.active())return null;if(owner==null||owner!=Minecraft.getInstance().level)return null;var e=CACHE.get(ChunkPos.asLong(x,z));if(e==null||!e.lit)return null;LOOKUPS.incrementAndGet();return e.chunk;}
+ public static int brightness(LightLayer layer,net.minecraft.core.BlockPos pos){if(org.humanjourney.core.wrap.traversal.client.TraversalClient.active())return -1;if(owner==null||owner!=Minecraft.getInstance().level)return -1;var e=CACHE.get(ChunkPos.asLong(pos.getX()>>4,pos.getZ()>>4));return e==null?-1:e.light.value(layer,pos.getX(),pos.getY(),pos.getZ());}
+ public static java.util.Map<Long,PreviewLightSnapshot> captureLights(int minX,int minZ){if(org.humanjourney.core.wrap.traversal.client.TraversalClient.active())return java.util.Map.of();if(owner==null||owner!=Minecraft.getInstance().level)return java.util.Map.of();var result=new HashMap<Long,PreviewLightSnapshot>();for(int x=minX;x<minX+3;x++)for(int z=minZ;z<minZ+3;z++){long key=ChunkPos.asLong(x,z);var e=CACHE.get(key);if(e!=null)result.put(key,e.light);}return java.util.Map.copyOf(result);}
  public static boolean owns(int x,int z){return ready(x,z);}
- public static boolean ready(int x,int z){if(owner==null||owner!=Minecraft.getInstance().level)return false;var e=CACHE.get(ChunkPos.asLong(x,z));return e!=null&&e.lit;}
+ public static boolean ready(int x,int z){if(org.humanjourney.core.wrap.traversal.client.TraversalClient.active())return false;if(owner==null||owner!=Minecraft.getInstance().level)return false;var e=CACHE.get(ChunkPos.asLong(x,z));return e!=null&&e.lit;}
  public static void mesh(long section){var entry=CACHE.get(ChunkPos.asLong(SectionPos.x(section),SectionPos.z(section)));if(entry!=null&&ready(SectionPos.x(section),SectionPos.z(section))){MESHES.incrementAndGet();if(entry.meshed.add(SectionPos.y(section)))PreviewMetrics.elapsed(PreviewMetrics.Phase.MESH_LATENCY,entry.installed);visibilityChanged();}}
  public static it.unimi.dsi.fastutil.longs.LongOpenHashSet emptySections(it.unimi.dsi.fastutil.longs.LongOpenHashSet original){
-  if(CACHE.isEmpty()||owner==null||owner!=Minecraft.getInstance().level)return original;var result=new it.unimi.dsi.fastutil.longs.LongOpenHashSet(original);
+  if(org.humanjourney.core.wrap.traversal.client.TraversalClient.active()||CACHE.isEmpty()||owner==null||owner!=Minecraft.getInstance().level)return original;var result=new it.unimi.dsi.fastutil.longs.LongOpenHashSet(original);
   for(var e:CACHE.values())if(e.lit){var p=e.chunk.getPos();var sections=e.chunk.getSections();for(int i=0;i<sections.length;i++){long section=SectionPos.asLong(p.x,e.chunk.getSectionYFromSectionIndex(i),p.z);if(sections[i].hasOnlyAir())result.add(section);else result.remove(section);}}
   return result;
  }
