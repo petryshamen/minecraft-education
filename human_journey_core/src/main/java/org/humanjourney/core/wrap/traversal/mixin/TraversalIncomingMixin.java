@@ -22,4 +22,16 @@ public abstract class TraversalIncomingMixin implements TraversalHooks.Incoming{
  private void hjTraversal$handleMovePlayer(ClientboundPlayerPositionPacket packet,CallbackInfo ci){if(TraversalClient.receive(packet,()->{}))ci.cancel();}
  @Inject(method="handleRespawn",at=@At(value="INVOKE",target="Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/util/thread/BlockableEventLoop;)V",shift=At.Shift.AFTER))
  private void hjTraversal$respawn(ClientboundRespawnPacket packet,CallbackInfo ci){TraversalClient.respawn();}
+ @Inject(method="handleSoundEvent",at=@At(value="INVOKE",target="Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/util/thread/BlockableEventLoop;)V",shift=At.Shift.AFTER),cancellable=true)
+ private void hjTraversal$handleSoundEvent(ClientboundSoundPacket packet,CallbackInfo ci){if(TraversalClient.receive(packet,()->{}))ci.cancel();}
+
+ @Inject(method="handleLevelEvent",at=@At(value="INVOKE",target="Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/util/thread/BlockableEventLoop;)V",shift=At.Shift.AFTER),cancellable=true)
+ private void hjTraversal$handleLevelEvent(ClientboundLevelEventPacket packet,CallbackInfo ci){if(TraversalClient.receive(packet,()->{}))ci.cancel();}
+
+ @Inject(method="handleBlockEvent",at=@At(value="INVOKE",target="Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/util/thread/BlockableEventLoop;)V",shift=At.Shift.AFTER),cancellable=true)
+ private void hjTraversal$handleBlockEvent(ClientboundBlockEventPacket packet,CallbackInfo ci){if(TraversalClient.receive(packet,()->{}))ci.cancel();}
+
+ @Inject(method="handleBlockDestruction",at=@At(value="INVOKE",target="Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/util/thread/BlockableEventLoop;)V",shift=At.Shift.AFTER),cancellable=true)
+ private void hjTraversal$handleBlockDestruction(ClientboundBlockDestructionPacket packet,CallbackInfo ci){if(TraversalClient.receive(packet,()->{}))ci.cancel();}
+
 }

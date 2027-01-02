@@ -30,6 +30,7 @@ public final class TraversalServer{
  /** Only canonical centre movement is admitted; ordinary vanilla collision/reach validation still executes. */
  public static Vec3 limit(Entity e,Vec3 v){if(!owns(e))return null;double x=Math.max(-12287.999999,Math.min(12287.999999,e.getX()+v.x)),z=Math.max(-6143.5,Math.min(6143.5,e.getZ()+v.z));return new Vec3(x-e.getX(),v.y,z-e.getZ());}
  public static boolean canonicalPosition(Entity e,double x,double z){return owns(e)&&centre(x,z);}
+ public static boolean rejectPrediction(ServerPlayer p,double x,double y,double z){if(!owns(p)||session.crossing==null)return false;if(((WrapConnection)p.connection).hjWrap$pending())return true;var at=session.recovering?session.source:session.crossing.canonical();return Math.abs(x-at.x())>2||Math.abs(y-at.y())>2||Math.abs(z-at.z())>2;}
  public static boolean packet(ServerPlayer p,double x,double z){if(!owns(p))return false;if(!centre(x,z))return true;return busy()&&((WrapConnection)p.connection).hjWrap$pending();}
  private static AABB clipped(AABB b){return new AABB(Math.max(-12288,b.minX),b.minY,b.minZ,Math.min(Math.nextDown(12288.0),b.maxX),b.maxY,b.maxZ);}
  public static List<AABB> split(AABB b){var out=new ArrayList<AABB>();if(b.minX< -12288){out.add(new AABB(b.minX+24576,b.minY,b.minZ,12288,b.maxY,b.maxZ));out.add(new AABB(-12288,b.minY,b.minZ,b.maxX,b.maxY,b.maxZ));}else if(b.maxX>=12288){out.add(new AABB(b.minX,b.minY,b.minZ,Math.nextDown(12288.0),b.maxY,b.maxZ));out.add(new AABB(-12288,b.minY,b.minZ,b.maxX-24576,b.maxY,b.maxZ));}else out.add(b);return out;}
@@ -52,7 +53,7 @@ public final class TraversalServer{
  }
  private static boolean snapshot(Session s,TraversalMath.Pose target){
   var p=s.player;int cx=(int)Math.floor(target.x()/16),cz=(int)Math.floor(target.z()/16);
-  for(int x=cx-1;x<=cx+1;x++)for(int z=cz-1;z<=cz+1;z++)if(SafetyPolicy.chunkInside(x,z)&&!PreviewServer.traversalSnapshotCurrent(p.getUUID(),new PreviewPool.Key(x,z)))return false;
+  for(int x=cx-1;x<=cx+1;x++)for(int z=cz-1;z<=cz+1;z++)if(SafetyPolicy.chunkInside(x,z)&&!PreviewServer.traversalSnapshotCurrent(p.getUUID(),new PreviewPool.Key(x,z),p.getBoundingBox().move(target.x()-p.getX(),target.y()-p.getY(),target.z()-p.getZ()).inflate(2)))return false;
   return true;
  }
  public static void response(ServerPlayer p,TraversalNetwork.Response r){
@@ -86,7 +87,7 @@ public final class TraversalServer{
   failed++;if(s.recovering){terminate(s,"RECOVERY_FAILED "+reason,true);return;}
   if(s.source==null||s.a==null||s.b==null||!s.a.ready()||!s.b.ready()||!collision(s,s.source)){terminate(s,"RECOVERY_UNAVAILABLE "+reason,true);return;}
   long oldChart=s.frame.chart()-s.crossing.direction();s.frame=new CoordinateFrame(s.id,s.frame.epoch()+1,oldChart,false);s.recovering=true;s.deadline=ticks+100;note(s,"ROLLBACK "+reason);
-  try{send(s,TraversalNetwork.COMMIT,s.source,s.reason);s.player.connection.teleport(new PositionMoveRotation(new Vec3(s.source.x(),s.source.y(),s.source.z()),s.motion,s.source.yaw(),s.source.pitch()),Set.of());s.player.connection.resetPosition();}catch(RuntimeException e){terminate(s,"ROLLBACK_PUBLICATION_FAILED",true);}
+  try{send(s,TraversalNetwork.COMMIT,s.source,s.reason);s.player.connection.teleport(new PositionMoveRotation(new Vec3(s.source.x(),s.source.y(),s.source.z()),Vec3.ZERO,s.source.yaw(),s.source.pitch()),Set.of());s.player.connection.resetPosition();s.player.setDeltaMovement(Vec3.ZERO);}catch(RuntimeException e){terminate(s,"ROLLBACK_PUBLICATION_FAILED",true);}
  }
  private static void terminate(Session s,String reason,boolean disconnect){s.closeLeases();s.active=false;s.unsupported=true;note(s,reason);if(s.player.connection.isAcceptingMessages()){if(disconnect)s.player.connection.disconnect(Component.literal("HJ traversal stopped safely: "+reason+". Reconnect at canonical server coordinates."));else send(s,TraversalNetwork.OFF,pose(s.player),reason);}PreviewServer.resetClient(s.player.getUUID());}
  public static void tick(MinecraftServer current){

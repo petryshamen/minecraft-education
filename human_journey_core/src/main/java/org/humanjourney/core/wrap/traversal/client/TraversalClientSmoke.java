@@ -56,6 +56,7 @@ public final class TraversalClientSmoke{
     int seen=visible(mc);if(seen>0)visibleMinimum=Math.min(visibleMinimum,seen);
     if(crossings()<=baselineCrossings)return;
     check(TraversalClient.chart()==expectedChart,"acknowledged expected chart trial "+trial);crossVelocity=mc.player.getDeltaMovement().x;check(crossVelocity*(trial%2==0?1:-1)>=-.001,"horizontal direction preserved at release trial "+trial);
+    if(trial==0){var sample=new BlockPos((int)Math.floor(mc.player.getX()),-52,100);var drink=new toughasnails.network.DrinkInWorldPacket(sample);check(((org.humanjourney.core.mixin.DrinkPacketAccess)drink).hjPosition().equals(new BlockPos(TraversalMath.canonicalBlock(sample.getX()),sample.getY(),sample.getZ())),"TAN hand-drink packet preserves canonical water position");}
     key(mc,false);stage=4;blockedAt=view.time();return;
    }
    if(stage==4){

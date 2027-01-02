@@ -8,7 +8,8 @@
     "TraversalIncomingMixin",
     "TraversalConnectionMixin",
     "TraversalMotionMixin",
-    "TraversalInteractionsMixin"
+    "TraversalInteractionsMixin",
+    "TraversalDrinkMixin"
   ],
   "injectors": {
     "defaultRequire": 1
