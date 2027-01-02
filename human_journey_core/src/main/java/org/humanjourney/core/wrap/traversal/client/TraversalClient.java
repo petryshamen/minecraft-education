@@ -1,11 +1,11 @@
 package org.humanjourney.core.wrap.traversal.client;
 import java.util.*;import net.minecraft.client.Minecraft;import net.minecraft.client.multiplayer.ClientLevel;import net.minecraft.core.*;import net.minecraft.world.level.*;import net.minecraft.world.entity.*;import net.minecraft.world.phys.*;import net.minecraft.network.protocol.Packet;import net.minecraft.network.protocol.game.*;import net.minecraftforge.event.TickEvent;
-import org.humanjourney.core.wrap.traversal.*;import org.humanjourney.core.wrap.preview.*;
+import org.humanjourney.core.wrap.preview.client.PreviewClient;import org.humanjourney.core.wrap.traversal.*;import org.humanjourney.core.wrap.preview.*;
 /** Experimental native client projection. Never serializes chunks or changes server persistence. */
 public final class TraversalClient{
  private record Column(int canonicalX,int z,long revision,int bytes){}
  private static UUID session,previewSession;private static long epoch,chart,ticks,sequence,requestAt,deadline,lastAck,previewEpoch,generation;private static ClientLevel owner;private static boolean enabled,pending,nativeSeen,replaying,recovering;private static String reason="OFF";private static TraversalMath.Pose target;
- private static final Map<Long,Column> aliases=new LinkedHashMap<>();private static final PreviewAssembly assembly=new PreviewAssembly();private static Set<PreviewPolicy.Cell> allowed=Set.of();private static long bytes,receiving;private static int fragments;private static long crossings,holds,projected,commits,meshes;
+ private static final Map<Long,Column> aliases=new LinkedHashMap<>();private static final PreviewAssembly assembly=new PreviewAssembly();private static Set<PreviewPolicy.Cell> allowed=Set.of();private static long bytes,receiving;private static int fragments,previewRadius=4;private static long crossings,holds,projected,commits,meshes;
  public static boolean active(){return enabled&&owner!=null&&owner==Minecraft.getInstance().level&&Minecraft.getInstance().player!=null;}
  public static long chart(){return chart;}
  public static double canonicalX(double x){return active()?TraversalMath.canonical(x):x;}
@@ -37,9 +37,16 @@ public final class TraversalClient{
    if(p.epoch()<=epoch)return;epoch=p.epoch();chart=p.chart();target=p.pose();recovering=p.reason().startsWith("ROLLBACK");pending=true;nativeSeen=false;deadline=ticks+120;reason=p.reason();commits++;
    // Chunks which are now ordinary canonical columns transfer to vanilla ownership.
    for(var key:List.copyOf(aliases.keySet()))if(inCurrentCanonical(ChunkPos.getX(key))){bytes-=aliases.remove(key).bytes();}
-   return;
+   retainFormerNativeColumns();return;
   }
   if(p.kind()==TraversalNetwork.RELEASE&&p.epoch()==epoch){pending=false;nativeSeen=false;target=null;reason=p.reason();if(reason.equals("CROSSED"))crossings++;}
+ }
+ private static void retainFormerNativeColumns(){
+  if(owner==null)return;var player=Minecraft.getInstance().player;int r=Math.min(8,previewRadius)+1;
+  for(int x=player.chunkPosition().x-r;x<=player.chunkPosition().x+r;x++)for(int z=player.chunkPosition().z-r;z<=player.chunkPosition().z+r;z++){
+   long key=ChunkPos.asLong(x,z);if(inCurrentCanonical(x)||aliases.containsKey(key)||aliases.size()>=PreviewPolicy.MAX_CHUNKS)continue;
+   var value=owner.getChunkSource().getChunk(x,z,net.minecraft.world.level.chunk.status.ChunkStatus.FULL,false);if(value!=null)aliases.put(key,new Column((int)org.humanjourney.core.wrap.virtual.CoordinateSpace.EARTH.chunk(x),z,0,0));
+  }
  }
  private static boolean inCurrentCanonical(int x){return TraversalMath.inChart(x*16.0,chart);}
  private static void holdAtEdge(){
@@ -79,7 +86,7 @@ public final class TraversalClient{
    if(packet instanceof ClientboundLightUpdatePacket q&&!canonicalChunk(q.getX()))return true;
    if(packet instanceof ClientboundForgetLevelChunkPacket q){
     if(!canonicalChunk(q.pos().x))return true;
-    int x=TraversalMath.chunkAlias(q.pos().x,Minecraft.getInstance().player.getX());if(aliases.containsKey(ChunkPos.asLong(x,q.pos().z())))return true;
+    int x=TraversalMath.chunkAlias(q.pos().x,Minecraft.getInstance().player.getX());if(aliases.containsKey(ChunkPos.asLong(x,q.pos().z)))return true;
    }
    Packet<?> p=TraversalPackets.incoming(packet);projected++;
    replay(()->{((Packet)p).handle(Minecraft.getInstance().getConnection());});return true;
@@ -92,7 +99,7 @@ public final class TraversalClient{
   if(!p.enabled()){if(Objects.equals(previewSession,p.session())&&p.epoch()>=previewEpoch)clearAliases();return true;}
   if(Objects.equals(previewSession,p.session())&&p.epoch()<previewEpoch)return true;
   if(!Objects.equals(previewSession,p.session())){clearAliases();previewSession=p.session();generation++;}
-  if(previewEpoch!=p.epoch()){assembly.clear();lastAck=receiving=0;fragments=0;}previewEpoch=p.epoch();allowed=Set.copyOf(p.cells());
+  if(previewEpoch!=p.epoch()){assembly.clear();lastAck=receiving=0;fragments=0;}previewEpoch=p.epoch();previewRadius=p.radius();allowed=Set.copyOf(p.cells());
   var keep=new HashSet<Long>();for(var cell:allowed)keep.add(ChunkPos.asLong(TraversalMath.chunkAlias(cell.canonicalX(),Minecraft.getInstance().player.getX()),cell.z()));
   for(var key:List.copyOf(aliases.keySet()))if(!keep.contains(key))removeAlias(key);
   report("");return true;
